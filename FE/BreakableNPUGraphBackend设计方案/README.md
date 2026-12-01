@@ -36,6 +36,7 @@ scripts/
 | [dsv4_prefill_graph_gain_report.md](analysis/dsv4_prefill_graph_gain_report.md) | 收益技术详版：chunk 512/1024/2048 A/B、逐 step 分析、局限 |
 | [prefill_graph_padding_amplification.html](analysis/prefill_graph_padding_amplification.html) | padding 放大的可视化说明 |
 | [cann92_kernel_metadata_abi_divergence.md](analysis/cann92_kernel_metadata_abi_divergence.md) | CANN 9.2 metadata ABI 分歧（sparse 2048 vs QLI 1024）导致 prefill capture 报 EZ0015 的根因、引入 PR 与修复 |
+| [cann_driver_firmware_507018_aicpu_after_hccl_graph_capture.md](analysis/cann_driver_firmware_507018_aicpu_after_hccl_graph_capture.md) | 507018 / `SparseFlashMlaMetadata` aicpu 异常根因：宿主驱动/固件代差（25.5.0/7.8.0.5 必现，26.1.1/9.0.0.9 通过），含[最小复现脚本](analysis/repro_507018_hccl_graph_capture.sh) |
 
 ### scripts/
 
