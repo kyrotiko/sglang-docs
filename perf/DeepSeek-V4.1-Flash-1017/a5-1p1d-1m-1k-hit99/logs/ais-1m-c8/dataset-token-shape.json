@@ -1,0 +1,13 @@
+{
+  "prefix_tokens": 990000,
+  "input_tokens": {
+    "min": 1000000,
+    "max": 1000001,
+    "count": 32
+  },
+  "shared_prefix_tokens": {
+    "min": 989999,
+    "max": 990000,
+    "count": 32
+  }
+}

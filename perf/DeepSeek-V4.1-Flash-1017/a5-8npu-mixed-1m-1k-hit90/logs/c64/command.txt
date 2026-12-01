@@ -1,0 +1,3 @@
+AISBench revision f983fb0052ed2b9e3a75bd96b833f40adc16985c
+Wrapper revision c8af996bdbcd2e665675c8e3e282671fdb7c95bf
+Command /mnt/share/y00627667/aisbench/venv/bin/python aisbench_test.py --input_len 1000000 --output_len 1024 --data_num 128 --concurrency 64 --request_rate 0 --npu_num 8 --dataset_type prefix_cache --repeat_rate 90% --prefix_num 1 --prefix_test --dp 8 --seed 106400

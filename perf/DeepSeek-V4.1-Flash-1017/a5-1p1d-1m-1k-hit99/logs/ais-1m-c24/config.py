@@ -1,0 +1,11 @@
+DATASET_PATH = '/mnt/share/y00627667/aisbench/datasets/local-baseline-ais-1m-c24'
+WORK_PATH = '/mnt/pd-1m-20261130/benchmark'
+MODEL_NAME = 'dsv4'
+MODEL_PATH = '/mnt/share/weight/DeepSeek-V4.1-Flash-1017'
+HOST_IP = '127.0.0.1'
+HOST_PORT = '30000'
+URL = ''
+API_KEY = ''
+DEFAULT_PERFORMANCE_TEST = 'default_perf'
+OUTPUT_DIR = '/mnt/pd-1m-20261130/runs/local-baseline-ais-1m-c24/outputs'
+POD_INFO = ['192.168.10.78:30001']

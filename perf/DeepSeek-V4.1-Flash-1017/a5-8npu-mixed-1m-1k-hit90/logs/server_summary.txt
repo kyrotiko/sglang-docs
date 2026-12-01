@@ -1,0 +1,43 @@
+vm.swappiness = 0
+kernel.numa_balancing = 0
+revision=b4507d7a679b0a772b9590dba3f24b1f7533194e role=mixed context=1048576 spec=0 graph=1 mem=0.84 chunk=73728 max_running=128 pdi=0 moe=ascend_ops fuse_wqa=1
+ python3 -m sglang.launch_server --model-path /mnt/share/weight/DeepSeek-V4.1-Flash-1017 --served-model-name dsv4 --host 0.0.0.0 --port 30000 --context-length 1048576 --tp-size 8 --ep-size 8 --page-size 128 --trust-remote-code --device npu --attention-backend dsv4 --attn-dp-size 8 --enable-dp-lm-head --watchdog-timeout 9000 --max-running-requests 128 --mem-fraction-static 0.84 --max-prefill-tokens 131072 --chunked-prefill-size 73728 --kv-cache-dtype auto --json-model-override-args \{\"architectures\":\ \[\"DeepseekV4ForCausalLM\"\]\} --reasoning-parser deepseek-v4 --language-model-only --moe-a2a-backend ascend_ops --moe-ascend-ops-config \{\"prefill\":\"alltoallv\"\,\"decode\":\"low_latency\"\} --enable-metrics --enable-cache-report --cuda-graph-bs-decode 1 2 4 8 12 16
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+/mnt/share/y00627667/repos/sglang-dsv41-a5-final/python/sglang/launch_server.py:56: UserWarning: 'python -m sglang.launch_server' is still supported, but 'sglang serve' is the recommended entrypoint.
+  Example: sglang serve --model-path <model> [options]
+[2026-12-01 14:54:36 DP0 TP0 EP0 PID527414] DSV4 pool sizes: full=2643072, swa=43136, c4=660768, c128=20649, c4_state=0, c128_state=0
+[2026-12-01 14:55:29 DP0 TP0 EP0 PID527414] Capture target decode NPU graph end. bs=[1, 2, 4, 8, 12, 16], elapsed=53.02 s, mem usage=6.04 GB, avail mem=9.97 GB.
+[2026-12-01 14:55:29 DP0 TP0 EP0 PID527414] max_total_num_tokens=2643072, chunked_prefill_size=9216, max_prefill_tokens=131072, max_running_requests=16, context_len=1048576, available_gpu_mem=9.97 GB
+=== HBM_PEAK ===
+HBM_PEAK 2026-12-01T14:56:17Z max_mb=88256/98304
+HBM_PEAK 2026-12-01T14:57:14Z max_mb=89705/98304
+HBM_PEAK 2026-12-01T14:57:20Z max_mb=92630/98304
+HBM_PEAK 2026-12-01T14:57:26Z max_mb=93200/98304
+HBM_PEAK 2026-12-01T14:57:32Z max_mb=93371/98304
+HBM_PEAK 2026-12-01T14:57:45Z max_mb=96771/98304
+HBM_PEAK 2026-12-01T14:57:51Z max_mb=96774/98304
+HBM_PEAK 2026-12-01T14:58:15Z max_mb=96775/98304
+HBM_PEAK 2026-12-01T14:58:28Z max_mb=96794/98304
+HBM_PEAK 2026-12-01T14:58:40Z max_mb=96919/98304
+HBM_PEAK 2026-12-01T14:58:58Z max_mb=96968/98304
+HBM_PEAK 2026-12-01T14:59:11Z max_mb=97007/98304
+HBM_PEAK 2026-12-01T15:01:08Z max_mb=97284/98304
+HBM_PEAK 2026-12-01T15:01:26Z max_mb=97286/98304
+HBM_PEAK 2026-12-01T15:01:32Z max_mb=97307/98304
+HBM_PEAK 2026-12-01T15:01:51Z max_mb=97501/98304
+HBM_PEAK 2026-12-01T15:02:34Z max_mb=97604/98304
+HBM_PEAK 2026-12-01T15:04:19Z max_mb=97677/98304
+HBM_PEAK 2026-12-01T15:05:14Z max_mb=97679/98304
+HBM_PEAK 2026-12-01T15:06:09Z max_mb=97681/98304
+HBM_PEAK 2026-12-01T15:08:51Z max_mb=97685/98304
+HBM_PEAK 2026-12-01T15:13:34Z max_mb=97778/98304
+HBM_PEAK 2026-12-01T15:14:48Z max_mb=97825/98304
+HBM_PEAK 2026-12-01T15:23:48Z max_mb=97855/98304
+HBM_PEAK 2026-12-01T15:24:06Z max_mb=97856/98304
+HBM_PEAK 2026-12-01T15:31:45Z max_mb=97864/98304
+HBM_PEAK 2026-12-01T15:33:49Z max_mb=97887/98304

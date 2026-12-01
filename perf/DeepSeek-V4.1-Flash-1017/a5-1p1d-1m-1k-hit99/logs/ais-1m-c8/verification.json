@@ -1,0 +1,14 @@
+{
+  "requests": 32,
+  "input_tokens_min": 1000004,
+  "input_tokens_max": 1000018,
+  "output_tokens_min": 1024,
+  "output_tokens_max": 1024,
+  "device_hit_pct": 98.99467718436112,
+  "prefill_counter_deltas": {
+    "input": 321705,
+    "device_hit": 31678464,
+    "host_hit": 0,
+    "storage_hit": 0
+  }
+}
