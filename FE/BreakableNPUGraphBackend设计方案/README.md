@@ -35,6 +35,7 @@ scripts/
 | [dsv4_prefill_graph_gain_summary.md](analysis/dsv4_prefill_graph_gain_summary.md) | 收益汇报版（给领导/评审，一页） |
 | [dsv4_prefill_graph_gain_report.md](analysis/dsv4_prefill_graph_gain_report.md) | 收益技术详版：chunk 512/1024/2048 A/B、逐 step 分析、局限 |
 | [prefill_graph_padding_amplification.html](analysis/prefill_graph_padding_amplification.html) | padding 放大的可视化说明 |
+| [cann92_kernel_metadata_abi_divergence.md](analysis/cann92_kernel_metadata_abi_divergence.md) | CANN 9.2 metadata ABI 分歧（sparse 2048 vs QLI 1024）导致 prefill capture 报 EZ0015 的根因、引入 PR 与修复 |
 
 ### scripts/
 
