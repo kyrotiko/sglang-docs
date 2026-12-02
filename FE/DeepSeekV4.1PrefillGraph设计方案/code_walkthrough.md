@@ -1,26 +1,29 @@
 # DeepSeek V4.1 Prefill Graph：代码逐行说明
 
-分支：`dsv41-a5-graph`，tip `c2ee4e2c94`。
-基线：`origin/main@3b34d97d9e`（已包含 `#49481` breakable prefill graph 与 `#47660` DSV4.1 A5 支持）。
-范围：相对基线的 4 个提交、4 个文件、`1306 insertions / 193 deletions`。本文解释**每一处新增、修改和删除**；未改动的行只在需要上下文时出现。
+分支：`dsv41-a5-graph`，tip `4a4c4b77bb`。
+基线：`origin/main@75d24d4133`。
+范围：相对基线的 7 个提交、4 个文件、`1332 insertions / 264 deletions`。本文解释**每一处新增、修改和删除**；未改动的行只在需要上下文时出现。
 
 | 文件 | 变更 |
 | --- | ---: |
-| `python/sglang/srt/hardware_backend/npu/attention/dsv4_prefill_graph.py` | +480 / -98 |
-| `python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py` | +400 / -95 |
+| `python/sglang/srt/hardware_backend/npu/attention/dsv4_prefill_graph.py` | +480 / -111 |
+| `python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py` | +426 / -153 |
 | `test/registered/unit/npu/attention/test_npu_dsv41_low_ratio_backend.py` | +422 / -0 |
 | `test/registered/unit/npu/graph_runner/test_dsv4_prefill_graph_metadata.py` | +4 / -0 |
 
-## 0. 四个提交各自做了什么
+## 0. 七个提交各自做了什么
 
 | 提交 | 内容 | 读法 |
 | --- | --- | --- |
-| `8d39452e5c` `[Feat]` | 加入 V4.1 固定 metadata、纯 helper、source/attention 成对路由、准入和测试 | 主体 |
-| `72174c7235` `[Fix]` | consumer 层不再按自身 layer id 找 top-k，而是找最近的同 ratio index source | 只改 `_low_ratio_index_topk`、`_forward_low_ratio_attention` 和对应测试 |
-| `d76cd259f6` `[Refactor]` | 把单一 `Dsv4PrefillGraphMetadata` 拆成共享基类 + `Dsv4PrefillGraphMetadata` / `Dsv41PrefillGraphMetadata` | 纯搬移 + 结构整理，行为不变 |
-| `c2ee4e2c94` `[Refactor]` | 删除 `_DSV41_PREFILL_GRAPH_CONTRACT_READY` 全局开关，能力 predicate 成为唯一闸门 | 删代码 |
+| `931fc957a2` `[Feat]` | 加入 V4.1 固定 metadata、纯 helper、source/attention 成对路由、准入和测试 | 主体 |
+| `a74b594a02` `[Fix]` | consumer 层不再按自身 layer id 找 top-k，而是找最近的同 ratio index source | 只改 `_low_ratio_index_topk`、`_forward_low_ratio_attention` 和对应测试 |
+| `e310a2da41` `[Refactor]` | 把单一 `Dsv4PrefillGraphMetadata` 拆成共享基类 + `Dsv4PrefillGraphMetadata` / `Dsv41PrefillGraphMetadata` | 纯搬移 + 结构整理，行为不变 |
+| `6f88971eba` `[Refactor]` | 删除 `_DSV41_PREFILL_GRAPH_CONTRACT_READY` 全局开关，能力 predicate 成为唯一闸门 | 删代码 |
+| `fad3c7164c` `[Test]` | A3（非 arch35）能力用例改为断言 eager 回退，不再期望抛错 | 跟随上游 #50205 |
+| `fe35b4a4b1` `[Refactor]` | 页表宽度改用 `req_to_token_pool.row_width`，跟随上游 #53249 | 跟随上游接口 |
+| `4a4c4b77bb` `[Refactor]` | 去重低比例行填充、sentinel、dispatch 构造、kernel metadata 分配和 idle 标量重置 | 纯重构，行为不变 |
 
-因此：**功能逻辑主要在 commit 1，top-k 解析修正看 commit 2，类结构看 commit 3，开关清理看 commit 4。** 本文按最终代码（commit 4）讲解，并在相关处标注它属于哪个提交。
+因此：**功能逻辑主要在 commit 1，top-k 解析修正看 commit 2，类结构看 commit 3，开关清理看 commit 4；commit 5/6 是上游行为对齐，commit 7 是去重。** 本文按最终代码（commit 7）讲解，并在相关处标注它属于哪个提交。
 
 ---
 
@@ -34,7 +37,7 @@
 
 模块内不允许在 capture 后替换 tensor 对象（只允许 `copy_` / `fill_` / 切片赋值）。
 
-### 1.1 模块 docstring（新增，L21-L35）
+### 1.1 模块 docstring（新增，L14-L41）
 
 ```python
 # L21-L29：说明两个模型代际的协议不同，必须分成两个具体类：
@@ -42,11 +45,11 @@
 #   V4.1 -> ratio 1/2、逐 token/compact 行、cycle bank、window/cmp 长度、QLI/QSLI/candidate
 # L31-L35：说明基类只保留两代语义完全相同的操作：
 #   共享序列标量分配、capture/replay 入口、逐层 top-k staging、
-#   kernel metadata 原地拷贝、公共绑定。
+#   kernel metadata 分配与原地拷贝、idle 标量重置、公共绑定。
 # 结论：协议布局、sentinel、生命周期留在具体类，避免两个代际互相“借字段”。
 ```
 
-### 1.2 导入与常量（L45、L56-L71）
+### 1.2 导入与常量（L43-L67）
 
 ```python
 import abc
@@ -60,13 +63,14 @@ _KERNEL_METADATA_KEYS = (...)
 
 _MIN_KERNEL_METADATA_INTS = 1024
 # 未改：kernel metadata 每个 key 的最小 int32 容量；实际取 max(1024, seed.numel())。
-
-_DSV41_SLOT_SKIP = -1
-# 新增：V4.1 的 skip sentinel。writer、indexer_prologue_k、compressed top-k 都用 -1
-# 表示“这一行不写/不读”。V4 的旧协议用 0，不能混用。
 ```
 
-### 1.3 共享 helper（L74-L110，未改，但新代码全部依赖）
+V4.1 的 `-1` skip sentinel **不在本模块定义**（commit 7）。唯一所有者是
+`ascend_dsv4_backend.py` 的 `_DSV41_SLOT_SKIP`，容器通过
+`backend._DSV41_SLOT_SKIP` 读取。原先这里另有一份 `-1`，两处定义一旦漂移，
+writer 和 graph 刷新会静默使用不同的 sentinel。
+
+### 1.3 共享 helper（L70-L107，未改，但新代码全部依赖）
 
 ```python
 def compress_capacity(num_tokens, ratio, max_reqs):
@@ -88,9 +92,9 @@ def _copy_table(dst, src, name):
     # 否则只拷贝左上角 rows x cols，其余保持 0（保留页）。
 ```
 
-### 1.4 基类 `_Dsv4PrefillGraphMetadataBase`（新增，commit 3，L112-L266）
+### 1.4 基类 `_Dsv4PrefillGraphMetadataBase`（新增，commit 3，L108-L283）
 
-#### 类属性与 `__init__`（L120-L135）
+#### 类属性与 `__init__`（L108-L133）
 
 ```python
 metadata: ForwardMetadata          # capture 时绑定的那个 ForwardMetadata（图读它）
@@ -109,7 +113,7 @@ def __init__(self):
     # 具体协议字段（positions/locs/页表等）由子类 __init__ 建立。
 ```
 
-#### `allocate`（L137-L159）
+#### `allocate`（L134-L156）
 
 ```python
 @classmethod
@@ -132,7 +136,7 @@ def allocate(cls, *, backend, seed, num_tokens):
 - `_bind` 之后，`seed` 上被图读取的字段全部指向固定 storage；
 - 返回整个 `state`，调用方只取 `.metadata`。
 
-#### `refresh`（L161-L168）
+#### `refresh`（L157-L165）
 
 ```python
 def refresh(self, *, backend, live, forward_batch):
@@ -141,7 +145,7 @@ def refresh(self, *, backend, live, forward_batch):
 # refresh 不分配、不重绑，只改内容。
 ```
 
-#### `stage_topk`（L170-L179）
+#### `stage_topk`（L166-L176）
 
 ```python
 def stage_topk(self, layer_id, topk_indices):
@@ -152,7 +156,7 @@ def stage_topk(self, layer_id, topk_indices):
 # 因此按 layer_id 保留对象，replay/attention 按 layer 取回。
 ```
 
-#### `fill`（L181-L194）
+#### `fill`（L177-L191）
 
 ```python
 def fill(self, *, backend, live, forward_batch):
@@ -169,7 +173,7 @@ def fill(self, *, backend, live, forward_batch):
 注意判断用的是 `global_num_token_non_padded_cpu`，而不是 `positions.numel()`：
 DP padding 会把物理行数撑到 bucket，但真实 token 数仍可能是 0。
 
-#### `_allocate_sequence_scalars`（L196-L203）
+#### `_allocate_sequence_scalars`（L192-L200）
 
 ```python
 self.actual_q     = zeros(max_reqs)       # 每个请求的 query 数
@@ -180,7 +184,7 @@ self.start_pos    = zeros(max_reqs)
 # 全部 int32、backend.device。B=1 时分别是 [1] / [2] / [1] / [1] / [1]。
 ```
 
-#### `_copy_sequence_scalars`（L205-L210）
+#### `_copy_sequence_scalars`（L201-L207）
 
 ```python
 _copy_cu(self.actual_q_pa, live.actual_seq_lengths_q_pa)  # cu：尾部槽用最后一个值填充
@@ -190,7 +194,27 @@ _copy_1d(self.seqused, live.seqused)
 _copy_1d(self.start_pos, live.start_pos)
 ```
 
-#### `_copy_kernel_metadata`（L212-L235）
+#### `_allocate_kernel_metadata`（L208-L216，commit 7）
+
+```python
+def _allocate_kernel_metadata(self, backend, *, seed, keys):
+    metadata_ints = max(1024, max(t.numel() for t in seed.kernel_metadata.values()))
+    self.kernel_metadata = {key: zeros(metadata_ints, int32) for key in keys}
+# 两代都要从 seed 取最大长度、按 device 分配固定表；V4 传固定 key 集合，
+# V4.1 传 capture seed 学到的 key 集合。分配公式只保留这一份。
+```
+
+#### `_neutralize_sequence_scalars`（L217-L226，commit 7）
+
+```python
+actual_q.fill_(1)               # 1 个 dummy query
+actual_q_pa.zero_(); actual_q_pa[-1:].fill_(1)  # cu=[0,1]
+actual_kv.fill_(1)              # 1 行 KV
+seqused/start_pos.zero_()
+# 两个 _fill_idle 都要写这组值；抽到基类，避免一处改了另一处没改。
+```
+
+#### `_copy_kernel_metadata`（L227-L251）
 
 ```python
 def _copy_kernel_metadata(self, source, *, strict=False):
@@ -210,7 +234,7 @@ def _copy_kernel_metadata(self, source, *, strict=False):
 
 V4.1 用 `strict=True`：dispatch key 和长度在 capture 后必须稳定，缺键/变长都说明 SDK 或配置变了。
 
-#### `_bind_common`（L237-L244）
+#### `_bind_common`（L252-L261）
 
 ```python
 metadata.actual_seq_lengths_q    = self.actual_q
@@ -222,7 +246,7 @@ metadata.kernel_metadata         = self.kernel_metadata
 metadata.dsv4_prefill_graph_state = self   # 反向引用：replay/attention 从这里找固定状态
 ```
 
-#### 四个抽象方法（L246-L266）
+#### 四个抽象方法（L262-L283）
 
 ```python
 _allocate_fields(...)  # 分配本代际字段（共享标量之后）
@@ -235,11 +259,11 @@ _bind(...)             # 绑定本代际固定字段
 
 ---
 
-### 1.5 `Dsv4PrefillGraphMetadata`（V4，L269-L438）
+### 1.5 `Dsv4PrefillGraphMetadata`（V4，L284-L445）
 
 这个类在 commit 3 之前叫 `Dsv4PrefillGraphMetadata`，逻辑没有变化；commit 3 只是把共享生命周期搬到基类，把 V4 专属部分拆出来。
 
-#### 字段（L272-L287）
+#### 字段（L284-L303）
 
 ```python
 ratios: list[int]                 # V4 的 4/128 子集
@@ -252,7 +276,7 @@ __init__: super().__init__() + 建立上述空容器
 # 不再持有 V4.1 的 live_mask / index_page_tables / cycle bank。
 ```
 
-#### `_allocate_fields`（L289-L339）
+#### `_allocate_fields`（L304-L352）
 
 ```python
 self.ratios = [r for r in backend._dsv4_unique_compress_ratios if r in (4, 128)]
@@ -263,13 +287,17 @@ for ratio in self.ratios:
     positions[ratio] = zeros(capacity, int64)   # 组起始位置
     locs[ratio]     = zeros(capacity, int64)    # capture 的零 tail 保护真实页
 
-swa_cols = ceil(context_len / page_size)
+req_to_token_row_width = backend.req_to_token_pool.row_width
+# commit 6：页表宽度来自请求池实际行宽，不再用 max_context_len / context_len。
+# 上游 #53249 之后，池是行宽的唯一所有者。
+swa_cols = ceil(req_to_token_row_width / page_size)
 swa_page_table = zeros((max_reqs, swa_cols), int32)
 c4_page_table  = zeros((max_reqs, swa_cols), int32)   # 若模型有 c4
-c128_page_table= zeros((max_reqs, groups), int32)      # groups = ceil((context_len//128)/c128_page_size)
+c128_page_table = zeros((max_reqs, groups), int32)
+# groups = ceil((req_to_token_row_width // 128) / c128_page_size)
 
-metadata_ints = max(1024, max(seed.kernel_metadata.numel()))
-kernel_metadata = {四个 V4 key: zeros(metadata_ints, int32)}
+self._allocate_kernel_metadata(backend, seed=seed, keys=_KERNEL_METADATA_KEYS)
+# commit 7：长度计算和分配下沉到基类。
 
 for ratio:
     dummy_state[ratio] = pool.dummy_state_loc
@@ -277,7 +305,7 @@ for ratio:
     # history = 2*ratio (c4) 或 1*ratio (c128)，即 compressor 需要保留的历史 token 行
 ```
 
-#### `_fill_rows`（L341-L367）
+#### `_fill_rows`（L353-L380）
 
 ```python
 capture = forward_batch is None
@@ -295,7 +323,7 @@ if not capture:
     _refresh_state_tables(backend, forward_batch)    # 每轮重建显式 state table
 ```
 
-`_refresh_state_tables`（L395-L418）没有改：
+`_refresh_state_tables`（L400-L424）没有改：
 
 ```python
 table = backend._build_dsv4_prefill_graph_state_table(
@@ -304,13 +332,12 @@ dst.fill_(dummy_state)          # 先填 dummy
 dst[:rows, :cols].copy_(table)  # 再覆盖真实行；cols 超过容量直接报错
 ```
 
-#### `_fill_idle`（L369-L393）
+#### `_fill_idle`（L381-L399）
 
 ```python
-actual_q.fill_(1)               # 1 个 dummy query
-actual_q_pa.zero_(); actual_q_pa[-1:].fill_(1)  # cu=[0,1]
-actual_kv.fill_(1)              # 1 行 KV
-seqused/start_pos.zero_()
+self._neutralize_sequence_scalars()
+# commit 7：共享标量重置从两个子类收进基类。
+
 positions/locs 清零（V4 的 loc 0 是保留页）
 page tables 清零
 state_tables 全部填 dummy_state
@@ -318,7 +345,7 @@ rebuilt = backend._kernel_metadata_from_parts(...)  # 用 dummy 标量重建 dis
 _copy_kernel_metadata(rebuilt)  # 原地覆盖
 ```
 
-#### `_bind`（L420-L438）
+#### `_bind`（L425-L445）
 
 ```python
 self._bind_common(metadata)
@@ -334,9 +361,9 @@ metadata.dsv4_max_input_capacity = num_tokens
 
 ---
 
-### 1.6 `Dsv41PrefillGraphMetadata`（V4.1，新增，L441-L719）
+### 1.6 `Dsv41PrefillGraphMetadata`（V4.1，新增，L446-L708）
 
-#### 字段声明与 `__init__`（L444-L467）
+#### 字段声明与 `__init__`（L446-L473）
 
 ```python
 ratios                            # [1, 2] 中实际存在的
@@ -354,7 +381,7 @@ cycle_state_block_table           # [1] int32，ratio-2 的 request bank
 
 `__init__` 只建立空容器和 `swa_shared_with_full=False`，实际分配在 `_allocate_fields`。
 
-#### `_allocate_fields`（L469-L538）
+#### `_allocate_fields`（L474-L541）
 
 ```python
 self.ratios = list(backend._dsv41_low_ratios())
@@ -372,13 +399,14 @@ self.win_topk_length    = zeros((T, 1), int32)
 
 for ratio:
     capacity = compress_capacity(T, ratio, 1)
-    positions[ratio] = zeros(capacity, int64)          # 组起始 position
-    locs[ratio]      = full((capacity,), -1, int32)    # 初始即 skip
-    cmp_topk_length[ratio] = zeros((T, 1), int32)      # 每 token 行的压缩可见长度
+    positions[ratio] = zeros(capacity, int64)              # 组起始 position
+    locs[ratio]      = full((capacity,), backend._DSV41_SLOT_SKIP, int32)
+    # commit 7：sentinel 从 backend 读取，本体不再定义第二份 -1。
+    cmp_topk_length[ratio] = zeros((T, 1), int32)          # 每 token 行的压缩可见长度
 
 page_size = backend.page_size
-pool_row  = backend.req_to_token.shape[1]
-# 关键：full 页表宽度来自请求池实际行宽，不是 model context_len。
+pool_row  = backend.req_to_token_pool.row_width
+# commit 6：full 页表宽度来自请求池实际行宽，不是 model context_len。
 # eager 的 block_tables 是对整行按 page_size 切片，池里还有 extra 行。
 page_cols = max(1, ceil(pool_row / page_size))
 full_block_table = zeros((1, page_cols), int32)
@@ -402,11 +430,11 @@ if not keys: raise RuntimeError(...)
 # V4.1 的 key 集合由 eager builder 决定（win/c1a/c2a + qli/candidate/qsli），
 # 不在容器里硬编码，避免 SDK key 变化时静默错用。
 
-metadata_ints = max(1024, max(seed.kernel_metadata.numel()))
-kernel_metadata = {key: zeros(metadata_ints, int32) for key in keys}
+self._allocate_kernel_metadata(backend, seed=seed, keys=keys)
+# commit 7：长度计算和分配下沉到基类。
 ```
 
-#### `_fill_rows`（L540-L626）
+#### `_fill_rows`（L542-L617）
 
 **capture / live 的 token 行输入**
 
@@ -455,6 +483,7 @@ for ratio in ratios:
         live_mask=live_mask, pos_dst=positions[ratio], loc_dst=locs[ratio])
 # ratio 1：row i 就是 token i，mask 不 compact；
 # ratio 2：只保留组闭合行，stable compact 到容量前缀，尾部 -1。
+# commit 7：eager 和两个 aclgraph replay 也改走同一个 helper，公式只有一份。
 ```
 
 **window 长度/索引与 compressed 长度**
@@ -489,6 +518,14 @@ _copy_1d(cycle_state_block_table, live.dsv4_cycle_state_block_table[:max_reqs])
 **dispatch metadata**
 
 ```python
+self._refresh_dispatch_metadata(backend)
+# commit 7：_fill_rows 和 _fill_idle 原先各写一遍 12 行 dispatch 构造，
+# 现在都调用这个 helper。
+```
+
+#### `_refresh_dispatch_metadata`（L618-L633，commit 7）
+
+```python
 dispatch = backend._dsv41_attention_dispatch_metadata(
     cu_seqlens_q=actual_q_pa,
     win_lengths=win_topk_length,
@@ -505,7 +542,7 @@ self._copy_kernel_metadata(dispatch, strict=True)
 # strict=True：key 集合/长度变化直接报错。
 ```
 
-#### `_refresh_index_page_tables`（L628-L643）
+#### `_refresh_index_page_tables`（L634-L650）
 
 ```python
 for ratio, dst in index_page_tables.items():
@@ -519,23 +556,23 @@ for ratio, dst in index_page_tables.items():
 # 由本轮 full 表重新展开 index PA 表；_copy_table 负责清零和越界检查。
 ```
 
-#### `_fill_idle`（L645-L684）
+#### `_fill_idle`（L651-L674）
 
 ```python
 # 防御路径：首版实际由 inactive DP rank 整组 eager 回退，不依赖这条路径正确。
-actual_q.fill_(1); actual_q_pa.zero_(); actual_q_pa[-1:].fill_(1)
-actual_kv.fill_(1); seqused/start_pos zero
+self._neutralize_sequence_scalars()
+# commit 7：共享标量重置收进基类；本类只处理 V4.1 自己的行。
+
 live_mask/positions_token/out_loc_scratch/swa_loc zero
-for ratio: positions 0, locs -1, cmp lengths 0
+for ratio: positions 0, locs backend._DSV41_SLOT_SKIP, cmp lengths 0
 win_sparse_indices.fill_(-1); 然后第 0 列置 0
 # 已测的 idle ABI：零长度 window 仍要求首索引合法（0），其余 -1。
 win_topk_length.zero_()
 full/swa/index 表清零，cycle bank 0
-dispatch = ...（同 _fill_rows，但输入全是 dummy 值）
-_copy_kernel_metadata(dispatch, strict=True)
+self._refresh_dispatch_metadata(backend)
 ```
 
-#### `_bind`（L686-L719）
+#### `_bind`（L675-L708）
 
 ```python
 self._bind_common(metadata)
@@ -565,7 +602,7 @@ metadata.dsv41_candidate_blocks = None
 
 ## 2. `ascend_dsv4_backend.py`
 
-### 2.1 导入（L22-L27）
+### 2.1 导入（L25-L29）
 
 ```python
 from ...dsv4_prefill_graph import (
@@ -575,7 +612,7 @@ from ...dsv4_prefill_graph import (
 )
 ```
 
-### 2.2 mixin 注释与类属性（L1222-L1242）
+### 2.2 mixin 注释与类属性（L1290-L1312）
 
 ```python
 class LowRatioCompressAscendBackendMixin:
@@ -590,7 +627,7 @@ class LowRatioCompressAscendBackendMixin:
     # 未改：NPU 不用 replay-tail，保持 None。
 ```
 
-### 2.3 `_low_ratio_index_topk`：逐层 top-k staging（L1348-L1388）
+### 2.3 `_low_ratio_index_topk`：逐层 top-k staging（L1421-L1462）
 
 ```python
 indexer = layer.indexer
@@ -619,11 +656,11 @@ setattr(fm, f"c{ratio}_topk_indices", topk)
 # stage_topk 返回同一对象，所以两边指向同一个 tensor。
 ```
 
-commit 2 的 bug 就发生在这里的消费侧：**只有 `index_source_layer_ids` 的层有 indexer**，中间的 consumer 层不会执行 `_low_ratio_index_topk`，因此 `topk_by_layer` 里没有 consumer 的 id。commit 2 用“最近同 ratio source”解决，见 2.7。
+commit 2 的 bug 就发生在这里的消费侧：**只有 `index_source_layer_ids` 的层有 indexer**，中间的 consumer 层不会执行 `_low_ratio_index_topk`，因此 `topk_by_layer` 里没有 consumer 的 id。commit 2 用“最近同 ratio source”解决，见 2.8。
 
-### 2.4 `_dsv41_index_kernel_metadata` → 纯 helper（L1716-L1846）
+### 2.4 `_dsv41_index_kernel_metadata` → 纯 helper（L1800-L1942）
 
-#### 外层：eager 入口 + 原地保持地址（L1716-L1740）
+#### 外层：eager 入口 + 原地保持地址（L1800-L1828）
 
 ```python
 def _dsv41_index_kernel_metadata(self, forward_batch):
@@ -650,7 +687,7 @@ def _dsv41_index_kernel_metadata(self, forward_batch):
     return kept
 ```
 
-#### 纯 helper：QLI metadata（L1742-L1778）
+#### 纯 helper：QLI metadata（L1829-L1865）
 
 ```python
 def _dsv41_index_dispatch_metadata(self, *, cu_seqlens_q, kv_lens, positions, batch_size):
@@ -679,7 +716,10 @@ def _dsv41_index_dispatch_metadata(self, *, cu_seqlens_q, kv_lens, positions, ba
         )
 ```
 
-#### candidate source 的 dispatch（L1779-L1814）
+这个 helper 共 114 行，略超仓库 ~100 行的函数长度 guideline；三段（普通 QLI、
+candidate QLI、QSLI）职责清楚，暂不再拆。
+
+#### candidate source 的 dispatch（L1866-L1901）
 
 ```python
 candidate_ratio = self._dsv41_candidate_ratio()
@@ -700,7 +740,7 @@ out[f"c{candidate_ratio}a_qli_candidate_metadata"] = (
 # 用单独 key：这一层发布的是 block candidates，不是普通 top-k。
 ```
 
-#### QSLI consumer 的 dispatch（L1815-L1845）
+#### QSLI consumer 的 dispatch（L1902-L1942）
 
 ```python
 if self._dsv41_has_candidate_consumers():
@@ -732,7 +772,7 @@ if self._dsv41_has_candidate_consumers():
     )
 ```
 
-### 2.5 window 纯 helper（L1908-L1970）
+### 2.5 window 纯 helper（L1995-L2058）
 
 外层 `_dsv41_window_indices` 只负责“取或分配 live 形状的 buffer”，计算下沉到静态 helper：
 
@@ -770,7 +810,7 @@ def _dsv41_fill_window_buffers(*, positions, live_mask, indices, lengths):
 
 同样的公式在 eager 和 replay 都使用；prefill 的 `Dsv41PrefillGraphMetadata` 直接把容量 buffer 传进来，所以死行天然是“长度 0 + 索引 -1”。
 
-### 2.6 compressed 长度纯 helper（L1972-L2009）
+### 2.6 compressed 长度纯 helper（L2059-L2097）
 
 ```python
 def _dsv41_cmp_topk_length(self, forward_batch, ratio):
@@ -789,7 +829,7 @@ def _dsv41_fill_cmp_lengths(self, *, positions, live_mask, dst, ratio):
 
 公式与 eager 原实现一致，只是显式接收 `positions/live_mask`，不再依赖 `forward_batch` 或 `ForwardMetadata`。
 
-### 2.7 attention dispatch（L2011-L2074）
+### 2.7 attention dispatch（L2098-L2182）
 
 ```python
 def _dsv41_attention_kernel_metadata(self, forward_batch):
@@ -828,7 +868,7 @@ def _dsv41_attention_dispatch_metadata(self, *, cu_seqlens_q, win_lengths, cmp_l
     return out
 ```
 
-### 2.8 attention 读取逐层 top-k（L2133-L2142）
+### 2.8 attention 读取逐层 top-k（L2316-L2330）
 
 ```python
 if compress_ratio > 0:
@@ -839,7 +879,7 @@ if compress_ratio > 0:
         raise RuntimeError("... indexer source layer must run before this layer.")
 ```
 
-### 2.9 top-k 的 source 解析（commit 2，L2183-L2213）
+### 2.9 top-k 的 source 解析（commit 2，L2366-L2397）
 
 ```python
 def _dsv41_topk_source_for(self, layer_id, ratio):
@@ -870,7 +910,7 @@ def _dsv41_topk_for_layer(self, fm, layer_id, ratio):
     return topk
 ```
 
-### 2.10 ratio 行填充（L2251-L2335）
+### 2.10 ratio 行填充（L2434-L2519）
 
 `_dsv41_ratio_row_values` 未改语义，被抽成显式输入：
 
@@ -911,7 +951,16 @@ self._stable_compact_1d(loc_dst, slot_values, keep, fill=-1)
 # ratio 2 稳定压缩：保持相对顺序，先清零再 scatter，尾部填 sentinel。
 ```
 
-### 2.11 `__init__`：代际互斥断言（L2800-L2805）
+commit 7 之后，这个 helper 的调用方不再只有 prefill refresh：
+
+- `_build_dsv41_ratio_metadata`（eager）分配 `n` / `pad` 长度的目标后调用它；
+- `_refresh_graph_dsv41_1d`（decode replay）和
+  `_refresh_graph_dsv41_verify_1d`（verify replay）也调用它。
+
+之前这三处各自复制了 ratio-1 mask / ratio-2 compact 的分支，属于同一概念散落四处
+（Shotgun Surgery）；现在公式只有这一份，docstring 的“所有调用方共享同一布局”才成立。
+
+### 2.11 `__init__`：代际互斥断言（L3011-L3016）
 
 ```python
 if self._dsv4_is_v41_model and (self._dsv4_has_c4 or self._dsv4_has_c128):
@@ -923,7 +972,7 @@ if self._dsv4_is_v41_model and (self._dsv4_has_c4 or self._dsv4_has_c128):
 # 而不是 capture 后用一个“混合容器”静默错算。
 ```
 
-### 2.12 成对开关与日志（L2849-L2876）
+### 2.12 成对开关与日志（L3075-L3098）
 
 ```python
 self.use_captured_forward_metadata_for_breakable_cuda_graph = (
@@ -947,7 +996,7 @@ elif self._dsv4_is_v41_model:
 # V4.1 回退时明确说明 source/attention 都会留在 eager break，便于现场判断。
 ```
 
-### 2.13 能力判定（L2878-L2943）
+### 2.13 能力判定（L3104-L3170）
 
 ```python
 def _supports_dsv4_prefill_graph_capture(self):
@@ -955,6 +1004,10 @@ def _supports_dsv4_prefill_graph_capture(self):
         return False                         # CLI 没开 breakable：整个契约关闭
     if self.is_draft_worker:
         return False                         # draft worker 保持 eager
+    if self._dsv4_has_low_ratio and not is_npu_arch35():
+        return False
+        # commit 5（跟随上游 #50205）：A3 没有 C1/C2 index 或 candidate buffer，
+        # 能力判定返回 False，走 eager 回退，而不是抛错。
     parallel = get_parallel()
     if parallel.attn_cp_size != 1 or parallel.attn_dcp_size != 1:
         raise ValueError(...)                # CP/DCP 组合未验证，启动期拒绝
@@ -965,13 +1018,14 @@ def _supports_dsv4_prefill_graph_capture(self):
 
 ```python
 def _supports_dsv41_prefill_graph_capture(self):
-    if not is_npu_arch35():
-        raise ValueError(...)                # fused compressor / V4.1 epilog 需要 arch35
+    # arch35 已由调用方的低比例闸门处理，这里不再重复判断。
     if get_parallel().pp_size != 1:
         raise ValueError(...)                # mHC premix 的跨 PP 交接未接线
     self._validate_v41_candidate_spec()
     return True
 # 没有额外的全局布尔开关；这里的返回值就是唯一闸门。
+# commit 7 删掉了这里不可达的 arch35 raise：非 draft 时
+# _dsv4_is_v41_model ⇒ _dsv4_has_low_ratio，外层已经先返回 False。
 ```
 
 ```python
@@ -988,7 +1042,7 @@ def _validate_v41_candidate_spec(self):
     # 覆盖不足不直接失败，因为它是配置级近似；但必须留下可见告警。
 ```
 
-### 2.14 准入（L2945-L2974）
+### 2.14 准入（L3172-L3210）
 
 ```python
 def can_run_prefill_cuda_graph(self, forward_batch):
@@ -1000,7 +1054,7 @@ def can_run_prefill_cuda_graph(self, forward_batch):
     # decode 转换出的 1-token EXTEND 不是已验证的 V4.1 prefill 拓扑。
     if forward_mode.is_idle(): return True
     # idle 仍交给现有 dummy/回退机制（见 base.fill 的 idle 分支）。
-    if seq_lens_cpu.max() > max_context_len: return False
+    if seq_lens_cpu.max() > self.max_context_len: return False
     # 页表按请求池宽度分配，超过模型 context 的 batch 保持 eager。
     return True
 ```
@@ -1011,11 +1065,11 @@ def can_run_prefill_cuda_graph(self, forward_batch):
 ```python
 if not low_ratio: return True
 if batch.forward_mode.is_mixed(): return False
-if max(seq_lens_cpu) > max_context_len: return False
+if max(seq_lens_cpu) > self.max_context_len: return False
 return True
 ```
 
-### 2.15 capture / replay hook（L4395-L4454）
+### 2.15 capture / replay hook（L4660-L4720）
 
 capture：
 
@@ -1031,7 +1085,7 @@ return (
 )
 ```
 
-`_prefill_graph_metadata_cls`：
+`_prefill_graph_metadata_cls`（L3128-L3132）：
 
 ```python
 if self._dsv4_is_v41_model: return Dsv41PrefillGraphMetadata
@@ -1051,7 +1105,7 @@ self.forward_metadata = capture_metadata
 # 之后图内 kernel 和段内 eager break 都读固定对象上的已刷新内容。
 ```
 
-### 2.16 dispatch 的调用点（L4480-L4495，未改）
+### 2.16 dispatch 的调用点（L4745-L4761，未改）
 
 ```python
 def _compute_kernel_metadata(self, forward_batch):
@@ -1067,7 +1121,7 @@ def _compute_kernel_metadata(self, forward_batch):
 
 ## 3. 测试
 
-### 3.1 `test_dsv4_prefill_graph_metadata.py`（+4 行，L96-L99）
+### 3.1 `test_dsv4_prefill_graph_metadata.py`（+4 行，L96-L98）
 
 ```python
 self.assertFalse(hasattr(state, "live_mask"))
@@ -1079,14 +1133,14 @@ self.assertFalse(hasattr(state, "index_page_tables"))
 
 ### 3.2 `test_npu_dsv41_low_ratio_backend.py`（+422 行）
 
-#### fixture
+#### fixture（L2476-L2531）
 
 ```python
 def _v41_prefill_backend():
     backend = _low_ratio_backend()          # 复用已有 V4.1 operator stub
     backend.device = "cpu"
-    backend.max_context_len = 512
-    backend.req_to_token = zeros((2, 512), int32)   # 池行宽 != context 的直接对照
+    backend.req_to_token_pool = SimpleNamespace(row_width=512)
+    # commit 6：宽度来自请求池行宽（512/128=4 列），不再用 max_context_len。
     backend.token_to_kv_pool.translate_loc_from_full_to_swa = lambda loc: loc
     return backend
 
@@ -1113,11 +1167,11 @@ backend._dsv4_is_v41_model = backend._dsv4_has_low_ratio
 # 新代码用模型代际选择协议；fixture 必须同时设置这个身份。
 ```
 
-#### `TestV41PrefillGraphMetadata`（6 个用例）
+#### `TestV41PrefillGraphMetadata`（6 个用例，L2533-L2708）
 
 1. `test_allocate_binds_generation_fields_and_shared_page_table`
    - 字段形状：window `(8,1,128)`、cmp length `(8,1)`、ratio2 `(5,)`；
-   - full 表列数来自 `req_to_token` 行宽（512/128=4），不是 live 长度；
+   - full 表列数来自 `req_to_token_pool.row_width`（512/128=4），不是 live 长度；
    - index 表列数：ratio1=`4*2=8`、ratio2=`4*1=4`；
    - 别名关系：`block_tables`/`c1_page_table`/`c2_page_table` 都指向 full；
    - `swa_page_table` 在 capture seed 与 full 同一对象时共享；
@@ -1145,7 +1199,7 @@ backend._dsv4_is_v41_model = backend._dsv4_has_low_ratio
 6. `test_topk_outputs_are_kept_per_layer`
    - 两个 layer 的 topk 分别按 id 保存，后写入不覆盖前一个。
 
-#### `TestV41TopkSourceResolution`（2 个用例）
+#### `TestV41TopkSourceResolution`（2 个用例，L2711-L2744）
 
 ```python
 ratios = [0, 1, 1, 2, 2, 1, 1, 2, 2]
@@ -1159,26 +1213,27 @@ sources = (1, 3, 5, 7)
    - graph state 中只有 source 3 的 staged 输出；
    - consumer layer4 读它；eager（无 graph state）读共享属性。
 
-#### `TestV41DispatchMetadata`（3 个用例）
+#### `TestV41DispatchMetadata`（3 个用例，L2747-L2797）
 
 1. attention 输出 key 集合固定为 `win/c1a/c2a`；
 2. 配置 candidate source 后，index 输出包含 `c1a_qli_metadata`、
    `c2a_qli_metadata`、`c1a_qli_candidate_metadata`、`c1a_qsli_metadata`；
 3. window helper：死行长度 0、索引全 -1；有效行长度 `min(pos+1, W)`。
 
-#### `TestV41PrefillCapability`（5 个用例）
+#### `TestV41PrefillCapability`（5 个用例，L2800-L2857）
 
 1. `breakable=False` → `_supports_dsv4_prefill_graph_capture()` False；
 2. 支持的 V4.1 配置 → True；
 3. V4 路径不变 → True；
 4. 代际选类：V4.1 → `Dsv41PrefillGraphMetadata`，V4 → `Dsv4PrefillGraphMetadata`；
-5. CP=2 / PP=2 / arch35=False 分别报出对应错误文本。
+5. CP=2 / PP=2 分别报出对应错误文本；`arch35=False` 现在断言 **False**
+   （A3 走 eager 回退），不再断言抛错（commit 5）。
 
-#### `TestV41PrefillAdmission`（1 个用例，覆盖 5 种 batch）
+#### `TestV41PrefillAdmission`（1 个用例，覆盖 5 种 batch，L2860-L2893）
 
 ```python
 MIXED       -> can_run False, vote False
-seq_len=11  -> can_run False, vote False（max_context_len=10）
+seq_len=11  -> can_run False, vote False（backend.max_context_len=10）
 converted decode -> can_run False
 seq_len=9   -> can_run True,  vote True
 ```
@@ -1189,6 +1244,8 @@ seq_len=9   -> can_run True,  vote True
 
 - V4.1 契约只在以下条件同时满足时启用：`--cuda-graph-backend-prefill=breakable`、
   arch35、非 draft worker、CP=DCP=PP=1、candidate 配置合法。
+- 非 arch35（A3）不再抛错：能力判定返回 `False`，source/attention 一起走 eager break
+  （commit 5，跟随上游 #50205）。
 - 不满足时：`use_captured_forward_metadata_for_breakable_cuda_graph=False`，
   `low_ratio_prefill_graph=False`，source 与 attention 一起走既有 eager break。
 - 需要整张 prefill graph 回退：`--cuda-graph-backend-prefill=disabled`。
@@ -1196,17 +1253,23 @@ seq_len=9   -> can_run True,  vote True
 
 ## 5. CPU 验证
 
-在 `sglang-npu-dev` 中按文件独立进程运行：
+在 `sglang-npu-dev` 中按文件独立进程运行（最终树：`4a4c4b77bb`，基线
+`origin/main@75d24d4133`）：
 
 | 文件 | 结果 |
 | --- | ---: |
 | `test_npu_dsv41_low_ratio_backend.py` | 118 passed |
-| `test_npu_ascend_dsv4_backend.py` | 68 passed |
+| `test_npu_ascend_dsv4_backend.py` | 66 passed |
 | `test_dsv4_prefill_graph_metadata.py` | 4 passed |
 | `test_breakable_npu_graph_backend.py` | 8 passed |
-| `test_backend_resolution.py` | 7 passed |
-| `test_ascend_ops.py` | 14 passed |
-| `test_engram_history.py` | 2 passed |
-| `test_deepseek_v4_platform_dispatch.py` | 11 passed |
+| `test_backend_resolution.py` | 4 passed |
+| `test_deepseek_v4_platform_dispatch.py` | 2 passed |
 
-合计 **232 passed**。CPU 只证明协议、生命周期和路由；组合图、真实 allocator、整模和多卡仍按 `implementation.md` §3 在 A5 上验收。
+合计 **202 passed**。上游 `#53964`（`356e475942`）裁掉了 per-commit CPU 套件：
+`test_engram_history.py`、`test_ascend_ops.py` 已删除，
+`test_backend_resolution.py` 从 12 个用例减到 4 个，
+`test_deepseek_v4_platform_dispatch.py` 从 11 个减到 2 个。因此不再沿用旧的
+“8 个文件 / 238 passed”数字。
+
+CPU 只证明协议、生命周期和路由；组合图、真实 allocator、整模和多卡仍按
+`implementation.md` §3 在 A5 上验收。

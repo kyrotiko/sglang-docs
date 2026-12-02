@@ -82,7 +82,7 @@
 | --- | --- |
 | [design.md](design.md) | 完整设计：路由、固定 metadata 表、刷新顺序、数据流、隔离、外围组件、风险、与参考方案的分歧 |
 | [implementation.md](implementation.md) | 代码触点、PR 拆分、CPU 测试、A5 组合探针、整模与性能验收 |
-| [code_walkthrough.md](code_walkthrough.md) | 四个提交的逐行代码说明：metadata 容器、backend 路由、纯 helper、准入和测试 |
+| [code_walkthrough.md](code_walkthrough.md) | 七个提交的逐行代码说明：metadata 容器、backend 路由、纯 helper、准入、去重和测试 |
 | [A5 单文件验证脚本与运行说明](scripts/README.md) | revision 7，23 组单卡合成探针；单卡基元与 writer 消费链已有证据，保留为回归工具 |
 
 ### 5.2 A5 设备证据
