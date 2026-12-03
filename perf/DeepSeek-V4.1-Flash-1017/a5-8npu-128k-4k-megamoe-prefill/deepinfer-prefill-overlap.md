@@ -33,9 +33,25 @@
 ## SGLang 已支持什么，还需要验证什么
 
 - `event_loop_overlap` 已有“取下一批 → 提交 forward → 处理上一批 → 必要时采样”的顺序；存在提前处理上一批的分支（例如结果依赖、关闭 prefill 后 overlap 的配置），还保留 schedule/forward 两条流之间的共享读写保护。因此**是否真正重叠要看生效参数和 trace**，不能用“没传禁用参数”代替验证。[原生循环](https://github.com/randgun/sglang/blob/ca30f063269bf1e790de1559a9edd28eaff63229/python/sglang/srt/managers/scheduler.py#L2278-L2371) · [读写 fence](https://github.com/randgun/sglang/blob/ca30f063269bf1e790de1559a9edd28eaff63229/python/sglang/srt/managers/scheduler.py#L2217-L2234)
-- 所测的 MegaMoE `bench_uniform_metadata.py` / `bench_meta_holdout.py` **显式添加 `--disable-overlap-schedule`，断言同步 Scheduler，循环内每步 `device_module.synchronize()`**。因此只删 CLI 旗标不够，计时入口要真正使用 `event_loop_overlap`，在窗口末把最后一批 drain 完。不要用生产 Scheduler 的能力解释已经测出的同步版吞吐。
 - 在无 offload 等常规条件下，SGLang 开 overlap 时，DP batch 同步通常选 CPU group，也存在选 device group 的条件。等待如果被覆盖就不是问题；如果实际挡在下一批 forward 前，要按调用链拆出来看，不能为消空闲直接跳过同步。[DP group 选择](https://github.com/randgun/sglang/blob/ca30f063269bf1e790de1559a9edd28eaff63229/python/sglang/srt/managers/scheduler_components/dp_attn.py#L707-L763)
 - 原项目的历史对照，10 步 **21,463.33 → 22,462.29（+4.65%）**；同一份记录按 19 步取数 **21,071.59 → 20,506.86（−2.68%）**。**原 10 步原生 overlap 窗口明确包含 drain**，不能说短窗口的增益来自漏算收尾；当时只在那段 10 步走 native overlap，其余步骤还走同步入口，19 步结果也不是 19 步连续 overlap 的单变量对照。不能据此认定这次跑长窗口必涨或必跌。
+
+### 为什么离线压测不能只删 `--disable-overlap-schedule`
+
+21K 便携包的 `pure-allgather/bench_meta_holdout.py`（`4k-repeat`）和 `bench_uniform_metadata.py`（`4k`）在启动 worker 前，把 `scheduler.dispatch_event_loop` 替换成自己的 `scheduler_loop`。它仍然调用真实的 SGLang Scheduler、模型和 KV 缓存；**换掉的是驱动批次的循环，不是模型执行**。简化顺序如下（省略 batch 状态更新、计时和校验）：
+
+```python
+for _ in range(num_steps):
+    plan = scheduler.get_next_batch_to_run(...)
+    batch = plan.batch_to_run
+    result = scheduler.run_batch(batch)
+    scheduler.process_batch_result(batch, result)
+    scheduler.device_module.synchronize()
+```
+
+**每个 rank 都是第 N 批收尾并等本地 NPU 完成后，才开始准备第 N+1 批。** 这不意味着八卡轮流执行。红框里 token D2H 已经结束，CPU 仍在收尾，但下一批尚未提交：**串行顺序是收尾暴露成设备空泡的直接原因**，不是说步末的 `synchronize()` 调用本身就耗了 5.78 ms，也不代表开 overlap 必然消掉全部 Free。`--disable-overlap-schedule` 只是配置，删掉它不会把自定义循环换回去，反而会触发脚本对同步模式的检查。
+
+因此需要让 **计时段真正走原生 `event_loop_overlap()`**：先提交下一批 forward，再处理上一批的结果；只在窗口末等尾批完成并计入 drain。保留同一模型、MegaMoE 实验内核、输入和逐步校验，才能只比较调度方式。启动与测量见 [内网 Agent 交接](agent-handoff.md)。
 
 ## 建议给专家确认的下一轮
 
