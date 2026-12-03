@@ -1,0 +1,1589 @@
+SERVER_READY
+AISBench run directory /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke
+AISBench revision f983fb0052ed2b9e3a75bd96b833f40adc16985c
+Wrapper revision c8af996bdbcd2e665675c8e3e282671fdb7c95bf
+Command /mnt/share/y00627667/aisbench/venv/bin/python aisbench_test.py --input_len 16384 --output_len 1 --data_num 8 --concurrency 4 --request_rate 0 --npu_num 8 --dataset_type normal --dp 8 --seed 3863
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+2026-12-02 09:43:23,595 - INFO - aisbench.log has been cleared for this run.
+2026-12-02 09:43:23,595 - INFO - aisbench_all.log separator added for this run.
+2026-12-02 09:43:23,595 - INFO - input token length: 16384
+2026-12-02 09:43:23,595 - INFO - output token length: 1
+2026-12-02 09:43:23,595 - INFO - number of dataset: 8
+2026-12-02 09:43:23,595 - INFO - concurrency: 4
+2026-12-02 09:43:23,595 - INFO - request rate: 0
+2026-12-02 09:43:23,595 - INFO - test type: stream
+2026-12-02 09:43:23,595 - INFO - test_times: 1
+2026-12-02 09:43:23,595 - INFO - v3.1 enable_think: False
+2026-12-02 09:43:23,595 - INFO - accuracy test: False
+2026-12-02 09:43:23,595 - INFO - npu numbers: 8
+2026-12-02 09:43:23,595 - INFO - prefix numbers: 1
+2026-12-02 09:43:23,595 - INFO - dataset repeat rate: 0.0
+2026-12-02 09:43:23,595 - INFO - test prefix dataset: False
+2026-12-02 09:43:23,595 - INFO - dataset type: normal
+2026-12-02 09:43:23,596 - INFO - seed: 3863
+2026-12-02 09:43:23,596 - INFO - dp size: 8
+2026-12-02 09:43:23,596 - INFO - length_mean: None
+2026-12-02 09:43:23,596 - INFO - length_std: None
+2026-12-02 09:43:23,596 - INFO - length_min: None
+2026-12-02 09:43:23,596 - INFO - length_max: None
+2026-12-02 09:43:23,596 - WARNING - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-smoke/measured not exist. creating it automatically.
+2026-12-02 09:43:23,596 - INFO - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-smoke/measured created.
+2026-12-02 09:43:23,596 - INFO - dataset_name: GSM8K-in16384-num8-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:43:23,596 - WARNING - Dataset GSM8K-in16384-num8-DeepSeek-V4.1-Flash-1017.jsonl is not exist. Start create dataset
+2026-12-02 09:43:23,596 - INFO - 加载tokenizer: /mnt/share/weight/DeepSeek-V4.1-Flash-1017
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Generating dataset:   0%|          | 0/8 [00:00<?, ?row/s]Generating dataset:  25%|██▌       | 2/8 [00:00<00:00, 15.10row/s]Generating dataset:  62%|██████▎   | 5/8 [00:00<00:00, 20.08row/s]Generating dataset: 100%|██████████| 8/8 [00:00<00:00, 21.87row/s]Generating dataset: 100%|██████████| 8/8 [00:00<00:00, 20.85row/s]
+2026-12-02 09:43:24,658 - INFO - Dataset GSM8K-in16384-num8-DeepSeek-V4.1-Flash-1017.jsonl created.
+2026-12-02 09:43:24,658 - INFO - test start, use command: ais_bench --models vllm_api_chat_temp --datasets gsm8k_gen_0_shot_cot_str_perf --mode perf --summarizer default_perf --work-dir /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke/measured/outputs --debug --num-warmups 0 2>&1 | tee -a aisbench.log | tee -a aisbench_all.log
+2026-12-02 09:43:24,658 - INFO - [开始] 全量数据集测试
+2026-12-02 09:43:24,658 - INFO - Api config file:
+2026-12-02 09:43:24,659 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/models/vllm_api/vllm_api_chat_temp.py ==> /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke/measured/temp_api.py
+2026-12-02 09:43:24,659 - INFO - src_file: /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-smoke/measured/GSM8K-in16384-num8-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:43:24,659 - INFO - dst_file: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl
+2026-12-02 09:43:24,659 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl ==> /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-smoke/measured/GSM8K-in16384-num8-DeepSeek-V4.1-Flash-1017.jsonl
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:43:31,908] [ais_bench] [[32mINFO[0m] Loading vllm_api_chat_temp: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./models/vllm_api/vllm_api_chat_temp.py
+[2026-12-02 09:43:31,911] [ais_bench] [[32mINFO[0m] Loading gsm8k_gen_0_shot_cot_str_perf: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./datasets/gsm8k/gsm8k_gen_0_shot_cot_str_perf.py
+[2026-12-02 09:43:31,913] [ais_bench] [[32mINFO[0m] Loading default_perf: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./summarizers/perf/default_perf.py
+[2026-12-02 09:43:31,914] [ais_bench] [[32mINFO[0m] Current exp folder: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke/measured/outputs/20261202_094324
+[2026-12-02 09:43:31,938] [ais_bench] [[32mINFO[0m] Starting inference tasks...
+[2026-12-02 09:43:31,939] [ais_bench] [[32mINFO[0m] Partitioned into 1 tasks.
+[2026-12-02 09:43:31,939] [ais_bench] [[32mINFO[0m] Merging datasets with the same model and inferencer...
+[2026-12-02 09:43:31,956] [ais_bench] [[32mINFO[0m] Launch TasksMonitor, PID: 26182, Refresh interval: 0.5, Run in background: True
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:43:40,513] [ais_bench] [[32mINFO[0m] Debug mode, print progress directly
+[2026-12-02 09:43:40,514] [ais_bench] [[32mINFO[0m] Task [vllm-api-stream-chat/gsm8k]
+[2026-12-02 09:43:40,529] [ais_bench] [[32mINFO[0m] Zero Retriever initialized, returning empty shot case for all queries
+[2026-12-02 09:43:40,531] [ais_bench] [[32mINFO[0m] Apply ice template finished
+[2026-12-02 09:43:40,532] [ais_bench] [[33mWARNING[0m] VLLMCustomAPIChatStream is deprecated, please use VLLMCustomAPIChat with stream=True instead.
+[2026-12-02 09:43:40,532] [ais_bench] [[32mINFO[0m] Warmup size is 0, skip...
+[2026-12-02 09:43:40,532] [ais_bench] [[32mINFO[0m] Dataset needed memory size: 0.53020287 MB
+[2026-12-02 09:43:40,532] [ais_bench] [[32mINFO[0m] Memory usage check passed: 2.50% < 80% (Available: 2202.13 GB)
+[2026-12-02 09:43:40,533] [ais_bench] [[33mWARNING[0m] The request rate is below 0.1, resulting in an excessively long interval between two consecutive requests.
+[2026-12-02 09:43:40,533] [ais_bench] [[32mINFO[0m] Traffic request rate: 0 RPS with burstiness 1.0.
+[2026-12-02 09:43:40,533] [ais_bench] [[32mINFO[0m] Request rate (0.0) or ramp end rps (None) < 0.001, sending all requests simultaneously
+[2026-12-02 09:43:40,534] [ais_bench] [[32mINFO[0m] Debug mode, run with concurrency: 4
+[2026-12-02 09:43:40,634] [ais_bench] [[32mINFO[0m] All subprocesses have finished deserializing the first batch of data
+[2026-12-02 09:43:40,734] [ais_bench] [[32mINFO[0m] Starting progress bar Total data num: 8 Finished data num: 0 Left data num: 8
+Progress:   0%|          | 0/8 [00:00<?, ?case/s]
+[A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (4.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (4.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [AProgress:  50%|█████     | 4/8 [01:41<01:41, 25.46s/case]
+POST=8 (4.0/s)  RECV=4 (4.0/s)  FAIL=0 (0.0/s)  FIN=4 (4.0/s)   [A
+POST=8 (4.0/s)  RECV=4 (4.0/s)  FAIL=0 (0.0/s)  FIN=4 (4.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=4 (0.0/s)  FAIL=0 (0.0/s)  FIN=4 (0.0/s)   [AProgress: 100%|██████████| 8/8 [03:20<00:00, 25.05s/case]
+POST=8 (0.0/s)  RECV=8 (4.0/s)  FAIL=0 (0.0/s)  FINISH=8 (4.0/s)   [A
+POST=8 (0.0/s)  RECV=8 (4.0/s)  FAIL=0 (0.0/s)  FINISH=8 (4.0/s)   [AProgress: 100%|██████████| 8/8 [03:21<00:00, 25.13s/case]
+POST=8 (0.0/s)  RECV=8 (4.0/s)  FAIL=0 (0.0/s)  FINISH=8 (4.0/s)   
+[2026-12-02 09:47:01,810] [ais_bench] [[32mINFO[0m] Api infer task time elapsed: 201.30s
+[2026-12-02 09:47:02,915] [ais_bench] [[32mINFO[0m] Inference tasks completed.
+[2026-12-02 09:47:02,916] [ais_bench] [[32mINFO[0m] Summarizing performance results...
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/8 [00:00<?, ?it/s]Calculating performance details: 100%|██████████| 8/8 [00:00<00:00,  9.98it/s]Calculating performance details: 100%|██████████| 8/8 [00:00<00:00,  9.98it/s]
+/usr/local/python3.12.15/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-02 09:47:04,810] [ais_bench] [[32mINFO[0m] Request timeline and concurrency chart saved to /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke/measured/outputs/20261202_094324/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:47:04,810] [ais_bench] [[32mINFO[0m] The gsm8k_plot has been saved in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke/measured/outputs/20261202_094324/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:47:04,810] [ais_bench] [[32mINFO[0m] Converting performance results for stage...
+[2026-12-02 09:47:04,811] [ais_bench] [[32mINFO[0m] Performance results conversion completed!
+[2026-12-02 09:47:04,811] [ais_bench] [[32mINFO[0m] Starting metrics calculation...
+[2026-12-02 09:47:04,813] [ais_bench] [[32mINFO[0m] Starting common metrics calculation...
+[2026-12-02 09:47:04,813] [ais_bench] [[32mINFO[0m] Adding units to metrics...
+[2026-12-02 09:47:04,813] [ais_bench] [[32mINFO[0m] Performance data calculation completed!
+[2026-12-02 09:47:04,813] [ais_bench] [[32mINFO[0m] Performance Results of task [vllm-api-stream-chat/gsm8k]: 
+╒══════════════════════════╤═════════╤══════════════════╤══════════════════╤══════════════════╤══════════════════╤══════════════════╤═════════════════╤══════════════════╤═════╕
+│ Performance Parameters   │ Stage   │ Average          │ Min              │ Max              │ Median           │ P75              │ P90             │ P99              │  N  │
+╞══════════════════════════╪═════════╪══════════════════╪══════════════════╪══════════════════╪══════════════════╪══════════════════╪═════════════════╪══════════════════╪═════╡
+│ E2EL                     │ total   │ 100098.2 ms      │ 98550.7 ms       │ 101647.7 ms      │ 100097.1 ms      │ 101638.3 ms      │ 101642.4 ms     │ 101647.2 ms      │  8  │
+├──────────────────────────┼─────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼─────────────────┼──────────────────┼─────┤
+│ TTFT                     │ total   │ 100098.1 ms      │ 98550.5 ms       │ 101647.7 ms      │ 100097.0 ms      │ 101638.2 ms      │ 101642.3 ms     │ 101647.1 ms      │  8  │
+├──────────────────────────┼─────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼─────────────────┼──────────────────┼─────┤
+│ ITL                      │ total   │ 0.0 ms           │ 0.0 ms           │ 0.1 ms           │ 0.0 ms           │ 0.0 ms           │ 0.1 ms          │ 0.1 ms           │  8  │
+├──────────────────────────┼─────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼─────────────────┼──────────────────┼─────┤
+│ InputTokens              │ total   │ 16388.0          │ 16388.0          │ 16388.0          │ 16388.0          │ 16388.0          │ 16388.0         │ 16388.0          │  8  │
+├──────────────────────────┼─────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼─────────────────┼──────────────────┼─────┤
+│ OutputTokens             │ total   │ 1.0              │ 1.0              │ 1.0              │ 1.0              │ 1.0              │ 1.0             │ 1.0              │  8  │
+├──────────────────────────┼─────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼─────────────────┼──────────────────┼─────┤
+│ OutputTokenThroughput    │ total   │ 0.01 token/s     │ 0.0098 token/s   │ 0.0101 token/s   │ 0.01 token/s     │ 0.0101 token/s   │ 0.0101 token/s  │ 0.0101 token/s   │  8  │
+├──────────────────────────┼─────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼──────────────────┼─────────────────┼──────────────────┼─────┤
+│ PrefillTokenThroughput   │ total   │ 163.7582 token/s │ 161.2236 token/s │ 166.2903 token/s │ 163.7598 token/s │ 166.2768 token/s │ 166.284 token/s │ 166.2897 token/s │  8  │
+╘══════════════════════════╧═════════╧══════════════════╧══════════════════╧══════════════════╧══════════════════╧══════════════════╧═════════════════╧══════════════════╧═════╛
+╒═════════════════════════╤═════════╤══════════════════╕
+│ Common Metric           │ Stage   │ Value            │
+╞═════════════════════════╪═════════╪══════════════════╡
+│ Benchmark Duration      │ total   │ 200208.0 ms      │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Total Requests          │ total   │ 8                │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Failed Requests         │ total   │ 0                │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Success Requests        │ total   │ 8                │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Concurrency             │ total   │ 3.9998           │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Max Concurrency         │ total   │ 4                │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Request Throughput      │ total   │ 0.04 req/s       │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Total Input Tokens      │ total   │ 131104           │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Total Generated Tokens  │ total   │ 8                │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Input Token Throughput  │ total   │ 654.839 token/s  │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Output Token Throughput │ total   │ 0.04 token/s     │
+├─────────────────────────┼─────────┼──────────────────┤
+│ Total Token Throughput  │ total   │ 654.8789 token/s │
+╘═════════════════════════╧═════════╧══════════════════╛[2026-12-02 09:47:04,816] [ais_bench] [[32mINFO[0m] Performance Result files located in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke/measured/outputs/20261202_094324/performances/vllm-api-stream-chat.
+
+2026-12-02 09:47:06,114 - INFO - [完成] 全量数据集测试完成，结果保存在aisbench_result.csv
+2026-12-02 09:47:06,116 - INFO - {'current_time': '2026-12-02 09:47:06', 'input_len': 16388.0, 'output_len': 1.0, 'total_req': 8.0, 'max_cc': '4', 'cc': 3.9998, 'rr': '0', 'repeat_rate': 0.0, 'TTFT avg': 100098.1, 'TTFT P90': 101642.3, 'TPOT avg': 99999, 'TPOT SLO_P90': 99999, 'E2E_time': 200.208, 'output_throughput': 0.04, 'single_output_throughput': 0.005, 'E2E_throughput': 654.8789, 'single_E2E_throughput': 81.8598625, 'qps': 0.04, 'qpm': 2.4, 'input_token_throughput': 654.839, 'prefill_token_throughput': 9999, 'E2EL avg': 100098.2, 'E2EL P90': 101642.4}
+2026-12-02 09:47:06,117 - INFO - aisbench.log copied to: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke/measured/outputs/20261202_094324
+2026-12-02 09:47:06,117 - INFO - aisbench.log saved at current directory: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/smoke/measured
+2026-12-02 09:47:06,121 - INFO - 创建新文件并写入数据
+from ais_bench.benchmark.models import VLLMCustomAPIChatStream
+
+models = [
+    dict(
+        attr="service",
+        type=VLLMCustomAPIChatStream,
+        abbr='vllm-api-stream-chat',
+        path="/mnt/share/weight/DeepSeek-V4.1-Flash-1017",
+        model="dsv4",
+        api_key="",
+        request_rate=0,
+        retry=1,
+        stream=True,
+        host_ip="192.168.10.78",
+        host_port=30001,
+        url="",
+        max_out_len=1,
+        batch_size=4,
+        generation_kwargs=dict(
+            temperature=0,
+            ignore_eos=True,
+        )
+    )
+]
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+{
+  "role": "prefill",
+  "aisbench_stage": "total",
+  "all_requests_ok": 8,
+  "stage_requests_ok": 8,
+  "concurrency": 4,
+  "input_tokens_min": 16388,
+  "input_tokens_max": 16388,
+  "api_output_tokens": 1,
+  "stage_duration_s": 200.208,
+  "max_request_e2e_s": 101.647727477015,
+  "stable_duration_at_least_three_max_e2e": false,
+  "aisbench_input_throughput_tok_s": 654.839,
+  "aisbench_output_throughput_tok_s": 0.04,
+  "decode_throughput_without_handoff_tok_s": null,
+  "primary_throughput_tok_s": 654.839,
+  "aisbench_summary": "outputs/20261202_094324/performances/vllm-api-stream-chat/gsm8k.json",
+  "prefill_counter_deltas": {
+    "input": 131104,
+    "device_hit": 0,
+    "host_hit": 0,
+    "storage_hit": 0
+  }
+}
+SMOKE_OK
+AISBench run directory /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16
+AISBench revision f983fb0052ed2b9e3a75bd96b833f40adc16985c
+Wrapper revision c8af996bdbcd2e665675c8e3e282671fdb7c95bf
+Command /mnt/share/y00627667/aisbench/venv/bin/python aisbench_test.py --input_len 16384 --output_len 1 --data_num 16 --concurrency 16 --request_rate 0 --npu_num 8 --dataset_type normal --dp 8 --seed 3862
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+2026-12-02 09:47:21,572 - INFO - aisbench.log has been cleared for this run.
+2026-12-02 09:47:21,572 - INFO - aisbench_all.log separator added for this run.
+2026-12-02 09:47:21,572 - INFO - input token length: 16384
+2026-12-02 09:47:21,572 - INFO - output token length: 1
+2026-12-02 09:47:21,572 - INFO - number of dataset: 16
+2026-12-02 09:47:21,573 - INFO - concurrency: 16
+2026-12-02 09:47:21,573 - INFO - request rate: 0
+2026-12-02 09:47:21,573 - INFO - test type: stream
+2026-12-02 09:47:21,573 - INFO - test_times: 1
+2026-12-02 09:47:21,573 - INFO - v3.1 enable_think: False
+2026-12-02 09:47:21,573 - INFO - accuracy test: False
+2026-12-02 09:47:21,573 - INFO - npu numbers: 8
+2026-12-02 09:47:21,573 - INFO - prefix numbers: 1
+2026-12-02 09:47:21,573 - INFO - dataset repeat rate: 0.0
+2026-12-02 09:47:21,573 - INFO - test prefix dataset: False
+2026-12-02 09:47:21,573 - INFO - dataset type: normal
+2026-12-02 09:47:21,573 - INFO - seed: 3862
+2026-12-02 09:47:21,573 - INFO - dp size: 8
+2026-12-02 09:47:21,573 - INFO - length_mean: None
+2026-12-02 09:47:21,573 - INFO - length_std: None
+2026-12-02 09:47:21,573 - INFO - length_min: None
+2026-12-02 09:47:21,573 - INFO - length_max: None
+2026-12-02 09:47:21,573 - WARNING - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c16/warmup not exist. creating it automatically.
+2026-12-02 09:47:21,573 - INFO - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c16/warmup created.
+2026-12-02 09:47:21,573 - INFO - dataset_name: GSM8K-in16384-num16-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:47:21,573 - WARNING - Dataset GSM8K-in16384-num16-DeepSeek-V4.1-Flash-1017.jsonl is not exist. Start create dataset
+2026-12-02 09:47:21,573 - INFO - 加载tokenizer: /mnt/share/weight/DeepSeek-V4.1-Flash-1017
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Generating dataset:   0%|          | 0/16 [00:00<?, ?row/s]Generating dataset:  19%|█▉        | 3/16 [00:00<00:00, 23.03row/s]Generating dataset:  38%|███▊      | 6/16 [00:00<00:00, 24.43row/s]Generating dataset:  56%|█████▋    | 9/16 [00:00<00:00, 24.10row/s]Generating dataset:  75%|███████▌  | 12/16 [00:00<00:00, 23.95row/s]Generating dataset:  94%|█████████▍| 15/16 [00:00<00:00, 23.83row/s]Generating dataset: 100%|██████████| 16/16 [00:00<00:00, 23.86row/s]
+2026-12-02 09:47:22,920 - INFO - Dataset GSM8K-in16384-num16-DeepSeek-V4.1-Flash-1017.jsonl created.
+2026-12-02 09:47:22,920 - INFO - test start, use command: ais_bench --models vllm_api_chat_temp --datasets gsm8k_gen_0_shot_cot_str_perf --mode perf --summarizer default_perf --work-dir /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/warmup/outputs --debug --num-warmups 0 2>&1 | tee -a aisbench.log | tee -a aisbench_all.log
+2026-12-02 09:47:22,920 - INFO - [开始] 全量数据集测试
+2026-12-02 09:47:22,920 - INFO - Api config file:
+2026-12-02 09:47:22,921 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/models/vllm_api/vllm_api_chat_temp.py ==> /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/warmup/temp_api.py
+2026-12-02 09:47:22,921 - INFO - src_file: /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c16/warmup/GSM8K-in16384-num16-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:47:22,921 - INFO - dst_file: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl
+2026-12-02 09:47:22,921 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl ==> /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c16/warmup/GSM8K-in16384-num16-DeepSeek-V4.1-Flash-1017.jsonl
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:47:30,183] [ais_bench] [[32mINFO[0m] Loading vllm_api_chat_temp: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./models/vllm_api/vllm_api_chat_temp.py
+[2026-12-02 09:47:30,186] [ais_bench] [[32mINFO[0m] Loading gsm8k_gen_0_shot_cot_str_perf: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./datasets/gsm8k/gsm8k_gen_0_shot_cot_str_perf.py
+[2026-12-02 09:47:30,188] [ais_bench] [[32mINFO[0m] Loading default_perf: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./summarizers/perf/default_perf.py
+[2026-12-02 09:47:30,189] [ais_bench] [[32mINFO[0m] Current exp folder: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/warmup/outputs/20261202_094723
+[2026-12-02 09:47:30,213] [ais_bench] [[32mINFO[0m] Starting inference tasks...
+[2026-12-02 09:47:30,214] [ais_bench] [[32mINFO[0m] Partitioned into 1 tasks.
+[2026-12-02 09:47:30,214] [ais_bench] [[32mINFO[0m] Merging datasets with the same model and inferencer...
+[2026-12-02 09:47:30,230] [ais_bench] [[32mINFO[0m] Launch TasksMonitor, PID: 30780, Refresh interval: 0.5, Run in background: True
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:47:38,769] [ais_bench] [[32mINFO[0m] Debug mode, print progress directly
+[2026-12-02 09:47:38,771] [ais_bench] [[32mINFO[0m] Task [vllm-api-stream-chat/gsm8k]
+[2026-12-02 09:47:38,789] [ais_bench] [[32mINFO[0m] Zero Retriever initialized, returning empty shot case for all queries
+[2026-12-02 09:47:38,792] [ais_bench] [[32mINFO[0m] Apply ice template finished
+[2026-12-02 09:47:38,793] [ais_bench] [[33mWARNING[0m] VLLMCustomAPIChatStream is deprecated, please use VLLMCustomAPIChat with stream=True instead.
+[2026-12-02 09:47:38,793] [ais_bench] [[32mINFO[0m] Warmup size is 0, skip...
+[2026-12-02 09:47:38,794] [ais_bench] [[32mINFO[0m] Dataset needed memory size: 1.02296925 MB
+[2026-12-02 09:47:38,794] [ais_bench] [[32mINFO[0m] Memory usage check passed: 2.38% < 80% (Available: 2204.74 GB)
+[2026-12-02 09:47:38,795] [ais_bench] [[33mWARNING[0m] The request rate is below 0.1, resulting in an excessively long interval between two consecutive requests.
+[2026-12-02 09:47:38,795] [ais_bench] [[32mINFO[0m] Traffic request rate: 0 RPS with burstiness 1.0.
+[2026-12-02 09:47:38,795] [ais_bench] [[32mINFO[0m] Request rate (0.0) or ramp end rps (None) < 0.001, sending all requests simultaneously
+[2026-12-02 09:47:38,796] [ais_bench] [[32mINFO[0m] Debug mode, run with concurrency: 16
+[2026-12-02 09:47:38,896] [ais_bench] [[32mINFO[0m] All subprocesses have finished deserializing the first batch of data
+[2026-12-02 09:47:38,996] [ais_bench] [[32mINFO[0m] Starting progress bar Total data num: 16 Finished data num: 0 Left data num: 16
+Progress:   0%|          | 0/16 [00:00<?, ?case/s]
+[A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (16.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (16.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)    [A
+POST=16 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [AProgress:  50%|█████     | 8/16 [00:03<00:03,  2.10case/s]
+POST=16 (0.0/s)  RECV=8 (8.0/s)  FAIL=0 (0.0/s)  FIN=8 (8.0/s)   [A
+POST=16 (0.0/s)  RECV=8 (8.0/s)  FAIL=0 (0.0/s)  FIN=8 (8.0/s)   [AProgress: 100%|██████████| 16/16 [00:04<00:00,  3.71case/s]
+POST=16 (0.0/s)  RECV=16 (8.0/s)  FAIL=0 (0.0/s)  FINISH=16 (8.0/s)   [A
+POST=16 (0.0/s)  RECV=16 (8.0/s)  FAIL=0 (0.0/s)  FINISH=16 (8.0/s)   [AProgress: 100%|██████████| 16/16 [00:05<00:00,  3.20case/s]
+POST=16 (0.0/s)  RECV=16 (8.0/s)  FAIL=0 (0.0/s)  FINISH=16 (8.0/s)   
+[2026-12-02 09:47:43,999] [ais_bench] [[32mINFO[0m] Api infer task time elapsed: 5.23s
+[2026-12-02 09:47:45,187] [ais_bench] [[32mINFO[0m] Inference tasks completed.
+[2026-12-02 09:47:45,188] [ais_bench] [[32mINFO[0m] Summarizing performance results...
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/16 [00:00<?, ?it/s]Calculating performance details: 100%|██████████| 16/16 [00:00<00:00, 19.96it/s]Calculating performance details: 100%|██████████| 16/16 [00:00<00:00, 19.95it/s]
+/usr/local/python3.12.15/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-02 09:47:47,092] [ais_bench] [[32mINFO[0m] Request timeline and concurrency chart saved to /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/warmup/outputs/20261202_094723/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:47:47,092] [ais_bench] [[32mINFO[0m] The gsm8k_plot has been saved in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/warmup/outputs/20261202_094723/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:47:47,093] [ais_bench] [[32mINFO[0m] Converting performance results for stage...
+[2026-12-02 09:47:47,093] [ais_bench] [[32mINFO[0m] Performance results conversion completed!
+[2026-12-02 09:47:47,093] [ais_bench] [[32mINFO[0m] Starting metrics calculation...
+[2026-12-02 09:47:47,095] [ais_bench] [[32mINFO[0m] Starting common metrics calculation...
+[2026-12-02 09:47:47,096] [ais_bench] [[32mINFO[0m] Adding units to metrics...
+[2026-12-02 09:47:47,096] [ais_bench] [[32mINFO[0m] Performance data calculation completed!
+[2026-12-02 09:47:47,096] [ais_bench] [[32mINFO[0m] Performance Results of task [vllm-api-stream-chat/gsm8k]: 
+╒══════════════════════════╤═════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═════╕
+│ Performance Parameters   │ Stage   │ Average           │ Min               │ Max               │ Median            │ P75               │ P90               │ P99               │  N  │
+╞══════════════════════════╪═════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═════╡
+│ E2EL                     │ total   │ 3896.3 ms         │ 3064.2 ms         │ 4081.3 ms         │ 3944.1 ms         │ 4064.1 ms         │ 4076.3 ms         │ 4081.1 ms         │ 16  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ TTFT                     │ total   │ 3896.2 ms         │ 3064.1 ms         │ 4081.2 ms         │ 3944.0 ms         │ 4064.0 ms         │ 4076.2 ms         │ 4081.0 ms         │ 16  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ ITL                      │ total   │ 0.0 ms            │ 0.0 ms            │ 0.4 ms            │ 0.0 ms            │ 0.1 ms            │ 0.1 ms            │ 0.2 ms            │ 16  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ InputTokens              │ total   │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ OutputTokens             │ total   │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 16  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ OutputTokenThroughput    │ total   │ 0.2579 token/s    │ 0.245 token/s     │ 0.3263 token/s    │ 0.2537 token/s    │ 0.2617 token/s    │ 0.2627 token/s    │ 0.3168 token/s    │ 16  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ PrefillTokenThroughput   │ total   │ 4225.9312 token/s │ 4015.4672 token/s │ 5348.4308 token/s │ 4157.9761 token/s │ 4289.5307 token/s │ 4305.5547 token/s │ 5192.5755 token/s │ 16  │
+╘══════════════════════════╧═════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═════╛
+╒═════════════════════════╤═════════╤════════════════════╕
+│ Common Metric           │ Stage   │ Value              │
+╞═════════════════════════╪═════════╪════════════════════╡
+│ Benchmark Duration      │ total   │ 4133.0817 ms       │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Requests          │ total   │ 16                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Failed Requests         │ total   │ 0                  │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Success Requests        │ total   │ 16                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Concurrency             │ total   │ 15.0836            │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Max Concurrency         │ total   │ 16                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Request Throughput      │ total   │ 3.8712 req/s       │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Input Tokens      │ total   │ 262208             │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Generated Tokens  │ total   │ 16                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Input Token Throughput  │ total   │ 63441.2817 token/s │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Output Token Throughput │ total   │ 3.8712 token/s     │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Token Throughput  │ total   │ 63445.1529 token/s │
+╘═════════════════════════╧═════════╧════════════════════╛[2026-12-02 09:47:47,099] [ais_bench] [[32mINFO[0m] Performance Result files located in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/warmup/outputs/20261202_094723/performances/vllm-api-stream-chat.
+
+2026-12-02 09:47:48,394 - INFO - [完成] 全量数据集测试完成，结果保存在aisbench_result.csv
+2026-12-02 09:47:48,395 - INFO - {'current_time': '2026-12-02 09:47:48', 'input_len': 16388.0, 'output_len': 1.0, 'total_req': 16.0, 'max_cc': '16', 'cc': 15.0836, 'rr': '0', 'repeat_rate': 0.0, 'TTFT avg': 3896.2, 'TTFT P90': 4076.2, 'TPOT avg': 99999, 'TPOT SLO_P90': 99999, 'E2E_time': 4.1330817, 'output_throughput': 3.8712, 'single_output_throughput': 0.4839, 'E2E_throughput': 63445.1529, 'single_E2E_throughput': 7930.6441125, 'qps': 3.8712, 'qpm': 232.272, 'input_token_throughput': 63441.2817, 'prefill_token_throughput': 9999, 'E2EL avg': 3896.3, 'E2EL P90': 4076.3}
+2026-12-02 09:47:48,396 - INFO - aisbench.log copied to: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/warmup/outputs/20261202_094723
+2026-12-02 09:47:48,396 - INFO - aisbench.log saved at current directory: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/warmup
+2026-12-02 09:47:48,400 - INFO - 创建新文件并写入数据
+from ais_bench.benchmark.models import VLLMCustomAPIChatStream
+
+models = [
+    dict(
+        attr="service",
+        type=VLLMCustomAPIChatStream,
+        abbr='vllm-api-stream-chat',
+        path="/mnt/share/weight/DeepSeek-V4.1-Flash-1017",
+        model="dsv4",
+        api_key="",
+        request_rate=0,
+        retry=1,
+        stream=True,
+        host_ip="192.168.10.78",
+        host_port=30001,
+        url="",
+        max_out_len=1,
+        batch_size=16,
+        generation_kwargs=dict(
+            temperature=0,
+            ignore_eos=True,
+        )
+    )
+]
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+{
+  "role": "prefill",
+  "aisbench_stage": "total",
+  "all_requests_ok": 16,
+  "stage_requests_ok": 16,
+  "concurrency": 16,
+  "input_tokens_min": 16388,
+  "input_tokens_max": 16388,
+  "api_output_tokens": 1,
+  "stage_duration_s": 4.1330817,
+  "max_request_e2e_s": 4.08133001299575,
+  "stable_duration_at_least_three_max_e2e": false,
+  "aisbench_input_throughput_tok_s": 63441.2817,
+  "aisbench_output_throughput_tok_s": 3.8712,
+  "decode_throughput_without_handoff_tok_s": null,
+  "primary_throughput_tok_s": 63441.2817,
+  "aisbench_summary": "outputs/20261202_094723/performances/vllm-api-stream-chat/gsm8k.json"
+}
+AISBench revision f983fb0052ed2b9e3a75bd96b833f40adc16985c
+Wrapper revision c8af996bdbcd2e665675c8e3e282671fdb7c95bf
+Command /mnt/share/y00627667/aisbench/venv/bin/python aisbench_test.py --input_len 16384 --output_len 1 --data_num 96 --concurrency 16 --request_rate 0 --npu_num 8 --dataset_type normal --dp 8 --seed 3863
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+2026-12-02 09:48:03,815 - INFO - aisbench.log has been cleared for this run.
+2026-12-02 09:48:03,815 - INFO - aisbench_all.log separator added for this run.
+2026-12-02 09:48:03,816 - INFO - input token length: 16384
+2026-12-02 09:48:03,816 - INFO - output token length: 1
+2026-12-02 09:48:03,816 - INFO - number of dataset: 96
+2026-12-02 09:48:03,816 - INFO - concurrency: 16
+2026-12-02 09:48:03,816 - INFO - request rate: 0
+2026-12-02 09:48:03,816 - INFO - test type: stream
+2026-12-02 09:48:03,816 - INFO - test_times: 1
+2026-12-02 09:48:03,816 - INFO - v3.1 enable_think: False
+2026-12-02 09:48:03,816 - INFO - accuracy test: False
+2026-12-02 09:48:03,816 - INFO - npu numbers: 8
+2026-12-02 09:48:03,816 - INFO - prefix numbers: 1
+2026-12-02 09:48:03,816 - INFO - dataset repeat rate: 0.0
+2026-12-02 09:48:03,816 - INFO - test prefix dataset: False
+2026-12-02 09:48:03,816 - INFO - dataset type: normal
+2026-12-02 09:48:03,816 - INFO - seed: 3863
+2026-12-02 09:48:03,816 - INFO - dp size: 8
+2026-12-02 09:48:03,816 - INFO - length_mean: None
+2026-12-02 09:48:03,816 - INFO - length_std: None
+2026-12-02 09:48:03,816 - INFO - length_min: None
+2026-12-02 09:48:03,816 - INFO - length_max: None
+2026-12-02 09:48:03,816 - WARNING - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c16/measured not exist. creating it automatically.
+2026-12-02 09:48:03,816 - INFO - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c16/measured created.
+2026-12-02 09:48:03,816 - INFO - dataset_name: GSM8K-in16384-num96-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:48:03,816 - WARNING - Dataset GSM8K-in16384-num96-DeepSeek-V4.1-Flash-1017.jsonl is not exist. Start create dataset
+2026-12-02 09:48:03,816 - INFO - 加载tokenizer: /mnt/share/weight/DeepSeek-V4.1-Flash-1017
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Generating dataset:   0%|          | 0/96 [00:00<?, ?row/s]Generating dataset:   2%|▏         | 2/96 [00:00<00:06, 14.86row/s]Generating dataset:   5%|▌         | 5/96 [00:00<00:04, 19.95row/s]Generating dataset:   8%|▊         | 8/96 [00:00<00:04, 21.81row/s]Generating dataset:  11%|█▏        | 11/96 [00:00<00:03, 22.92row/s]Generating dataset:  15%|█▍        | 14/96 [00:00<00:03, 23.42row/s]Generating dataset:  18%|█▊        | 17/96 [00:00<00:03, 24.20row/s]Generating dataset:  21%|██        | 20/96 [00:00<00:03, 24.05row/s]Generating dataset:  24%|██▍       | 23/96 [00:00<00:03, 24.26row/s]Generating dataset:  27%|██▋       | 26/96 [00:01<00:02, 24.54row/s]Generating dataset:  30%|███       | 29/96 [00:01<00:02, 24.27row/s]Generating dataset:  33%|███▎      | 32/96 [00:01<00:02, 24.29row/s]Generating dataset:  36%|███▋      | 35/96 [00:01<00:02, 22.09row/s]Generating dataset:  40%|███▉      | 38/96 [00:01<00:02, 20.58row/s]Generating dataset:  43%|████▎     | 41/96 [00:01<00:02, 21.70row/s]Generating dataset:  46%|████▌     | 44/96 [00:01<00:02, 21.79row/s]Generating dataset:  49%|████▉     | 47/96 [00:02<00:02, 22.80row/s]Generating dataset:  52%|█████▏    | 50/96 [00:02<00:01, 23.01row/s]Generating dataset:  55%|█████▌    | 53/96 [00:02<00:01, 23.39row/s]Generating dataset:  58%|█████▊    | 56/96 [00:02<00:01, 23.45row/s]Generating dataset:  61%|██████▏   | 59/96 [00:02<00:01, 23.88row/s]Generating dataset:  65%|██████▍   | 62/96 [00:02<00:01, 23.75row/s]Generating dataset:  68%|██████▊   | 65/96 [00:02<00:01, 23.87row/s]Generating dataset:  71%|███████   | 68/96 [00:02<00:01, 23.74row/s]Generating dataset:  74%|███████▍  | 71/96 [00:03<00:01, 23.95row/s]Generating dataset:  77%|███████▋  | 74/96 [00:03<00:00, 24.40row/s]Generating dataset:  80%|████████  | 77/96 [00:03<00:00, 24.22row/s]Generating dataset:  83%|████████▎ | 80/96 [00:03<00:00, 22.47row/s]Generating dataset:  86%|████████▋ | 83/96 [00:03<00:00, 22.98row/s]Generating dataset:  90%|████████▉ | 86/96 [00:03<00:00, 23.16row/s]Generating dataset:  93%|█████████▎| 89/96 [00:03<00:00, 23.65row/s]Generating dataset:  96%|█████████▌| 92/96 [00:03<00:00, 23.71row/s]Generating dataset:  99%|█████████▉| 95/96 [00:04<00:00, 23.90row/s]Generating dataset: 100%|██████████| 96/96 [00:04<00:00, 23.22row/s]
+2026-12-02 09:48:08,642 - INFO - Dataset GSM8K-in16384-num96-DeepSeek-V4.1-Flash-1017.jsonl created.
+2026-12-02 09:48:08,643 - INFO - test start, use command: ais_bench --models vllm_api_chat_temp --datasets gsm8k_gen_0_shot_cot_str_perf --mode perf --summarizer stable_stage --work-dir /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/measured/outputs --debug --num-warmups 0 2>&1 | tee -a aisbench.log | tee -a aisbench_all.log
+2026-12-02 09:48:08,643 - INFO - [开始] 全量数据集测试
+2026-12-02 09:48:08,643 - INFO - Api config file:
+2026-12-02 09:48:08,643 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/models/vllm_api/vllm_api_chat_temp.py ==> /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/measured/temp_api.py
+2026-12-02 09:48:08,644 - INFO - src_file: /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c16/measured/GSM8K-in16384-num96-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:48:08,644 - INFO - dst_file: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl
+2026-12-02 09:48:08,644 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl ==> /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c16/measured/GSM8K-in16384-num96-DeepSeek-V4.1-Flash-1017.jsonl
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:48:15,924] [ais_bench] [[32mINFO[0m] Loading vllm_api_chat_temp: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./models/vllm_api/vllm_api_chat_temp.py
+[2026-12-02 09:48:15,927] [ais_bench] [[32mINFO[0m] Loading gsm8k_gen_0_shot_cot_str_perf: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./datasets/gsm8k/gsm8k_gen_0_shot_cot_str_perf.py
+[2026-12-02 09:48:15,928] [ais_bench] [[32mINFO[0m] Loading stable_stage: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./summarizers/perf/stable_stage.py
+[2026-12-02 09:48:15,929] [ais_bench] [[32mINFO[0m] Current exp folder: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/measured/outputs/20261202_094808
+[2026-12-02 09:48:15,954] [ais_bench] [[32mINFO[0m] Starting inference tasks...
+[2026-12-02 09:48:15,954] [ais_bench] [[32mINFO[0m] Partitioned into 1 tasks.
+[2026-12-02 09:48:15,954] [ais_bench] [[32mINFO[0m] Merging datasets with the same model and inferencer...
+[2026-12-02 09:48:15,971] [ais_bench] [[32mINFO[0m] Launch TasksMonitor, PID: 31632, Refresh interval: 0.5, Run in background: True
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:48:24,546] [ais_bench] [[32mINFO[0m] Debug mode, print progress directly
+[2026-12-02 09:48:24,547] [ais_bench] [[32mINFO[0m] Task [vllm-api-stream-chat/gsm8k]
+[2026-12-02 09:48:24,592] [ais_bench] [[32mINFO[0m] Zero Retriever initialized, returning empty shot case for all queries
+[2026-12-02 09:48:24,610] [ais_bench] [[32mINFO[0m] Apply ice template finished
+[2026-12-02 09:48:24,611] [ais_bench] [[33mWARNING[0m] VLLMCustomAPIChatStream is deprecated, please use VLLMCustomAPIChat with stream=True instead.
+[2026-12-02 09:48:24,611] [ais_bench] [[32mINFO[0m] Warmup size is 0, skip...
+[2026-12-02 09:48:24,613] [ais_bench] [[32mINFO[0m] Dataset needed memory size: 6.01096439 MB
+[2026-12-02 09:48:24,613] [ais_bench] [[32mINFO[0m] Memory usage check passed: 2.39% < 80% (Available: 2204.51 GB)
+[2026-12-02 09:48:24,616] [ais_bench] [[33mWARNING[0m] The request rate is below 0.1, resulting in an excessively long interval between two consecutive requests.
+[2026-12-02 09:48:24,617] [ais_bench] [[32mINFO[0m] Traffic request rate: 0 RPS with burstiness 1.0.
+[2026-12-02 09:48:24,617] [ais_bench] [[32mINFO[0m] Request rate (0.0) or ramp end rps (None) < 0.001, sending all requests simultaneously
+[2026-12-02 09:48:24,617] [ais_bench] [[32mINFO[0m] Debug mode, run with concurrency: 16
+[2026-12-02 09:48:24,717] [ais_bench] [[32mINFO[0m] All subprocesses have finished deserializing the first batch of data
+[2026-12-02 09:48:24,817] [ais_bench] [[32mINFO[0m] Starting progress bar Total data num: 96 Finished data num: 0 Left data num: 96
+Progress:   0%|          | 0/96 [00:00<?, ?case/s]
+[A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (16.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (16.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)    [A
+POST=16 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=16 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [AProgress:   8%|▊         | 8/96 [00:03<00:41,  2.10case/s]
+POST=24 (8.0/s)  RECV=8 (8.0/s)  FAIL=0 (0.0/s)  FIN=8 (8.0/s)   [A
+POST=24 (8.0/s)  RECV=8 (8.0/s)  FAIL=0 (0.0/s)  FIN=8 (8.0/s)   [AProgress:   9%|▉         | 9/96 [00:04<00:48,  1.80case/s]
+POST=25 (1.0/s)  RECV=9 (1.0/s)  FAIL=0 (0.0/s)  FIN=9 (1.0/s)   [A
+POST=25 (1.0/s)  RECV=9 (1.0/s)  FAIL=0 (0.0/s)  FIN=9 (1.0/s)   [AProgress:  17%|█▋        | 16/96 [00:05<00:24,  3.26case/s]
+POST=32 (7.0/s)  RECV=16 (7.0/s)  FAIL=0 (0.0/s)  FIN=16 (7.0/s)   [A
+POST=32 (7.0/s)  RECV=16 (7.0/s)  FAIL=0 (0.0/s)  FIN=16 (7.0/s)   [AProgress:  18%|█▊        | 17/96 [00:06<00:30,  2.61case/s]
+POST=33 (1.0/s)  RECV=17 (1.0/s)  FAIL=0 (0.0/s)  FIN=17 (1.0/s)   [A
+POST=33 (1.0/s)  RECV=17 (1.0/s)  FAIL=0 (0.0/s)  FIN=17 (1.0/s)   [AProgress:  25%|██▌       | 24/96 [00:07<00:18,  3.89case/s]
+POST=40 (7.0/s)  RECV=24 (7.0/s)  FAIL=0 (0.0/s)  FIN=24 (7.0/s)   [A
+POST=40 (7.0/s)  RECV=24 (7.0/s)  FAIL=0 (0.0/s)  FIN=24 (7.0/s)   [AProgress:  33%|███▎      | 32/96 [00:08<00:12,  5.09case/s]
+POST=48 (8.0/s)  RECV=32 (8.0/s)  FAIL=0 (0.0/s)  FIN=32 (8.0/s)   [A
+POST=48 (8.0/s)  RECV=32 (8.0/s)  FAIL=0 (0.0/s)  FIN=32 (8.0/s)   [A
+POST=48 (0.0/s)  RECV=32 (0.0/s)  FAIL=0 (0.0/s)  FIN=32 (0.0/s)   [A
+POST=48 (0.0/s)  RECV=32 (0.0/s)  FAIL=0 (0.0/s)  FIN=32 (0.0/s)   [AProgress:  34%|███▍      | 33/96 [00:10<00:21,  3.00case/s]
+POST=49 (1.0/s)  RECV=33 (1.0/s)  FAIL=0 (0.0/s)  FIN=33 (1.0/s)   [A
+POST=49 (1.0/s)  RECV=33 (1.0/s)  FAIL=0 (0.0/s)  FIN=33 (1.0/s)   [AProgress:  43%|████▎     | 41/96 [00:11<00:13,  4.23case/s]
+POST=57 (8.0/s)  RECV=41 (8.0/s)  FAIL=0 (0.0/s)  FIN=41 (8.0/s)   [A
+POST=57 (8.0/s)  RECV=41 (8.0/s)  FAIL=0 (0.0/s)  FIN=41 (8.0/s)   [AProgress:  50%|█████     | 48/96 [00:12<00:09,  4.95case/s]
+POST=64 (7.0/s)  RECV=48 (7.0/s)  FAIL=0 (0.0/s)  FIN=48 (7.0/s)   [A
+POST=64 (7.0/s)  RECV=48 (7.0/s)  FAIL=0 (0.0/s)  FIN=48 (7.0/s)   [A
+POST=64 (0.0/s)  RECV=48 (0.0/s)  FAIL=0 (0.0/s)  FIN=48 (0.0/s)   [A
+POST=64 (0.0/s)  RECV=48 (0.0/s)  FAIL=0 (0.0/s)  FIN=48 (0.0/s)   [AProgress:  58%|█████▊    | 56/96 [00:14<00:08,  4.54case/s]
+POST=72 (8.0/s)  RECV=56 (8.0/s)  FAIL=0 (0.0/s)  FIN=56 (8.0/s)   [A
+POST=72 (8.0/s)  RECV=56 (8.0/s)  FAIL=0 (0.0/s)  FIN=56 (8.0/s)   [AProgress:  59%|█████▉    | 57/96 [00:15<00:10,  3.72case/s]
+POST=73 (1.0/s)  RECV=57 (1.0/s)  FAIL=0 (0.0/s)  FIN=57 (1.0/s)   [A
+POST=73 (1.0/s)  RECV=57 (1.0/s)  FAIL=0 (0.0/s)  FIN=57 (1.0/s)   [AProgress:  67%|██████▋   | 64/96 [00:16<00:07,  4.54case/s]
+POST=80 (7.0/s)  RECV=64 (7.0/s)  FAIL=0 (0.0/s)  FIN=64 (7.0/s)   [A
+POST=80 (7.0/s)  RECV=64 (7.0/s)  FAIL=0 (0.0/s)  FIN=64 (7.0/s)   [AProgress:  68%|██████▊   | 65/96 [00:17<00:08,  3.61case/s]
+POST=81 (1.0/s)  RECV=65 (1.0/s)  FAIL=0 (0.0/s)  FIN=65 (1.0/s)   [A
+POST=81 (1.0/s)  RECV=65 (1.0/s)  FAIL=0 (0.0/s)  FIN=65 (1.0/s)   [AProgress:  75%|███████▌  | 72/96 [00:18<00:05,  4.53case/s]
+POST=88 (7.0/s)  RECV=72 (7.0/s)  FAIL=0 (0.0/s)  FIN=72 (7.0/s)   [A
+POST=88 (7.0/s)  RECV=72 (7.0/s)  FAIL=0 (0.0/s)  FIN=72 (7.0/s)   [AProgress:  83%|████████▎ | 80/96 [00:19<00:02,  5.50case/s]
+POST=96 (8.0/s)  RECV=80 (8.0/s)  FAIL=0 (0.0/s)  FIN=80 (8.0/s)   [A
+POST=96 (8.0/s)  RECV=80 (8.0/s)  FAIL=0 (0.0/s)  FIN=80 (8.0/s)   [A
+POST=96 (0.0/s)  RECV=80 (0.0/s)  FAIL=0 (0.0/s)  FIN=80 (0.0/s)   [A
+POST=96 (0.0/s)  RECV=80 (0.0/s)  FAIL=0 (0.0/s)  FIN=80 (0.0/s)   [AProgress:  84%|████████▍ | 81/96 [00:21<00:04,  3.28case/s]
+POST=96 (0.0/s)  RECV=81 (1.0/s)  FAIL=0 (0.0/s)  FIN=81 (1.0/s)   [A
+POST=96 (0.0/s)  RECV=81 (1.0/s)  FAIL=0 (0.0/s)  FIN=81 (1.0/s)   [AProgress: 100%|██████████| 96/96 [00:22<00:00,  6.10case/s]
+POST=96 (0.0/s)  RECV=96 (15.0/s)  FAIL=0 (0.0/s)  FINISH=96 (15.0/s)   [A
+POST=96 (0.0/s)  RECV=96 (15.0/s)  FAIL=0 (0.0/s)  FINISH=96 (15.0/s)   [AProgress: 100%|██████████| 96/96 [00:23<00:00,  4.17case/s]
+POST=96 (0.0/s)  RECV=96 (15.0/s)  FAIL=0 (0.0/s)  FINISH=96 (15.0/s)   
+[2026-12-02 09:48:47,830] [ais_bench] [[32mINFO[0m] Api infer task time elapsed: 23.28s
+[2026-12-02 09:48:49,052] [ais_bench] [[32mINFO[0m] Inference tasks completed.
+[2026-12-02 09:48:49,053] [ais_bench] [[32mINFO[0m] Summarizing performance results...
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/96 [00:00<?, ?it/s]Calculating performance details: 100%|██████████| 96/96 [00:00<00:00, 119.72it/s]Calculating performance details: 100%|██████████| 96/96 [00:00<00:00, 119.70it/s]
+/usr/local/python3.12.15/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-02 09:48:50,985] [ais_bench] [[32mINFO[0m] Request timeline and concurrency chart saved to /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/measured/outputs/20261202_094808/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:48:50,985] [ais_bench] [[32mINFO[0m] The gsm8k_plot has been saved in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/measured/outputs/20261202_094808/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:48:50,986] [ais_bench] [[32mINFO[0m] Starting stable stage calculation...
+Calculating stable stage:   0%|          | 0/192 [00:00<?, ? req/s]Calculating stable stage: 100%|██████████| 192/192 [00:00<00:00, 1830241.75 req/s]
+[2026-12-02 09:48:50,987] [ais_bench] [[32mINFO[0m] Stable stage calculation completed. Start time: 2.955706, End time: 19.853334, Stable Stage Duration: 16.897628
+[2026-12-02 09:48:50,987] [ais_bench] [[32mINFO[0m] Converting performance results for stage...
+[2026-12-02 09:48:50,987] [ais_bench] [[32mINFO[0m] Performance results conversion completed!
+[2026-12-02 09:48:50,987] [ais_bench] [[32mINFO[0m] Starting metrics calculation...
+[2026-12-02 09:48:50,990] [ais_bench] [[32mINFO[0m] Starting common metrics calculation...
+[2026-12-02 09:48:50,990] [ais_bench] [[32mINFO[0m] Adding units to metrics...
+[2026-12-02 09:48:50,990] [ais_bench] [[32mINFO[0m] Performance data calculation completed!
+[2026-12-02 09:48:50,990] [ais_bench] [[32mINFO[0m] Performance Results of task [vllm-api-stream-chat/gsm8k]: 
+╒══════════════════════════╤═════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═════╕
+│ Performance Parameters   │ Stage   │ Average           │ Min               │ Max               │ Median            │ P75               │ P90               │ P99               │  N  │
+╞══════════════════════════╪═════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═════╡
+│ E2EL                     │ stable  │ 3592.8 ms         │ 2593.1 ms         │ 3726.9 ms         │ 3686.5 ms         │ 3704.5 ms         │ 3713.0 ms         │ 3726.2 ms         │ 80  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ TTFT                     │ stable  │ 3592.7 ms         │ 2593.0 ms         │ 3726.9 ms         │ 3686.5 ms         │ 3704.5 ms         │ 3713.0 ms         │ 3726.2 ms         │ 80  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ ITL                      │ stable  │ 0.0 ms            │ 0.0 ms            │ 0.4 ms            │ 0.0 ms            │ 0.0 ms            │ 0.1 ms            │ 0.2 ms            │ 80  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ InputTokens              │ stable  │ 16387.9875        │ 16387.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 80  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ OutputTokens             │ stable  │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 80  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ OutputTokenThroughput    │ stable  │ 0.2811 token/s    │ 0.2683 token/s    │ 0.3856 token/s    │ 0.2713 token/s    │ 0.2717 token/s    │ 0.2752 token/s    │ 0.3856 token/s    │ 80  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ PrefillTokenThroughput   │ stable  │ 4607.4177 token/s │ 4397.2484 token/s │ 6320.0733 token/s │ 4445.4151 token/s │ 4453.3412 token/s │ 4509.6016 token/s │ 6319.5569 token/s │ 80  │
+╘══════════════════════════╧═════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═════╛
+╒═════════════════════════╤═════════╤════════════════════╕
+│ Common Metric           │ Stage   │ Value              │
+╞═════════════════════════╪═════════╪════════════════════╡
+│ Benchmark Duration      │ stable  │ 16897.6278 ms      │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Requests          │ stable  │ 80                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Failed Requests         │ stable  │ 0                  │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Success Requests        │ stable  │ 80                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Concurrency             │ stable  │ 16                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Max Concurrency         │ stable  │ 16                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Request Throughput      │ stable  │ 4.7344 req/s       │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Input Tokens      │ stable  │ 1311039            │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Generated Tokens  │ stable  │ 80                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Input Token Throughput  │ stable  │ 77587.1629 token/s │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Output Token Throughput │ stable  │ 4.7344 token/s     │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Token Throughput  │ stable  │ 77591.8972 token/s │
+╘═════════════════════════╧═════════╧════════════════════╛[2026-12-02 09:48:50,993] [ais_bench] [[32mINFO[0m] Performance Result files located in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/measured/outputs/20261202_094808/performances/vllm-api-stream-chat.
+
+2026-12-02 09:48:52,232 - INFO - [完成] 全量数据集测试完成，结果保存在aisbench_result.csv
+2026-12-02 09:48:52,233 - INFO - {'current_time': '2026-12-02 09:48:52', 'input_len': 16387.9875, 'output_len': 1.0, 'total_req': 80.0, 'max_cc': '16', 'cc': 99999, 'rr': '0', 'repeat_rate': 0.0, 'TTFT avg': 3592.7, 'TTFT P90': 3713.0, 'TPOT avg': 99999, 'TPOT SLO_P90': 99999, 'E2E_time': 16.8976278, 'output_throughput': 4.7344, 'single_output_throughput': 0.5918, 'E2E_throughput': 77591.8972, 'single_E2E_throughput': 9698.98715, 'qps': 4.7344, 'qpm': 284.064, 'input_token_throughput': 77587.1629, 'prefill_token_throughput': 9999, 'E2EL avg': 3592.8, 'E2EL P90': 3713.0}
+2026-12-02 09:48:52,234 - INFO - aisbench.log copied to: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/measured/outputs/20261202_094808
+2026-12-02 09:48:52,234 - INFO - aisbench.log saved at current directory: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c16/measured
+2026-12-02 09:48:52,239 - INFO - 创建新文件并写入数据
+from ais_bench.benchmark.models import VLLMCustomAPIChatStream
+
+models = [
+    dict(
+        attr="service",
+        type=VLLMCustomAPIChatStream,
+        abbr='vllm-api-stream-chat',
+        path="/mnt/share/weight/DeepSeek-V4.1-Flash-1017",
+        model="dsv4",
+        api_key="",
+        request_rate=0,
+        retry=1,
+        stream=True,
+        host_ip="192.168.10.78",
+        host_port=30001,
+        url="",
+        max_out_len=1,
+        batch_size=16,
+        generation_kwargs=dict(
+            temperature=0,
+            ignore_eos=True,
+        )
+    )
+]
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+{
+  "role": "prefill",
+  "aisbench_stage": "stable",
+  "all_requests_ok": 96,
+  "stage_requests_ok": 80,
+  "concurrency": 16,
+  "input_tokens_min": 16387,
+  "input_tokens_max": 16388,
+  "api_output_tokens": 1,
+  "stage_duration_s": 16.8976278,
+  "max_request_e2e_s": 5.035409667994827,
+  "stable_duration_at_least_three_max_e2e": true,
+  "aisbench_input_throughput_tok_s": 77587.1629,
+  "aisbench_output_throughput_tok_s": 4.7344,
+  "decode_throughput_without_handoff_tok_s": null,
+  "primary_throughput_tok_s": 77587.1629,
+  "aisbench_summary": "outputs/20261202_094808/performances/vllm-api-stream-chat/gsm8k.json",
+  "prefill_counter_deltas": {
+    "input": 1573247,
+    "device_hit": 0,
+    "host_hit": 0,
+    "storage_hit": 0
+  }
+}
+CASE_OK c=16
+AISBench run directory /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32
+AISBench revision f983fb0052ed2b9e3a75bd96b833f40adc16985c
+Wrapper revision c8af996bdbcd2e665675c8e3e282671fdb7c95bf
+Command /mnt/share/y00627667/aisbench/venv/bin/python aisbench_test.py --input_len 16384 --output_len 1 --data_num 32 --concurrency 32 --request_rate 0 --npu_num 8 --dataset_type normal --dp 8 --seed 3862
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+2026-12-02 09:49:07,742 - INFO - aisbench.log has been cleared for this run.
+2026-12-02 09:49:07,742 - INFO - aisbench_all.log separator added for this run.
+2026-12-02 09:49:07,742 - INFO - input token length: 16384
+2026-12-02 09:49:07,742 - INFO - output token length: 1
+2026-12-02 09:49:07,742 - INFO - number of dataset: 32
+2026-12-02 09:49:07,742 - INFO - concurrency: 32
+2026-12-02 09:49:07,742 - INFO - request rate: 0
+2026-12-02 09:49:07,742 - INFO - test type: stream
+2026-12-02 09:49:07,742 - INFO - test_times: 1
+2026-12-02 09:49:07,742 - INFO - v3.1 enable_think: False
+2026-12-02 09:49:07,742 - INFO - accuracy test: False
+2026-12-02 09:49:07,742 - INFO - npu numbers: 8
+2026-12-02 09:49:07,743 - INFO - prefix numbers: 1
+2026-12-02 09:49:07,743 - INFO - dataset repeat rate: 0.0
+2026-12-02 09:49:07,743 - INFO - test prefix dataset: False
+2026-12-02 09:49:07,743 - INFO - dataset type: normal
+2026-12-02 09:49:07,743 - INFO - seed: 3862
+2026-12-02 09:49:07,743 - INFO - dp size: 8
+2026-12-02 09:49:07,743 - INFO - length_mean: None
+2026-12-02 09:49:07,743 - INFO - length_std: None
+2026-12-02 09:49:07,743 - INFO - length_min: None
+2026-12-02 09:49:07,743 - INFO - length_max: None
+2026-12-02 09:49:07,743 - WARNING - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c32/warmup not exist. creating it automatically.
+2026-12-02 09:49:07,743 - INFO - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c32/warmup created.
+2026-12-02 09:49:07,743 - INFO - dataset_name: GSM8K-in16384-num32-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:49:07,743 - WARNING - Dataset GSM8K-in16384-num32-DeepSeek-V4.1-Flash-1017.jsonl is not exist. Start create dataset
+2026-12-02 09:49:07,743 - INFO - 加载tokenizer: /mnt/share/weight/DeepSeek-V4.1-Flash-1017
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Generating dataset:   0%|          | 0/32 [00:00<?, ?row/s]Generating dataset:   9%|▉         | 3/32 [00:00<00:01, 23.03row/s]Generating dataset:  19%|█▉        | 6/32 [00:00<00:01, 24.25row/s]Generating dataset:  28%|██▊       | 9/32 [00:00<00:00, 24.55row/s]Generating dataset:  38%|███▊      | 12/32 [00:00<00:00, 24.60row/s]Generating dataset:  47%|████▋     | 15/32 [00:00<00:00, 24.20row/s]Generating dataset:  56%|█████▋    | 18/32 [00:00<00:00, 24.12row/s]Generating dataset:  66%|██████▌   | 21/32 [00:00<00:00, 24.19row/s]Generating dataset:  75%|███████▌  | 24/32 [00:00<00:00, 24.34row/s]Generating dataset:  84%|████████▍ | 27/32 [00:01<00:00, 24.04row/s]Generating dataset:  94%|█████████▍| 30/32 [00:01<00:00, 24.17row/s]Generating dataset: 100%|██████████| 32/32 [00:01<00:00, 23.37row/s]
+2026-12-02 09:49:09,797 - INFO - Dataset GSM8K-in16384-num32-DeepSeek-V4.1-Flash-1017.jsonl created.
+2026-12-02 09:49:09,797 - INFO - test start, use command: ais_bench --models vllm_api_chat_temp --datasets gsm8k_gen_0_shot_cot_str_perf --mode perf --summarizer default_perf --work-dir /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/warmup/outputs --debug --num-warmups 0 2>&1 | tee -a aisbench.log | tee -a aisbench_all.log
+2026-12-02 09:49:09,797 - INFO - [开始] 全量数据集测试
+2026-12-02 09:49:09,797 - INFO - Api config file:
+2026-12-02 09:49:09,798 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/models/vllm_api/vllm_api_chat_temp.py ==> /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/warmup/temp_api.py
+2026-12-02 09:49:09,798 - INFO - src_file: /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c32/warmup/GSM8K-in16384-num32-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:49:09,798 - INFO - dst_file: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl
+2026-12-02 09:49:09,798 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl ==> /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c32/warmup/GSM8K-in16384-num32-DeepSeek-V4.1-Flash-1017.jsonl
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:49:17,027] [ais_bench] [[32mINFO[0m] Loading vllm_api_chat_temp: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./models/vllm_api/vllm_api_chat_temp.py
+[2026-12-02 09:49:17,030] [ais_bench] [[32mINFO[0m] Loading gsm8k_gen_0_shot_cot_str_perf: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./datasets/gsm8k/gsm8k_gen_0_shot_cot_str_perf.py
+[2026-12-02 09:49:17,032] [ais_bench] [[32mINFO[0m] Loading default_perf: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./summarizers/perf/default_perf.py
+[2026-12-02 09:49:17,033] [ais_bench] [[32mINFO[0m] Current exp folder: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/warmup/outputs/20261202_094910
+[2026-12-02 09:49:17,057] [ais_bench] [[32mINFO[0m] Starting inference tasks...
+[2026-12-02 09:49:17,058] [ais_bench] [[32mINFO[0m] Partitioned into 1 tasks.
+[2026-12-02 09:49:17,058] [ais_bench] [[32mINFO[0m] Merging datasets with the same model and inferencer...
+[2026-12-02 09:49:17,074] [ais_bench] [[32mINFO[0m] Launch TasksMonitor, PID: 32505, Refresh interval: 0.5, Run in background: True
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:49:25,624] [ais_bench] [[32mINFO[0m] Debug mode, print progress directly
+[2026-12-02 09:49:25,625] [ais_bench] [[32mINFO[0m] Task [vllm-api-stream-chat/gsm8k]
+[2026-12-02 09:49:25,651] [ais_bench] [[32mINFO[0m] Zero Retriever initialized, returning empty shot case for all queries
+[2026-12-02 09:49:25,657] [ais_bench] [[32mINFO[0m] Apply ice template finished
+[2026-12-02 09:49:25,658] [ais_bench] [[33mWARNING[0m] VLLMCustomAPIChatStream is deprecated, please use VLLMCustomAPIChat with stream=True instead.
+[2026-12-02 09:49:25,658] [ais_bench] [[32mINFO[0m] Warmup size is 0, skip...
+[2026-12-02 09:49:25,659] [ais_bench] [[32mINFO[0m] Dataset needed memory size: 2.06549740 MB
+[2026-12-02 09:49:25,659] [ais_bench] [[32mINFO[0m] Memory usage check passed: 2.44% < 80% (Available: 2203.36 GB)
+[2026-12-02 09:49:25,661] [ais_bench] [[33mWARNING[0m] The request rate is below 0.1, resulting in an excessively long interval between two consecutive requests.
+[2026-12-02 09:49:25,661] [ais_bench] [[32mINFO[0m] Traffic request rate: 0 RPS with burstiness 1.0.
+[2026-12-02 09:49:25,661] [ais_bench] [[32mINFO[0m] Request rate (0.0) or ramp end rps (None) < 0.001, sending all requests simultaneously
+[2026-12-02 09:49:25,661] [ais_bench] [[32mINFO[0m] Debug mode, run with concurrency: 32
+[2026-12-02 09:49:25,761] [ais_bench] [[32mINFO[0m] All subprocesses have finished deserializing the first batch of data
+[2026-12-02 09:49:25,861] [ais_bench] [[32mINFO[0m] Starting progress bar Total data num: 32 Finished data num: 0 Left data num: 32
+Progress:   0%|          | 0/32 [00:00<?, ?case/s]
+[A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (32.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (32.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)    [A
+POST=32 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [AProgress:  25%|██▌       | 8/32 [00:03<00:11,  2.10case/s]
+POST=32 (0.0/s)  RECV=8 (8.0/s)  FAIL=0 (0.0/s)  FIN=8 (8.0/s)   [A
+POST=32 (0.0/s)  RECV=8 (8.0/s)  FAIL=0 (0.0/s)  FIN=8 (8.0/s)   [AProgress:  28%|██▊       | 9/32 [00:04<00:12,  1.80case/s]
+POST=32 (0.0/s)  RECV=9 (1.0/s)  FAIL=0 (0.0/s)  FIN=9 (1.0/s)   [A
+POST=32 (0.0/s)  RECV=9 (1.0/s)  FAIL=0 (0.0/s)  FIN=9 (1.0/s)   [AProgress:  50%|█████     | 16/32 [00:05<00:04,  3.26case/s]
+POST=32 (0.0/s)  RECV=16 (7.0/s)  FAIL=0 (0.0/s)  FIN=16 (7.0/s)   [A
+POST=32 (0.0/s)  RECV=16 (7.0/s)  FAIL=0 (0.0/s)  FIN=16 (7.0/s)   [AProgress:  75%|███████▌  | 24/32 [00:06<00:01,  4.62case/s]
+POST=32 (0.0/s)  RECV=24 (8.0/s)  FAIL=0 (0.0/s)  FIN=24 (8.0/s)   [A
+POST=32 (0.0/s)  RECV=24 (8.0/s)  FAIL=0 (0.0/s)  FIN=24 (8.0/s)   [AProgress: 100%|██████████| 32/32 [00:07<00:00,  5.60case/s]
+POST=32 (0.0/s)  RECV=32 (8.0/s)  FAIL=0 (0.0/s)  FINISH=32 (8.0/s)   [A
+POST=32 (0.0/s)  RECV=32 (8.0/s)  FAIL=0 (0.0/s)  FINISH=32 (8.0/s)   [AProgress: 100%|██████████| 32/32 [00:08<00:00,  4.00case/s]
+POST=32 (0.0/s)  RECV=32 (8.0/s)  FAIL=0 (0.0/s)  FINISH=32 (8.0/s)   
+[2026-12-02 09:49:33,867] [ais_bench] [[32mINFO[0m] Api infer task time elapsed: 8.24s
+[2026-12-02 09:49:35,035] [ais_bench] [[32mINFO[0m] Inference tasks completed.
+[2026-12-02 09:49:35,035] [ais_bench] [[32mINFO[0m] Summarizing performance results...
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/32 [00:00<?, ?it/s]Calculating performance details: 100%|██████████| 32/32 [00:00<00:00, 39.90it/s]Calculating performance details: 100%|██████████| 32/32 [00:00<00:00, 39.90it/s]
+/usr/local/python3.12.15/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-02 09:49:36,917] [ais_bench] [[32mINFO[0m] Request timeline and concurrency chart saved to /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/warmup/outputs/20261202_094910/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:49:36,917] [ais_bench] [[32mINFO[0m] The gsm8k_plot has been saved in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/warmup/outputs/20261202_094910/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:49:36,918] [ais_bench] [[32mINFO[0m] Converting performance results for stage...
+[2026-12-02 09:49:36,918] [ais_bench] [[32mINFO[0m] Performance results conversion completed!
+[2026-12-02 09:49:36,918] [ais_bench] [[32mINFO[0m] Starting metrics calculation...
+[2026-12-02 09:49:36,921] [ais_bench] [[32mINFO[0m] Starting common metrics calculation...
+[2026-12-02 09:49:36,921] [ais_bench] [[32mINFO[0m] Adding units to metrics...
+[2026-12-02 09:49:36,921] [ais_bench] [[32mINFO[0m] Performance data calculation completed!
+[2026-12-02 09:49:36,921] [ais_bench] [[32mINFO[0m] Performance Results of task [vllm-api-stream-chat/gsm8k]: 
+╒══════════════════════════╤═════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═════╕
+│ Performance Parameters   │ Stage   │ Average           │ Min               │ Max               │ Median            │ P75               │ P90               │ P99               │  N  │
+╞══════════════════════════╪═════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═════╡
+│ E2EL                     │ total   │ 5590.8 ms         │ 2936.7 ms         │ 7000.6 ms         │ 5626.6 ms         │ 6817.6 ms         │ 6990.9 ms         │ 7000.3 ms         │ 32  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ TTFT                     │ total   │ 5590.7 ms         │ 2936.6 ms         │ 7000.5 ms         │ 5626.5 ms         │ 6817.5 ms         │ 6990.7 ms         │ 7000.2 ms         │ 32  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ ITL                      │ total   │ 0.0 ms            │ 0.0 ms            │ 0.4 ms            │ 0.0 ms            │ 0.1 ms            │ 0.1 ms            │ 0.1 ms            │ 32  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ InputTokens              │ total   │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 32  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ OutputTokens             │ total   │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 32  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ OutputTokenThroughput    │ total   │ 0.1921 token/s    │ 0.1428 token/s    │ 0.3405 token/s    │ 0.1786 token/s    │ 0.2351 token/s    │ 0.2704 token/s    │ 0.3192 token/s    │ 32  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ PrefillTokenThroughput   │ total   │ 3148.2228 token/s │ 2340.9806 token/s │ 5580.6617 token/s │ 2926.4162 token/s │ 3853.5656 token/s │ 4432.2396 token/s │ 5230.6581 token/s │ 32  │
+╘══════════════════════════╧═════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═════╛
+╒═════════════════════════╤═════════╤════════════════════╕
+│ Common Metric           │ Stage   │ Value              │
+╞═════════════════════════╪═════════╪════════════════════╡
+│ Benchmark Duration      │ total   │ 7188.8745 ms       │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Requests          │ total   │ 32                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Failed Requests         │ total   │ 0                  │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Success Requests        │ total   │ 32                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Concurrency             │ total   │ 24.8864            │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Max Concurrency         │ total   │ 32                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Request Throughput      │ total   │ 4.4513 req/s       │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Input Tokens      │ total   │ 524416             │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Generated Tokens  │ total   │ 32                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Input Token Throughput  │ total   │ 72948.2758 token/s │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Output Token Throughput │ total   │ 4.4513 token/s     │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Token Throughput  │ total   │ 72952.7271 token/s │
+╘═════════════════════════╧═════════╧════════════════════╛[2026-12-02 09:49:36,924] [ais_bench] [[32mINFO[0m] Performance Result files located in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/warmup/outputs/20261202_094910/performances/vllm-api-stream-chat.
+
+2026-12-02 09:49:38,136 - INFO - [完成] 全量数据集测试完成，结果保存在aisbench_result.csv
+2026-12-02 09:49:38,137 - INFO - {'current_time': '2026-12-02 09:49:38', 'input_len': 16388.0, 'output_len': 1.0, 'total_req': 32.0, 'max_cc': '32', 'cc': 24.8864, 'rr': '0', 'repeat_rate': 0.0, 'TTFT avg': 5590.7, 'TTFT P90': 6990.7, 'TPOT avg': 99999, 'TPOT SLO_P90': 99999, 'E2E_time': 7.1888745, 'output_throughput': 4.4513, 'single_output_throughput': 0.5564125, 'E2E_throughput': 72952.7271, 'single_E2E_throughput': 9119.0908875, 'qps': 4.4513, 'qpm': 267.078, 'input_token_throughput': 72948.2758, 'prefill_token_throughput': 9999, 'E2EL avg': 5590.8, 'E2EL P90': 6990.9}
+2026-12-02 09:49:38,138 - INFO - aisbench.log copied to: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/warmup/outputs/20261202_094910
+2026-12-02 09:49:38,138 - INFO - aisbench.log saved at current directory: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/warmup
+2026-12-02 09:49:38,143 - INFO - 创建新文件并写入数据
+from ais_bench.benchmark.models import VLLMCustomAPIChatStream
+
+models = [
+    dict(
+        attr="service",
+        type=VLLMCustomAPIChatStream,
+        abbr='vllm-api-stream-chat',
+        path="/mnt/share/weight/DeepSeek-V4.1-Flash-1017",
+        model="dsv4",
+        api_key="",
+        request_rate=0,
+        retry=1,
+        stream=True,
+        host_ip="192.168.10.78",
+        host_port=30001,
+        url="",
+        max_out_len=1,
+        batch_size=32,
+        generation_kwargs=dict(
+            temperature=0,
+            ignore_eos=True,
+        )
+    )
+]
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+{
+  "role": "prefill",
+  "aisbench_stage": "total",
+  "all_requests_ok": 32,
+  "stage_requests_ok": 32,
+  "concurrency": 32,
+  "input_tokens_min": 16388,
+  "input_tokens_max": 16388,
+  "api_output_tokens": 1,
+  "stage_duration_s": 7.1888745,
+  "max_request_e2e_s": 7.000618573045358,
+  "stable_duration_at_least_three_max_e2e": false,
+  "aisbench_input_throughput_tok_s": 72948.2758,
+  "aisbench_output_throughput_tok_s": 4.4513,
+  "decode_throughput_without_handoff_tok_s": null,
+  "primary_throughput_tok_s": 72948.2758,
+  "aisbench_summary": "outputs/20261202_094910/performances/vllm-api-stream-chat/gsm8k.json"
+}
+AISBench revision f983fb0052ed2b9e3a75bd96b833f40adc16985c
+Wrapper revision c8af996bdbcd2e665675c8e3e282671fdb7c95bf
+Command /mnt/share/y00627667/aisbench/venv/bin/python aisbench_test.py --input_len 16384 --output_len 1 --data_num 192 --concurrency 32 --request_rate 0 --npu_num 8 --dataset_type normal --dp 8 --seed 3863
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+2026-12-02 09:49:53,572 - INFO - aisbench.log has been cleared for this run.
+2026-12-02 09:49:53,572 - INFO - aisbench_all.log separator added for this run.
+2026-12-02 09:49:53,572 - INFO - input token length: 16384
+2026-12-02 09:49:53,572 - INFO - output token length: 1
+2026-12-02 09:49:53,572 - INFO - number of dataset: 192
+2026-12-02 09:49:53,572 - INFO - concurrency: 32
+2026-12-02 09:49:53,572 - INFO - request rate: 0
+2026-12-02 09:49:53,572 - INFO - test type: stream
+2026-12-02 09:49:53,572 - INFO - test_times: 1
+2026-12-02 09:49:53,572 - INFO - v3.1 enable_think: False
+2026-12-02 09:49:53,572 - INFO - accuracy test: False
+2026-12-02 09:49:53,572 - INFO - npu numbers: 8
+2026-12-02 09:49:53,572 - INFO - prefix numbers: 1
+2026-12-02 09:49:53,572 - INFO - dataset repeat rate: 0.0
+2026-12-02 09:49:53,572 - INFO - test prefix dataset: False
+2026-12-02 09:49:53,572 - INFO - dataset type: normal
+2026-12-02 09:49:53,572 - INFO - seed: 3863
+2026-12-02 09:49:53,573 - INFO - dp size: 8
+2026-12-02 09:49:53,573 - INFO - length_mean: None
+2026-12-02 09:49:53,573 - INFO - length_std: None
+2026-12-02 09:49:53,573 - INFO - length_min: None
+2026-12-02 09:49:53,573 - INFO - length_max: None
+2026-12-02 09:49:53,573 - WARNING - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c32/measured not exist. creating it automatically.
+2026-12-02 09:49:53,573 - INFO - dataset work path /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c32/measured created.
+2026-12-02 09:49:53,573 - INFO - dataset_name: GSM8K-in16384-num192-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:49:53,573 - WARNING - Dataset GSM8K-in16384-num192-DeepSeek-V4.1-Flash-1017.jsonl is not exist. Start create dataset
+2026-12-02 09:49:53,573 - INFO - 加载tokenizer: /mnt/share/weight/DeepSeek-V4.1-Flash-1017
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Generating dataset:   0%|          | 0/192 [00:00<?, ?row/s]Generating dataset:   1%|          | 2/192 [00:00<00:12, 15.10row/s]Generating dataset:   3%|▎         | 5/192 [00:00<00:09, 20.06row/s]Generating dataset:   4%|▍         | 8/192 [00:00<00:08, 21.95row/s]Generating dataset:   6%|▌         | 11/192 [00:00<00:07, 23.09row/s]Generating dataset:   7%|▋         | 14/192 [00:00<00:07, 23.51row/s]Generating dataset:   9%|▉         | 17/192 [00:00<00:07, 24.22row/s]Generating dataset:  10%|█         | 20/192 [00:00<00:07, 24.08row/s]Generating dataset:  12%|█▏        | 23/192 [00:00<00:06, 24.30row/s]Generating dataset:  14%|█▎        | 26/192 [00:01<00:06, 24.58row/s]Generating dataset:  15%|█▌        | 29/192 [00:01<00:06, 24.33row/s]Generating dataset:  17%|█▋        | 32/192 [00:01<00:06, 24.25row/s]Generating dataset:  18%|█▊        | 35/192 [00:01<00:07, 22.06row/s]Generating dataset:  20%|█▉        | 38/192 [00:01<00:07, 20.56row/s]Generating dataset:  21%|██▏       | 41/192 [00:01<00:06, 21.64row/s]Generating dataset:  23%|██▎       | 44/192 [00:01<00:06, 22.22row/s]Generating dataset:  24%|██▍       | 47/192 [00:02<00:06, 23.21row/s]Generating dataset:  26%|██▌       | 50/192 [00:02<00:06, 23.26row/s]Generating dataset:  28%|██▊       | 53/192 [00:02<00:05, 23.66row/s]Generating dataset:  29%|██▉       | 56/192 [00:02<00:05, 23.91row/s]Generating dataset:  31%|███       | 59/192 [00:02<00:05, 24.32row/s]Generating dataset:  32%|███▏      | 62/192 [00:02<00:05, 24.27row/s]Generating dataset:  34%|███▍      | 65/192 [00:02<00:05, 24.48row/s]Generating dataset:  35%|███▌      | 68/192 [00:02<00:05, 24.26row/s]Generating dataset:  37%|███▋      | 71/192 [00:03<00:04, 24.37row/s]Generating dataset:  39%|███▊      | 74/192 [00:03<00:04, 24.72row/s]Generating dataset:  40%|████      | 77/192 [00:03<00:04, 24.44row/s]Generating dataset:  42%|████▏     | 80/192 [00:03<00:04, 22.62row/s]Generating dataset:  43%|████▎     | 83/192 [00:03<00:04, 22.57row/s]Generating dataset:  45%|████▍     | 86/192 [00:03<00:04, 22.82row/s]Generating dataset:  46%|████▋     | 89/192 [00:03<00:04, 23.45row/s]Generating dataset:  48%|████▊     | 92/192 [00:03<00:04, 23.61row/s]Generating dataset:  49%|████▉     | 95/192 [00:04<00:04, 23.83row/s]Generating dataset:  51%|█████     | 98/192 [00:04<00:03, 23.77row/s]Generating dataset:  53%|█████▎    | 101/192 [00:04<00:03, 23.97row/s]Generating dataset:  54%|█████▍    | 104/192 [00:04<00:03, 24.11row/s]Generating dataset:  56%|█████▌    | 107/192 [00:04<00:03, 24.41row/s]Generating dataset:  57%|█████▋    | 110/192 [00:04<00:03, 21.51row/s]Generating dataset:  59%|█████▉    | 113/192 [00:04<00:03, 20.49row/s]Generating dataset:  60%|██████    | 116/192 [00:05<00:03, 21.72row/s]Generating dataset:  62%|██████▏   | 119/192 [00:05<00:03, 22.12row/s]Generating dataset:  64%|██████▎   | 122/192 [00:05<00:03, 21.09row/s]Generating dataset:  65%|██████▌   | 125/192 [00:05<00:03, 21.90row/s]Generating dataset:  67%|██████▋   | 128/192 [00:05<00:03, 20.46row/s]Generating dataset:  68%|██████▊   | 131/192 [00:05<00:02, 21.59row/s]Generating dataset:  70%|██████▉   | 134/192 [00:05<00:02, 21.94row/s]Generating dataset:  71%|███████▏  | 137/192 [00:05<00:02, 22.49row/s]Generating dataset:  73%|███████▎  | 140/192 [00:06<00:02, 22.86row/s]Generating dataset:  74%|███████▍  | 143/192 [00:06<00:02, 23.35row/s]Generating dataset:  76%|███████▌  | 146/192 [00:06<00:01, 23.71row/s]Generating dataset:  78%|███████▊  | 149/192 [00:06<00:01, 23.72row/s]Generating dataset:  79%|███████▉  | 152/192 [00:06<00:01, 24.12row/s]Generating dataset:  81%|████████  | 155/192 [00:06<00:01, 23.78row/s]Generating dataset:  82%|████████▏ | 158/192 [00:06<00:01, 24.01row/s]Generating dataset:  84%|████████▍ | 161/192 [00:07<00:01, 21.81row/s]Generating dataset:  85%|████████▌ | 164/192 [00:07<00:01, 22.65row/s]Generating dataset:  87%|████████▋ | 167/192 [00:07<00:01, 23.28row/s]Generating dataset:  89%|████████▊ | 170/192 [00:07<00:00, 23.55row/s]Generating dataset:  90%|█████████ | 173/192 [00:07<00:00, 23.88row/s]Generating dataset:  92%|█████████▏| 176/192 [00:07<00:00, 21.62row/s]Generating dataset:  93%|█████████▎| 179/192 [00:07<00:00, 22.48row/s]Generating dataset:  95%|█████████▍| 182/192 [00:07<00:00, 23.33row/s]Generating dataset:  96%|█████████▋| 185/192 [00:08<00:00, 23.42row/s]Generating dataset:  98%|█████████▊| 188/192 [00:08<00:00, 23.78row/s]Generating dataset:  99%|█████████▉| 191/192 [00:08<00:00, 23.94row/s]Generating dataset: 100%|██████████| 192/192 [00:08<00:00, 23.06row/s]
+2026-12-02 09:50:02,616 - INFO - Dataset GSM8K-in16384-num192-DeepSeek-V4.1-Flash-1017.jsonl created.
+2026-12-02 09:50:02,616 - INFO - test start, use command: ais_bench --models vllm_api_chat_temp --datasets gsm8k_gen_0_shot_cot_str_perf --mode perf --summarizer stable_stage --work-dir /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/measured/outputs --debug --num-warmups 0 2>&1 | tee -a aisbench.log | tee -a aisbench_all.log
+2026-12-02 09:50:02,616 - INFO - [开始] 全量数据集测试
+2026-12-02 09:50:02,616 - INFO - Api config file:
+2026-12-02 09:50:02,617 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/models/vllm_api/vllm_api_chat_temp.py ==> /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/measured/temp_api.py
+2026-12-02 09:50:02,617 - INFO - src_file: /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c32/measured/GSM8K-in16384-num192-DeepSeek-V4.1-Flash-1017.jsonl
+2026-12-02 09:50:02,617 - INFO - dst_file: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl
+2026-12-02 09:50:02,617 - INFO - make symlink: /mnt/share/y00627667/aisbench/benchmark/ais_bench/datasets/gsm8k/test.jsonl ==> /mnt/share/y00627667/aisbench/datasets/prefill-deepep-replay1.VE1Mt1-c32/measured/GSM8K-in16384-num192-DeepSeek-V4.1-Flash-1017.jsonl
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:50:09,808] [ais_bench] [[32mINFO[0m] Loading vllm_api_chat_temp: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./models/vllm_api/vllm_api_chat_temp.py
+[2026-12-02 09:50:09,811] [ais_bench] [[32mINFO[0m] Loading gsm8k_gen_0_shot_cot_str_perf: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./datasets/gsm8k/gsm8k_gen_0_shot_cot_str_perf.py
+[2026-12-02 09:50:09,813] [ais_bench] [[32mINFO[0m] Loading stable_stage: /mnt/share/y00627667/aisbench/benchmark/ais_bench/benchmark/configs/./summarizers/perf/stable_stage.py
+[2026-12-02 09:50:09,814] [ais_bench] [[32mINFO[0m] Current exp folder: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/measured/outputs/20261202_095002
+[2026-12-02 09:50:09,838] [ais_bench] [[32mINFO[0m] Starting inference tasks...
+[2026-12-02 09:50:09,838] [ais_bench] [[32mINFO[0m] Partitioned into 1 tasks.
+[2026-12-02 09:50:09,838] [ais_bench] [[32mINFO[0m] Merging datasets with the same model and inferencer...
+[2026-12-02 09:50:09,855] [ais_bench] [[32mINFO[0m] Launch TasksMonitor, PID: 33344, Refresh interval: 0.5, Run in background: True
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+[2026-12-02 09:50:18,395] [ais_bench] [[32mINFO[0m] Debug mode, print progress directly
+[2026-12-02 09:50:18,396] [ais_bench] [[32mINFO[0m] Task [vllm-api-stream-chat/gsm8k]
+[2026-12-02 09:50:18,473] [ais_bench] [[32mINFO[0m] Zero Retriever initialized, returning empty shot case for all queries
+[2026-12-02 09:50:18,510] [ais_bench] [[32mINFO[0m] Apply ice template finished
+[2026-12-02 09:50:18,511] [ais_bench] [[33mWARNING[0m] VLLMCustomAPIChatStream is deprecated, please use VLLMCustomAPIChat with stream=True instead.
+[2026-12-02 09:50:18,511] [ais_bench] [[32mINFO[0m] Warmup size is 0, skip...
+[2026-12-02 09:50:18,516] [ais_bench] [[32mINFO[0m] Dataset needed memory size: 12.09385204 MB
+[2026-12-02 09:50:18,516] [ais_bench] [[32mINFO[0m] Memory usage check passed: 2.46% < 80% (Available: 2202.91 GB)
+[2026-12-02 09:50:18,522] [ais_bench] [[33mWARNING[0m] The request rate is below 0.1, resulting in an excessively long interval between two consecutive requests.
+[2026-12-02 09:50:18,522] [ais_bench] [[32mINFO[0m] Traffic request rate: 0 RPS with burstiness 1.0.
+[2026-12-02 09:50:18,522] [ais_bench] [[32mINFO[0m] Request rate (0.0) or ramp end rps (None) < 0.001, sending all requests simultaneously
+[2026-12-02 09:50:18,522] [ais_bench] [[32mINFO[0m] Debug mode, run with concurrency: 32
+[2026-12-02 09:50:18,622] [ais_bench] [[32mINFO[0m] All subprocesses have finished deserializing the first batch of data
+[2026-12-02 09:50:18,722] [ais_bench] [[32mINFO[0m] Starting progress bar Total data num: 192 Finished data num: 0 Left data num: 192
+Progress:   0%|          | 0/192 [00:00<?, ?case/s]
+[A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (32.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (32.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)    [A
+POST=32 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=32 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [AProgress:   4%|▍         | 8/192 [00:03<01:27,  2.10case/s]
+POST=40 (8.0/s)  RECV=8 (8.0/s)  FAIL=0 (0.0/s)  FIN=8 (8.0/s)   [A
+POST=40 (8.0/s)  RECV=8 (8.0/s)  FAIL=0 (0.0/s)  FIN=8 (8.0/s)   [AProgress:   5%|▍         | 9/192 [00:04<01:41,  1.80case/s]
+POST=41 (1.0/s)  RECV=9 (1.0/s)  FAIL=0 (0.0/s)  FIN=9 (1.0/s)   [A
+POST=41 (1.0/s)  RECV=9 (1.0/s)  FAIL=0 (0.0/s)  FIN=9 (1.0/s)   [AProgress:   8%|▊         | 16/192 [00:05<00:53,  3.26case/s]
+POST=48 (7.0/s)  RECV=16 (7.0/s)  FAIL=0 (0.0/s)  FIN=16 (7.0/s)   [A
+POST=48 (7.0/s)  RECV=16 (7.0/s)  FAIL=0 (0.0/s)  FIN=16 (7.0/s)   [AProgress:  12%|█▎        | 24/192 [00:06<00:36,  4.62case/s]
+POST=56 (8.0/s)  RECV=24 (8.0/s)  FAIL=0 (0.0/s)  FIN=24 (8.0/s)   [A
+POST=56 (8.0/s)  RECV=24 (8.0/s)  FAIL=0 (0.0/s)  FIN=24 (8.0/s)   [AProgress:  13%|█▎        | 25/192 [00:07<00:46,  3.57case/s]
+POST=57 (1.0/s)  RECV=25 (1.0/s)  FAIL=0 (0.0/s)  FIN=25 (1.0/s)   [A
+POST=57 (1.0/s)  RECV=25 (1.0/s)  FAIL=0 (0.0/s)  FIN=25 (1.0/s)   [AProgress:  17%|█▋        | 32/192 [00:08<00:34,  4.57case/s]
+POST=64 (7.0/s)  RECV=32 (7.0/s)  FAIL=0 (0.0/s)  FIN=32 (7.0/s)   [A
+POST=64 (7.0/s)  RECV=32 (7.0/s)  FAIL=0 (0.0/s)  FIN=32 (7.0/s)   [AProgress:  17%|█▋        | 33/192 [00:09<00:45,  3.52case/s]
+POST=65 (1.0/s)  RECV=33 (1.0/s)  FAIL=0 (0.0/s)  FIN=33 (1.0/s)   [A
+POST=65 (1.0/s)  RECV=33 (1.0/s)  FAIL=0 (0.0/s)  FIN=33 (1.0/s)   [AProgress:  21%|██▏       | 41/192 [00:10<00:31,  4.85case/s]
+POST=73 (8.0/s)  RECV=41 (8.0/s)  FAIL=0 (0.0/s)  FIN=41 (8.0/s)   [A
+POST=73 (8.0/s)  RECV=41 (8.0/s)  FAIL=0 (0.0/s)  FIN=41 (8.0/s)   [AProgress:  25%|██▌       | 48/192 [00:11<00:26,  5.49case/s]
+POST=80 (7.0/s)  RECV=48 (7.0/s)  FAIL=0 (0.0/s)  FIN=48 (7.0/s)   [A
+POST=80 (7.0/s)  RECV=48 (7.0/s)  FAIL=0 (0.0/s)  FIN=48 (7.0/s)   [AProgress:  26%|██▌       | 49/192 [00:12<00:34,  4.15case/s]
+POST=81 (1.0/s)  RECV=49 (1.0/s)  FAIL=0 (0.0/s)  FIN=49 (1.0/s)   [A
+POST=81 (1.0/s)  RECV=49 (1.0/s)  FAIL=0 (0.0/s)  FIN=49 (1.0/s)   [AProgress:  29%|██▉       | 56/192 [00:13<00:27,  5.00case/s]
+POST=88 (7.0/s)  RECV=56 (7.0/s)  FAIL=0 (0.0/s)  FIN=56 (7.0/s)   [A
+POST=88 (7.0/s)  RECV=56 (7.0/s)  FAIL=0 (0.0/s)  FIN=56 (7.0/s)   [AProgress:  33%|███▎      | 64/192 [00:14<00:21,  5.90case/s]
+POST=96 (8.0/s)  RECV=64 (8.0/s)  FAIL=0 (0.0/s)  FIN=64 (8.0/s)   [A
+POST=96 (8.0/s)  RECV=64 (8.0/s)  FAIL=0 (0.0/s)  FIN=64 (8.0/s)   [AProgress:  34%|███▍      | 65/192 [00:15<00:28,  4.43case/s]
+POST=97 (1.0/s)  RECV=65 (1.0/s)  FAIL=0 (0.0/s)  FIN=65 (1.0/s)   [A
+POST=97 (1.0/s)  RECV=65 (1.0/s)  FAIL=0 (0.0/s)  FIN=65 (1.0/s)   [AProgress:  38%|███▊      | 72/192 [00:16<00:23,  5.20case/s]
+POST=104 (7.0/s)  RECV=72 (7.0/s)  FAIL=0 (0.0/s)  FIN=72 (7.0/s)   [A
+POST=104 (7.0/s)  RECV=72 (7.0/s)  FAIL=0 (0.0/s)  FIN=72 (7.0/s)   [AProgress:  42%|████▏     | 80/192 [00:17<00:18,  6.04case/s]
+POST=112 (8.0/s)  RECV=80 (8.0/s)  FAIL=0 (0.0/s)  FIN=80 (8.0/s)   [A
+POST=112 (8.0/s)  RECV=80 (8.0/s)  FAIL=0 (0.0/s)  FIN=80 (8.0/s)   [AProgress:  42%|████▏     | 81/192 [00:18<00:24,  4.53case/s]
+POST=113 (1.0/s)  RECV=81 (1.0/s)  FAIL=0 (0.0/s)  FIN=81 (1.0/s)   [A
+POST=113 (1.0/s)  RECV=81 (1.0/s)  FAIL=0 (0.0/s)  FIN=81 (1.0/s)   [AProgress:  46%|████▌     | 88/192 [00:19<00:19,  5.27case/s]
+POST=120 (7.0/s)  RECV=88 (7.0/s)  FAIL=0 (0.0/s)  FIN=88 (7.0/s)   [A
+POST=120 (7.0/s)  RECV=88 (7.0/s)  FAIL=0 (0.0/s)  FIN=88 (7.0/s)   [AProgress:  46%|████▋     | 89/192 [00:20<00:25,  3.99case/s]
+POST=121 (1.0/s)  RECV=89 (1.0/s)  FAIL=0 (0.0/s)  FIN=89 (1.0/s)   [A
+POST=121 (1.0/s)  RECV=89 (1.0/s)  FAIL=0 (0.0/s)  FIN=89 (1.0/s)   [AProgress:  51%|█████     | 97/192 [00:21<00:18,  5.19case/s]
+POST=129 (8.0/s)  RECV=97 (8.0/s)  FAIL=0 (0.0/s)  FIN=97 (8.0/s)   [A
+POST=129 (8.0/s)  RECV=97 (8.0/s)  FAIL=0 (0.0/s)  FIN=97 (8.0/s)   [AProgress:  54%|█████▍    | 104/192 [00:22<00:15,  5.73case/s]
+POST=136 (7.0/s)  RECV=104 (7.0/s)  FAIL=0 (0.0/s)  FIN=104 (7.0/s)   [A
+POST=136 (7.0/s)  RECV=104 (7.0/s)  FAIL=0 (0.0/s)  FIN=104 (7.0/s)   [AProgress:  55%|█████▍    | 105/192 [00:23<00:20,  4.31case/s]
+POST=137 (1.0/s)  RECV=105 (1.0/s)  FAIL=0 (0.0/s)  FIN=105 (1.0/s)   [A
+POST=137 (1.0/s)  RECV=105 (1.0/s)  FAIL=0 (0.0/s)  FIN=105 (1.0/s)   [AProgress:  58%|█████▊    | 112/192 [00:24<00:15,  5.12case/s]
+POST=144 (7.0/s)  RECV=112 (7.0/s)  FAIL=0 (0.0/s)  FIN=112 (7.0/s)   [A
+POST=144 (7.0/s)  RECV=112 (7.0/s)  FAIL=0 (0.0/s)  FIN=112 (7.0/s)   [AProgress:  62%|██████▎   | 120/192 [00:25<00:12,  5.98case/s]
+POST=152 (8.0/s)  RECV=120 (8.0/s)  FAIL=0 (0.0/s)  FIN=120 (8.0/s)   [A
+POST=152 (8.0/s)  RECV=120 (8.0/s)  FAIL=0 (0.0/s)  FIN=120 (8.0/s)   [AProgress:  63%|██████▎   | 121/192 [00:26<00:15,  4.49case/s]
+POST=153 (1.0/s)  RECV=121 (1.0/s)  FAIL=0 (0.0/s)  FIN=121 (1.0/s)   [A
+POST=153 (1.0/s)  RECV=121 (1.0/s)  FAIL=0 (0.0/s)  FIN=121 (1.0/s)   [AProgress:  67%|██████▋   | 128/192 [00:27<00:12,  5.24case/s]
+POST=160 (7.0/s)  RECV=128 (7.0/s)  FAIL=0 (0.0/s)  FIN=128 (7.0/s)   [A
+POST=160 (7.0/s)  RECV=128 (7.0/s)  FAIL=0 (0.0/s)  FIN=128 (7.0/s)   [AProgress:  67%|██████▋   | 129/192 [00:28<00:15,  3.97case/s]
+POST=161 (1.0/s)  RECV=129 (1.0/s)  FAIL=0 (0.0/s)  FIN=129 (1.0/s)   [A
+POST=161 (1.0/s)  RECV=129 (1.0/s)  FAIL=0 (0.0/s)  FIN=129 (1.0/s)   [AProgress:  71%|███████▏  | 137/192 [00:29<00:10,  5.18case/s]
+POST=169 (8.0/s)  RECV=137 (8.0/s)  FAIL=0 (0.0/s)  FIN=137 (8.0/s)   [A
+POST=169 (8.0/s)  RECV=137 (8.0/s)  FAIL=0 (0.0/s)  FIN=137 (8.0/s)   [AProgress:  75%|███████▌  | 144/192 [00:30<00:08,  5.72case/s]
+POST=176 (7.0/s)  RECV=144 (7.0/s)  FAIL=0 (0.0/s)  FIN=144 (7.0/s)   [A
+POST=176 (7.0/s)  RECV=144 (7.0/s)  FAIL=0 (0.0/s)  FIN=144 (7.0/s)   [AProgress:  76%|███████▌  | 145/192 [00:31<00:10,  4.31case/s]
+POST=177 (1.0/s)  RECV=145 (1.0/s)  FAIL=0 (0.0/s)  FIN=145 (1.0/s)   [A
+POST=177 (1.0/s)  RECV=145 (1.0/s)  FAIL=0 (0.0/s)  FIN=145 (1.0/s)   [AProgress:  79%|███████▉  | 152/192 [00:32<00:07,  5.11case/s]
+POST=184 (7.0/s)  RECV=152 (7.0/s)  FAIL=0 (0.0/s)  FIN=152 (7.0/s)   [A
+POST=184 (7.0/s)  RECV=152 (7.0/s)  FAIL=0 (0.0/s)  FIN=152 (7.0/s)   [AProgress:  83%|████████▎ | 160/192 [00:33<00:05,  5.98case/s]
+POST=192 (8.0/s)  RECV=160 (8.0/s)  FAIL=0 (0.0/s)  FIN=160 (8.0/s)   [A
+POST=192 (8.0/s)  RECV=160 (8.0/s)  FAIL=0 (0.0/s)  FIN=160 (8.0/s)   [AProgress:  84%|████████▍ | 161/192 [00:34<00:06,  4.48case/s]
+POST=192 (0.0/s)  RECV=161 (1.0/s)  FAIL=0 (0.0/s)  FIN=161 (1.0/s)   [A
+POST=192 (0.0/s)  RECV=161 (1.0/s)  FAIL=0 (0.0/s)  FIN=161 (1.0/s)   [AProgress:  88%|████████▊ | 168/192 [00:35<00:04,  5.24case/s]
+POST=192 (0.0/s)  RECV=168 (7.0/s)  FAIL=0 (0.0/s)  FIN=168 (7.0/s)   [A
+POST=192 (0.0/s)  RECV=168 (7.0/s)  FAIL=0 (0.0/s)  FIN=168 (7.0/s)   [AProgress:  92%|█████████▏| 176/192 [00:36<00:02,  6.07case/s]
+POST=192 (0.0/s)  RECV=176 (8.0/s)  FAIL=0 (0.0/s)  FIN=176 (8.0/s)   [A
+POST=192 (0.0/s)  RECV=176 (8.0/s)  FAIL=0 (0.0/s)  FIN=176 (8.0/s)   [AProgress:  92%|█████████▏| 177/192 [00:37<00:03,  4.55case/s]
+POST=192 (0.0/s)  RECV=177 (1.0/s)  FAIL=0 (0.0/s)  FIN=177 (1.0/s)   [A
+POST=192 (0.0/s)  RECV=177 (1.0/s)  FAIL=0 (0.0/s)  FIN=177 (1.0/s)   [AProgress: 100%|██████████| 192/192 [00:38<00:00,  7.68case/s]
+POST=192 (0.0/s)  RECV=192 (15.0/s)  FAIL=0 (0.0/s)  FINISH=192 (15.0/s)   [A
+POST=192 (0.0/s)  RECV=192 (15.0/s)  FAIL=0 (0.0/s)  FINISH=192 (15.0/s)   [AProgress: 100%|██████████| 192/192 [00:39<00:00,  4.92case/s]
+POST=192 (0.0/s)  RECV=192 (15.0/s)  FAIL=0 (0.0/s)  FINISH=192 (15.0/s)   
+[2026-12-02 09:50:57,743] [ais_bench] [[32mINFO[0m] Api infer task time elapsed: 39.35s
+[2026-12-02 09:50:58,926] [ais_bench] [[32mINFO[0m] Inference tasks completed.
+[2026-12-02 09:50:58,927] [ais_bench] [[32mINFO[0m] Summarizing performance results...
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/192 [00:00<?, ?it/s]Calculating performance details: 100%|██████████| 192/192 [00:00<00:00, 239.50it/s]Calculating performance details: 100%|██████████| 192/192 [00:00<00:00, 239.47it/s]
+/usr/local/python3.12.15/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-02 09:51:00,872] [ais_bench] [[32mINFO[0m] Request timeline and concurrency chart saved to /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/measured/outputs/20261202_095002/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:51:00,872] [ais_bench] [[32mINFO[0m] The gsm8k_plot has been saved in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/measured/outputs/20261202_095002/performances/vllm-api-stream-chat/gsm8k_plot.html
+[2026-12-02 09:51:00,873] [ais_bench] [[32mINFO[0m] Starting stable stage calculation...
+Calculating stable stage:   0%|          | 0/384 [00:00<?, ? req/s]Calculating stable stage: 100%|██████████| 384/384 [00:00<00:00, 2291056.52 req/s]
+[2026-12-02 09:51:00,874] [ais_bench] [[32mINFO[0m] Stable stage calculation completed. Start time: 2.928912, End time: 33.712645, Stable Stage Duration: 30.783733
+[2026-12-02 09:51:00,874] [ais_bench] [[32mINFO[0m] Converting performance results for stage...
+[2026-12-02 09:51:00,874] [ais_bench] [[32mINFO[0m] Performance results conversion completed!
+[2026-12-02 09:51:00,874] [ais_bench] [[32mINFO[0m] Starting metrics calculation...
+[2026-12-02 09:51:00,877] [ais_bench] [[32mINFO[0m] Starting common metrics calculation...
+[2026-12-02 09:51:00,877] [ais_bench] [[32mINFO[0m] Adding units to metrics...
+[2026-12-02 09:51:00,877] [ais_bench] [[32mINFO[0m] Performance data calculation completed!
+[2026-12-02 09:51:00,877] [ais_bench] [[32mINFO[0m] Performance Results of task [vllm-api-stream-chat/gsm8k]: 
+╒══════════════════════════╤═════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═══════════════════╤═════╕
+│ Performance Parameters   │ Stage   │ Average           │ Min               │ Max               │ Median            │ P75               │ P90               │ P99               │  N  │
+╞══════════════════════════╪═════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═══════════════════╪═════╡
+│ E2EL                     │ stable  │ 6261.1 ms         │ 5128.0 ms         │ 6365.2 ms         │ 6310.2 ms         │ 6331.2 ms         │ 6346.2 ms         │ 6362.9 ms         │ 160 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ TTFT                     │ stable  │ 6261.0 ms         │ 5128.0 ms         │ 6365.1 ms         │ 6310.1 ms         │ 6331.0 ms         │ 6346.1 ms         │ 6362.9 ms         │ 160 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ ITL                      │ stable  │ 0.0 ms            │ 0.0 ms            │ 2.1 ms            │ 0.0 ms            │ 0.0 ms            │ 0.1 ms            │ 0.3 ms            │ 160 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ InputTokens              │ stable  │ 16387.9875        │ 16387.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 16388.0           │ 160 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ OutputTokens             │ stable  │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 1.0               │ 160 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ OutputTokenThroughput    │ stable  │ 0.16 token/s      │ 0.1571 token/s    │ 0.195 token/s     │ 0.1585 token/s    │ 0.1588 token/s    │ 0.1591 token/s    │ 0.1949 token/s    │ 160 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼───────────────────┼─────┤
+│ PrefillTokenThroughput   │ stable  │ 2622.2651 token/s │ 2574.6458 token/s │ 3195.8148 token/s │ 2597.0989 token/s │ 2602.8908 token/s │ 2607.9378 token/s │ 3194.6349 token/s │ 160 │
+╘══════════════════════════╧═════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═══════════════════╧═════╛
+╒═════════════════════════╤═════════╤════════════════════╕
+│ Common Metric           │ Stage   │ Value              │
+╞═════════════════════════╪═════════╪════════════════════╡
+│ Benchmark Duration      │ stable  │ 30783.7332 ms      │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Requests          │ stable  │ 160                │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Failed Requests         │ stable  │ 0                  │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Success Requests        │ stable  │ 160                │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Concurrency             │ stable  │ 32                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Max Concurrency         │ stable  │ 32                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Request Throughput      │ stable  │ 5.1976 req/s       │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Input Tokens      │ stable  │ 2622078            │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Generated Tokens  │ stable  │ 160                │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Input Token Throughput  │ stable  │ 85177.3883 token/s │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Output Token Throughput │ stable  │ 5.1976 token/s     │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Token Throughput  │ stable  │ 85182.5859 token/s │
+╘═════════════════════════╧═════════╧════════════════════╛[2026-12-02 09:51:00,880] [ais_bench] [[32mINFO[0m] Performance Result files located in /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/measured/outputs/20261202_095002/performances/vllm-api-stream-chat.
+
+2026-12-02 09:51:02,164 - INFO - [完成] 全量数据集测试完成，结果保存在aisbench_result.csv
+2026-12-02 09:51:02,165 - INFO - {'current_time': '2026-12-02 09:51:02', 'input_len': 16387.9875, 'output_len': 1.0, 'total_req': 160.0, 'max_cc': '32', 'cc': 99999, 'rr': '0', 'repeat_rate': 0.0, 'TTFT avg': 6261.0, 'TTFT P90': 6346.1, 'TPOT avg': 99999, 'TPOT SLO_P90': 99999, 'E2E_time': 30.7837332, 'output_throughput': 5.1976, 'single_output_throughput': 0.6497, 'E2E_throughput': 85182.5859, 'single_E2E_throughput': 10647.8232375, 'qps': 5.1976, 'qpm': 311.85600000000005, 'input_token_throughput': 85177.3883, 'prefill_token_throughput': 9999, 'E2EL avg': 6261.1, 'E2EL P90': 6346.2}
+2026-12-02 09:51:02,165 - INFO - aisbench.log copied to: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/measured/outputs/20261202_095002
+2026-12-02 09:51:02,166 - INFO - aisbench.log saved at current directory: /mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/prefill-deepep-replay1.VE1Mt1/c32/measured
+2026-12-02 09:51:02,171 - INFO - 创建新文件并写入数据
+from ais_bench.benchmark.models import VLLMCustomAPIChatStream
+
+models = [
+    dict(
+        attr="service",
+        type=VLLMCustomAPIChatStream,
+        abbr='vllm-api-stream-chat',
+        path="/mnt/share/weight/DeepSeek-V4.1-Flash-1017",
+        model="dsv4",
+        api_key="",
+        request_rate=0,
+        retry=1,
+        stream=True,
+        host_ip="192.168.10.78",
+        host_port=30001,
+        url="",
+        max_out_len=1,
+        batch_size=32,
+        generation_kwargs=dict(
+            temperature=0,
+            ignore_eos=True,
+        )
+    )
+]
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+{
+  "role": "prefill",
+  "aisbench_stage": "stable",
+  "all_requests_ok": 192,
+  "stage_requests_ok": 160,
+  "concurrency": 32,
+  "input_tokens_min": 16387,
+  "input_tokens_max": 16388,
+  "api_output_tokens": 1,
+  "stage_duration_s": 30.7837332,
+  "max_request_e2e_s": 8.337841687025502,
+  "stable_duration_at_least_three_max_e2e": true,
+  "aisbench_input_throughput_tok_s": 85177.3883,
+  "aisbench_output_throughput_tok_s": 5.1976,
+  "decode_throughput_without_handoff_tok_s": null,
+  "primary_throughput_tok_s": 85177.3883,
+  "aisbench_summary": "outputs/20261202_095002/performances/vllm-api-stream-chat/gsm8k.json",
+  "prefill_counter_deltas": {
+    "input": 3146494,
+    "device_hit": 0,
+    "host_hit": 0,
+    "storage_hit": 0
+  }
+}
+CASE_OK c=32
+SWEEP_DONE

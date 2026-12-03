@@ -1,0 +1,8 @@
+revision=16f56c2193abeb34cb946cd88e15fdaed98145d5 role=decode transfer=fake cache=/mnt/share/y00627667/.cache dispatch_tokens=150 coarse_war=1 multi_stream=0 fuse_wqa_wkv=0
+ python3 -m sglang.launch_server --model-path /mnt/share/weight/DeepSeek-V4.1-Flash-1017 --served-model-name dsv4 --language-model-only --host 127.0.0.1 --port 30002 --trust-remote-code --device npu --attention-backend dsv4 --context-length 32768 --page-size 128 --kv-cache-dtype auto --json-model-override-args \{\"architectures\":\[\"DeepseekV4ForCausalLM\"\]\} --tp-size 8 --attn-dp-size 8 --enable-dp-lm-head --ep-size 8 --nccl-port 25001 --mem-fraction-static 0.80 --max-total-tokens 524288 --max-running-requests 64 --watchdog-timeout 9000 --enable-metrics --enable-cache-report --skip-server-warmup --disaggregation-mode decode --disaggregation-transfer-backend fake --disable-prefill-cuda-graph --moe-a2a-backend ascend_ops --moe-ascend-ops-config \{\"prefill\":\"alltoallv\"\,\"decode\":\"fused_op\"\} --no-enable-decoder-swa-bounded-replay --chunked-prefill-size -1 --disable-radix-cache --prefill-max-requests 1 --cuda-graph-bs-decode 1 2 4 8 --stream-interval 8
+[2026-12-02 09:14:51 DP0 TP0 EP0 PID25638] Capture target decode NPU graph end. bs=[1, 2, 4, 8], elapsed=44.37 s, mem usage=5.19 GB, avail mem=13.66 GB.
+[2026-12-02 09:14:51 DP0 TP0 EP0 PID25638] max_total_num_tokens=524288, chunked_prefill_size=-1, max_prefill_tokens=16384, max_running_requests=8, context_len=32768, available_gpu_mem=13.66 GB
+[2026-12-02 09:14:51] INFO:     Uvicorn running on http://127.0.0.1:30002 (Press CTRL+C to quit)
+SMOKE_OK
+CASE_OK c=64
+POST=96 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [ACanceled unfinished C96 to free cards for real PD at 2026-12-02T09:21:54+00:00

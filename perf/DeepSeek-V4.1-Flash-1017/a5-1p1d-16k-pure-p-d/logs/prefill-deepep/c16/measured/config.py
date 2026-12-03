@@ -1,0 +1,11 @@
+DATASET_PATH = '/mnt/share/y00627667/aisbench/datasets/p-real-ascend-retry.4GZ53G-c16/measured'
+WORK_PATH = '/mnt/share/y00627667/aisbench/benchmark'
+MODEL_NAME = 'dsv4'
+MODEL_PATH = '/mnt/share/weight/DeepSeek-V4.1-Flash-1017'
+HOST_IP = '192.168.10.78'
+HOST_PORT = '30001'
+URL = ''
+API_KEY = ''
+DEFAULT_PERFORMANCE_TEST = 'stable_stage'
+OUTPUT_DIR = '/mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/p-real-ascend-retry.4GZ53G/c16/measured/outputs'
+POD_INFO = []

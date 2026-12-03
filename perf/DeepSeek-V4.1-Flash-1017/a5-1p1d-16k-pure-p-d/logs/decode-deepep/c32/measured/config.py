@@ -1,0 +1,11 @@
+DATASET_PATH = '/mnt/share/y00627667/aisbench/datasets/decode-deepep-replay0.aLvzzT-c32/measured'
+WORK_PATH = '/mnt/share/y00627667/aisbench/benchmark'
+MODEL_NAME = 'dsv4'
+MODEL_PATH = '/mnt/share/weight/DeepSeek-V4.1-Flash-1017'
+HOST_IP = '127.0.0.1'
+HOST_PORT = '30002'
+URL = ''
+API_KEY = ''
+DEFAULT_PERFORMANCE_TEST = 'stable_stage'
+OUTPUT_DIR = '/mnt/share/y00627667/perf/DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/decode-deepep-replay0.aLvzzT/c32/measured/outputs'
+POD_INFO = []

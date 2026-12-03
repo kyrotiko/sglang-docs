@@ -4,7 +4,8 @@
 
 ## DeepSeek-V4.1-Flash-1017
 
-| 测试场景 | 拓扑 | 负载口径 | 最佳整轮输出吞吐 | 文档与归档 |
+| 测试场景 | 拓扑 | 负载口径 | 最佳实测吞吐 | 文档与归档 |
 | --- | --- | --- | ---: | --- |
 | 单机 8 卡 A5 混部（最优配置 `mixed-cfg10b`） | 1×8 Ascend 950DT（TP8 / EP8 / DP8） | 1M 输入 / 1K 输出 / 90% 命中 | **`313.94 token/s`**（`C=128`，单卡 `39.24 tok/s`） | [`DeepSeek-V4.1-Flash-1017/a5-8npu-mixed-1m-1k-hit90/`](DeepSeek-V4.1-Flash-1017/a5-8npu-mixed-1m-1k-hit90/README.md) |
 | 双机 16 卡 A5 1P1D（基线） | 2×8 Ascend 950DT（1P1D，`device_urma`） | 1M 输入 / 1K 输出 / 99% 命中 | **`342.66 token/s`**（`C=24`） | [`DeepSeek-V4.1-Flash-1017/a5-1p1d-1m-1k-hit99/`](DeepSeek-V4.1-Flash-1017/a5-1p1d-1m-1k-hit99/README.md) |
+| 双机 A5 PD：16K 纯 P / 纯 D | 每角色 8× Ascend 950DT | 纯 P：16K 零命中；纯 D：16K 上下文 / 1K 输出 | 稳态：纯 P **85,177.39 输入 token/s**（C=32）；纯 D **7,216.49 输出 token/s**（C=160） | [16K 纯 P / 纯 D](DeepSeek-V4.1-Flash-1017/a5-1p1d-16k-pure-p-d/README.md) |

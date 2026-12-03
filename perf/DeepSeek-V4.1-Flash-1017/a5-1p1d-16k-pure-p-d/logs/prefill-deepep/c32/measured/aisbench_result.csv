@@ -1,0 +1,2 @@
+model_name,current_time,input_len,output_len,total_req,max_cc,cc,rr,repeat_rate,TTFT avg,TTFT P90,TPOT avg,TPOT SLO_P90,E2E_time,output_throughput,single_output_throughput,E2E_throughput,single_E2E_throughput,qps,qpm,input_token_throughput,prefill_token_throughput,E2EL avg,E2EL P90
+DeepSeek-V4.1-Flash-1017,2026-12-02 09:41:00,16387.9875,1.0,160.0,32,99999,0,0.0,9900.1,9984.5,99999,99999,48.5206382,3.2976,0.4122,54043.7656,6755.4707,3.2976,197.856,54040.4681,9999,9900.2,9984.5

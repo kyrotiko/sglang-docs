@@ -1,0 +1,24 @@
+{
+  "role": "prefill",
+  "aisbench_stage": "stable",
+  "all_requests_ok": 48,
+  "stage_requests_ok": 40,
+  "concurrency": 8,
+  "input_tokens_min": 16387,
+  "input_tokens_max": 16388,
+  "api_output_tokens": 1,
+  "stage_duration_s": 14.1548613,
+  "max_request_e2e_s": 3.5921849430305883,
+  "stable_duration_at_least_three_max_e2e": true,
+  "aisbench_input_throughput_tok_s": 46310.521,
+  "aisbench_output_throughput_tok_s": 2.8259,
+  "decode_throughput_without_handoff_tok_s": null,
+  "primary_throughput_tok_s": 46310.521,
+  "aisbench_summary": "outputs/20261202_093539/performances/vllm-api-stream-chat/gsm8k.json",
+  "prefill_counter_deltas": {
+    "input": 786623,
+    "device_hit": 0,
+    "host_hit": 0,
+    "storage_hit": 0
+  }
+}
