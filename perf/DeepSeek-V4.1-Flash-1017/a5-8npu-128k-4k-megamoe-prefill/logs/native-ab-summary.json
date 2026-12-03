@@ -1,0 +1,60 @@
+{
+  "commit": "ca30f063269bf1e790de1559a9edd28eaff63229",
+  "patch_sha256": "314f546e7d4bf385f8568361f178a02a9884f21b9843538e24f40901f3309ab7",
+  "measured_workload": {
+    "input_tokens": 131072,
+    "cached_tokens": 126976,
+    "new_tokens": 4096,
+    "requests_per_arm": 192,
+    "profiler_enabled": false
+  },
+  "results": {
+    "allgather": {
+      "requests_completed": 192,
+      "new_tokens_per_s_per_card": 15876.667184071848,
+      "eight_card_mean_step_ms": 257.98865420000004,
+      "dispatch_shapes_per_rank": {
+        "4096": 20,
+        "128": 20
+      },
+      "end_utc": "2026-12-03T07:39:11.696016+00:00",
+      "per_step_scheduler_wall_ms": [
+        258.270205,
+        258.03073,
+        258.442538,
+        258.306515,
+        258.507159,
+        258.513319,
+        258.620131,
+        258.494388,
+        258.420807,
+        258.020871
+      ]
+    },
+    "fused_op": {
+      "requests_completed": 192,
+      "new_tokens_per_s_per_card": 1313.1115861412957,
+      "eight_card_mean_step_ms": 3119.3083994,
+      "dispatch_shapes_per_rank": {
+        "4096": 20,
+        "128": 20
+      },
+      "end_utc": "2026-12-03T07:44:19.185177+00:00",
+      "per_step_scheduler_wall_ms": [
+        2103.451516,
+        4186.634911,
+        3521.486517,
+        2477.2631,
+        2171.740762,
+        2640.804054,
+        4708.017362,
+        3048.02238,
+        2743.869054,
+        3594.469252
+      ]
+    }
+  },
+  "throughput_change_pct": -91.7292995380122,
+  "first_token_matches": 183,
+  "first_token_compared": 192
+}

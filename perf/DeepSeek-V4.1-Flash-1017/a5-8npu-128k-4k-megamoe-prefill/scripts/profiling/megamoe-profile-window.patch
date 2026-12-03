@@ -1,0 +1,29 @@
+--- a/pure-allgather/bench_meta_holdout.py
++++ b/pure-allgather/bench_meta_holdout.py
+@@ -153,7 +153,25 @@
+                 engram_stats = install_engram(scheduler)
+                 from integrate_uniform_replicas import install
+                 report_mega = install(scheduler, out, rank)
+-            observation = step(scheduler)
++            # Same eight-card Level1 capture window as the AllGather profiler.
++            if index == 18:
++                from torch_npu import profiler as nprof
++
++                profiler = nprof.profile(
++                    activities=[nprof.ProfilerActivity.CPU, nprof.ProfilerActivity.NPU],
++                    record_shapes=True, profile_memory=False, with_stack=False,
++                    experimental_config=nprof._ExperimentalConfig(
++                        profiler_level=nprof.ProfilerLevel.Level1),
++                    on_trace_ready=nprof.tensorboard_trace_handler(str(out / "mindstudio")),
++                )
++                profiler.start()
++            if 18 <= index <= 20:
++                with torch.profiler.record_function(f"p8_megamoe_local12_{index}"):
++                    observation = step(scheduler)
++                if index == 20:
++                    profiler.stop()
++            else:
++                observation = step(scheduler)
+             validate_full_step(observation, rank, index)
+             if index == 0:
+                 AscendOpsDispatcher._dispatch_allgather = dispatch

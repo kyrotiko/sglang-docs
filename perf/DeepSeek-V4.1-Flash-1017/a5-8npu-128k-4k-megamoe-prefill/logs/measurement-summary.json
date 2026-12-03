@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-03",
+  "hardware": "8 x Ascend 950DT",
+  "workload": {
+    "model": "DeepSeek-V4.1-Flash-1017",
+    "input_tokens": 131072,
+    "cached_tokens": 126976,
+    "new_tokens": 4096,
+    "warmup_steps": 5,
+    "timed_steps": 10
+  },
+  "offline_throughput": {
+    "allgather": {
+      "new_tokens_per_s_per_card": 15590.586289352868,
+      "eight_card_mean_step_ms": 262.7226407,
+      "requests_completed": 192,
+      "profiler_active_in_timed_window": false
+    },
+    "megamoe_first": {
+      "new_tokens_per_s_per_card": 20949.847295151405,
+      "eight_card_mean_step_ms": 195.5145516,
+      "requests_completed": 192,
+      "profiler_active_in_timed_window": false,
+      "megamoe_accepted_rank_layers": 320,
+      "expert_layout_sha256": "f4ecd50e1455844cd6187679ffebec019391dc21b0d07d229810d8f3c0508f0b"
+    },
+    "megamoe_repeat": {
+      "new_tokens_per_s_per_card": 21172.712274908525,
+      "eight_card_mean_step_ms": 193.45655610000003,
+      "requests_completed": 192,
+      "profiler_active_in_timed_window": false,
+      "megamoe_accepted_rank_layers": 320,
+      "expert_layout_sha256": "f4ecd50e1455844cd6187679ffebec019391dc21b0d07d229810d8f3c0508f0b"
+    },
+    "allgather_capture_pre_profile": {
+      "new_tokens_per_s_per_card": 15820.301905843073,
+      "eight_card_mean_step_ms": 258.9078277,
+      "requests_completed": 192,
+      "profiler_active_in_timed_window": false,
+      "profile_step_indices_0_based": [
+        18,
+        19,
+        20
+      ]
+    },
+    "megamoe_capture_pre_profile": {
+      "new_tokens_per_s_per_card": 21543.85220452007,
+      "eight_card_mean_step_ms": 190.12384419999998,
+      "requests_completed": 192,
+      "profiler_active_in_timed_window": false,
+      "profile_step_indices_0_based": [
+        18,
+        19,
+        20
+      ],
+      "megamoe_accepted_rank_layers": 320,
+      "expert_layout_sha256": "f4ecd50e1455844cd6187679ffebec019391dc21b0d07d229810d8f3c0508f0b"
+    }
+  },
+  "device_free_profile": {
+    "allgather": {
+      "traces": 8,
+      "matched_rank_steps": 24,
+      "sum_common_span_ms": 791.2705,
+      "sum_all_idle_ms": 45.877,
+      "weighted_all_idle_pct": 5.797890860331581,
+      "weighted_mean_rank_idle_pct": 10.914725116126533,
+      "steps": [
+        {
+          "step": 18,
+          "common_span_ms": 264.445,
+          "all_idle_ms": 14.448,
+          "all_idle_pct": 5.4635179337858535,
+          "mean_rank_idle_ms": 27.106,
+          "max_all_idle_us": 5080.25
+        },
+        {
+          "step": 19,
+          "common_span_ms": 264.25725,
+          "all_idle_ms": 15.928,
+          "all_idle_pct": 6.027459984541579,
+          "mean_rank_idle_ms": 30.221,
+          "max_all_idle_us": 5162.0
+        },
+        {
+          "step": 20,
+          "common_span_ms": 262.56825,
+          "all_idle_ms": 15.501,
+          "all_idle_pct": 5.903607919083895,
+          "mean_rank_idle_ms": 29.038,
+          "max_all_idle_us": 5108.0
+        }
+      ]
+    },
+    "megamoe": {
+      "traces": 8,
+      "matched_rank_steps": 24,
+      "sum_common_span_ms": 619.2375,
+      "sum_all_idle_ms": 46.522999999999996,
+      "weighted_all_idle_pct": 7.512949393407214,
+      "weighted_mean_rank_idle_pct": 12.04545913320818,
+      "steps": [
+        {
+          "step": 18,
+          "common_span_ms": 206.16325,
+          "all_idle_ms": 14.948,
+          "all_idle_pct": 7.2505647830057,
+          "mean_rank_idle_ms": 23.866,
+          "max_all_idle_us": 4617.75
+        },
+        {
+          "step": 19,
+          "common_span_ms": 206.1495,
+          "all_idle_ms": 16.064,
+          "all_idle_pct": 7.792403086109839,
+          "mean_rank_idle_ms": 25.584,
+          "max_all_idle_us": 4460.0
+        },
+        {
+          "step": 20,
+          "common_span_ms": 206.92475,
+          "all_idle_ms": 15.511,
+          "all_idle_pct": 7.495961696220486,
+          "mean_rank_idle_ms": 25.14,
+          "max_all_idle_us": 4360.75
+        }
+      ]
+    }
+  }
+}

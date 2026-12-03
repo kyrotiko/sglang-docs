@@ -1,0 +1,10 @@
+--- a/python/sglang/srt/models/deepseek_v4_mhc.py
++++ b/python/sglang/srt/models/deepseek_v4_mhc.py
+@@ -577,6 +577,7 @@
+         cfg.sinkhorn_iters,
+         cfg.eps,
+         cfg.rms_eps,
++        impl="cann_recipes_infer_cann920",
+         pre_mix=apply_pre,
+         return_pre=True,
+     )
