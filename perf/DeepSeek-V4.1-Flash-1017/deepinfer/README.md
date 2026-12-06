@@ -6,10 +6,10 @@
 py -3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/compare_prefill_profiles.py \
   --graph "$HOME/Desktop/22800-4k-graph/20261205-173143" \
   --eager "$HOME/Desktop/24561-4k-nograph/20261205-173925" \
-  --out prefill-4k-ab-v2.json
+  --out prefill-4k-ab-v2.tar.gz
 ```
 
-可用 `python -I` 替代 `py -3 -I`。脚本读 Ascend 已导出的 `trace_view.json` 和 `kernel_details.csv`，仅需 Python 3.9 及以上的标准库。回传 `prefill-4k-ab-v2.json` 即可。若 `issues` 提示找不到 NPU 执行记录，可先逐个核对 `profile/dp*` 下是否已有文本导出。
+可用 `python -I` 替代 `py -3 -I`。脚本读 Ascend 已导出的 `trace_view.json` 和 `kernel_details.csv`，仅需 Python 3.9 及以上的标准库。回传 `.tar.gz` 即可，包内只有汇总 JSON。把 `--out` 改成 `.json` 文件名可直接输出 JSON。若 `issues` 提示找不到 NPU 执行记录，可先逐个核对 `profile/dp*` 下是否已有文本导出。
 
 - `benchmark` 记录实际计时步数、吞吐和 workload 字段。`profile_token_rows` 来自各 rank 的 profiler 起始迭代号及采样步数，可与 `extend_cpu_spans_bs_tokens_ms` 核对。
 - `pre_profile_timing` 按 `pre_profile_timing_columns` 给出采样前每批的完成间隔、距下一批 launch 的时间，以及下一批 launch 到本批完成的时间。Overlap scheduler 通常先 launch 下一批，再收上一批结果。若 `next_forward_iter` 等于 `profile_start_iter`，本批的完成间隔可能包含 profiler 启动时间。

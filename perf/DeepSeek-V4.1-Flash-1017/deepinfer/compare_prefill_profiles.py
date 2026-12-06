@@ -3,9 +3,11 @@
 
 import argparse
 import csv
+import io
 import json
 import math
 import re
+import tarfile
 from collections import Counter
 from pathlib import Path
 
@@ -414,6 +416,19 @@ def compare(graph, eager, graph_ops, eager_ops):
     }
 
 
+def write_report(path, report):
+    text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+    if path.name.endswith(".tar.gz"):
+        data = text.encode("utf-8")
+        member = tarfile.TarInfo("prefill-4k-ab.json")
+        member.size = len(data)
+        with tarfile.open(path, "x:gz") as archive:
+            archive.addfile(member, io.BytesIO(data))
+    else:
+        with path.open("x", encoding="utf-8", newline="\n") as file:
+            file.write(text)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -428,7 +443,9 @@ def main():
         required=True,
         help="same directory layout for the eager run",
     )
-    parser.add_argument("--out", type=Path, required=True, help="new JSON report file")
+    parser.add_argument(
+        "--out", type=Path, required=True, help="new JSON or .tar.gz report file"
+    )
     args = parser.parse_args()
     for root in (args.graph, args.eager):
         if not root.is_dir():
@@ -445,9 +462,7 @@ def main():
         "eager": eager,
         "comparison": compare(graph, eager, graph_ops, eager_ops),
     }
-    with args.out.open("x", encoding="utf-8") as file:
-        json.dump(payload, file, indent=2, ensure_ascii=False)
-        file.write("\n")
+    write_report(args.out, payload)
     print(
         f"Saved {args.out}. Matched DP ranks: {payload['comparison']['matched_dp_ranks']}"
     )
