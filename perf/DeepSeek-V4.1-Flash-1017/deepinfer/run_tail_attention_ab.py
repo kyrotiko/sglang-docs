@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure three decoder-tail modes within the same 4K breakable prefill graph."""
+"""Measure 4K breakable prefill tail modes or their full-eager control."""
 
 import argparse
 import hashlib
@@ -81,7 +81,6 @@ def common_env(repo):
         SGLANG_NPU_DSV41_SPARSE_DISPATCH_STREAM="1",
         SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE="1",
         SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT="1",
-        SGLANG_OPT_DSV4_DECODER_TAIL_GRAPH_NPU="1",
         SGLANG_NPU_DSV41_MQSMLA="1",
     )
     return env
@@ -120,6 +119,7 @@ def read_measurement(folder, log, mode):
             issues.append(f"dp{rank} did not run {REQUESTS} full chunks")
     if not measured[0]:
         raise ValueError("DP0 has no measured samples")
+    expect_graph = mode != "full-eager"
     outer, tail_states, segments = Counter(), Counter(), set()
     first, last = measured[0][0], measured[0][-1]
     last_dp0 = None
@@ -129,12 +129,11 @@ def read_measurement(folder, log, mode):
                 rank, iteration, new, cached = map(int, match.groups()[:4])
                 if rank == 0:
                     last_dp0 = iteration
-                if iteration in measured.get(rank, ()) and (new, cached, match[5]) == (
+                if iteration in measured.get(rank, ()) and (new, cached) == (
                     CHUNK,
                     126976,
-                    "True",
                 ):
-                    outer[rank, iteration] += 1
+                    outer[rank, iteration, match[5] == "True"] += 1
             # Tail lines carry no iteration ID. Inspect the steady interior between DP0 completions.
             if (
                 last_dp0 is not None
@@ -144,18 +143,28 @@ def read_measurement(folder, log, mode):
                 tail_states[match.groups()] += 1
             if match := SEGMENTS.search(line):
                 segments.add(int(match[1]))
-    if len(outer) != DP * MEASURE or any(n != 1 for n in outer.values()):
-        issues.append("Some measured full-chunk batches lack an outer graph hit")
-    target = ("128", *MODES[mode][2:])
-    if set(tail_states) != {target} or tail_states[target] != MEASURE - 1:
-        issues.append(f"Expected {MEASURE - 1} steady tail markers with {target}")
+    graph_hits = sum(count for (_, _, hit), count in outer.items() if hit)
+    if (
+        len(outer) != DP * MEASURE
+        or any(n != 1 for n in outer.values())
+        or graph_hits != (DP * MEASURE if expect_graph else 0)
+    ):
+        issues.append(
+            f"Expected {DP * MEASURE} measured full-chunk batches with outer graph={expect_graph}"
+        )
+    if expect_graph:
+        target = ("128", *MODES[mode][2:])
+        if set(tail_states) != {target} or tail_states[target] != MEASURE - 1:
+            issues.append(f"Expected {MEASURE - 1} steady tail markers with {target}")
+    elif tail_states or segments:
+        issues.append("Unexpected tail graph activity in full-eager control")
     return {
         "valid": not issues,
         "issues": issues,
         "tps_per_device": data["prefill_tokens_per_s_per_device"],
         "step_ms": data["prefill_avg_step_ms"],
         "measured_steps_per_rank": data["prefill_steps_per_rank"],
-        "outer_graph_batches": len(outer),
+        "outer_graph_batches": graph_hits,
         "captured_tail_segments": sorted(segments),
         "steady_tail_states_rows_graph_attention": {
             "/".join(key): n for key, n in tail_states.items()
@@ -164,7 +173,6 @@ def read_measurement(folder, log, mode):
 
 
 def run_arm(launcher, env, output, mode, log):
-    max_rows, attention, *_ = MODES[mode]
     folder = output / mode
     args = [
         "bash",
@@ -208,13 +216,23 @@ def run_arm(launcher, env, output, mode, log):
         "140",
         "--run-dir",
         str(folder),
-        "--cuda-graph-backend-prefill",
-        "breakable",
-        "--cuda-graph-bs-prefill",
-        str(CHUNK),
     ]
+    if mode == "full-eager":
+        max_rows, attention = 0, 0
+        args.extend(["--cuda-graph-backend-prefill", "disabled"])
+    else:
+        max_rows, attention, *_ = MODES[mode]
+        args.extend(
+            [
+                "--cuda-graph-backend-prefill",
+                "breakable",
+                "--cuda-graph-bs-prefill",
+                str(CHUNK),
+            ]
+        )
     arm_env = dict(
         env,
+        SGLANG_OPT_DSV4_DECODER_TAIL_GRAPH_NPU="0" if mode == "full-eager" else "1",
         SGLANG_DSV4_DECODER_TAIL_GRAPH_MAX_ROWS=str(max_rows),
         SGLANG_OPT_DSV41_CAPTURE_TAIL_ATTENTION=str(attention),
     )
@@ -239,7 +257,13 @@ def main():
         default=Path(os.environ.get("SGLANG_PATH", Path.home() / "repos/sglang-pr127")),
     )
     parser.add_argument("--output-parent", type=Path, default=Path.cwd())
-    parser.add_argument(
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--eager-only",
+        action="store_true",
+        help="run only the full-eager control with the same workload and timing window",
+    )
+    selection.add_argument(
         "--reverse",
         action="store_true",
         help="run the same three modes in reverse order",
@@ -256,8 +280,11 @@ def main():
     env = common_env(repo)
     report = {"source": original, "modes": {}}
     arm_log = None
+    modes = ["full-eager"] if args.eager_only else list(MODES)
+    if args.reverse:
+        modes.reverse()
     try:
-        for mode in reversed(MODES) if args.reverse else MODES:
+        for mode in modes:
             if source_version(repo) != original:
                 raise ValueError("SGLang source changed between runs")
             arm_log = output / f"{mode}.log"
@@ -269,11 +296,12 @@ def main():
             arm_log = None
         if source_version(repo) != original:
             raise ValueError("SGLang source changed during the final run")
-        best = report["modes"]["eager-tail"]["step_ms"]
-        split = report["modes"]["split-tail"]["step_ms"]
-        captured = report["modes"]["captured-tail"]["step_ms"]
-        report["captured_tail_ms_saved_vs_eager_tail"] = round(best - captured, 4)
-        report["captured_tail_ms_saved_vs_split_tail"] = round(split - captured, 4)
+        if not args.eager_only:
+            best = report["modes"]["eager-tail"]["step_ms"]
+            split = report["modes"]["split-tail"]["step_ms"]
+            captured = report["modes"]["captured-tail"]["step_ms"]
+            report["captured_tail_ms_saved_vs_eager_tail"] = round(best - captured, 4)
+            report["captured_tail_ms_saved_vs_split_tail"] = round(split - captured, 4)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
         report["error"] = str(exc)
         if arm_log is not None and arm_log.is_file():
