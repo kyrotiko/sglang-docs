@@ -2,11 +2,11 @@
 
 ## A5 无 profiler 的尾部 attention 对照
 
-在原八卡 benchmark 容器的 `sglang-docs` 根目录运行以下命令。`--sglang` 指向要测的 SGLang checkout；默认使用 `$SGLANG_PATH` 或 `$HOME/repos/sglang-perf-1202`。三组都从同一个 checkout 启动，并在 `summary.json` 中记录提交和已追踪文件的改动指纹。
+在原八卡 benchmark 容器的 `sglang-docs` 根目录运行以下命令。`--sglang` 指向要测的 SGLang checkout；默认使用 `$SGLANG_PATH` 或 `$HOME/repos/sglang-pr127`。三组都从同一个 checkout 启动，并在 `summary.json` 中记录提交和已追踪文件的改动指纹。
 
 ```bash
 python3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
-  --sglang "$HOME/repos/sglang-perf-1202"
+  --sglang "$HOME/repos/sglang-pr127"
 ```
 
 脚本串行跑三组 4K breakable prefill。第一组将 128 行尾部交给 eager，第二组启用尾部图且保留 attention 断点，第三组将 attention 也收入尾部图。第三组使用外层 breakable 路径读取的 `SGLANG_OPT_DSV41_CAPTURE_TAIL_ATTENTION=1`。三组沿用原始日志的 Engram offload 和 DeepMegaMoE 配置，每卡 64 个请求，预热 20 步，计时 40 步。

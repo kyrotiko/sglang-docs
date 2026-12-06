@@ -236,9 +236,7 @@ def main():
     parser.add_argument(
         "--sglang",
         type=Path,
-        default=Path(
-            os.environ.get("SGLANG_PATH", Path.home() / "repos/sglang-perf-1202")
-        ),
+        default=Path(os.environ.get("SGLANG_PATH", Path.home() / "repos/sglang-pr127")),
     )
     parser.add_argument("--output-parent", type=Path, default=Path.cwd())
     parser.add_argument(
