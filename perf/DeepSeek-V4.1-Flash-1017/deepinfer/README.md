@@ -11,7 +11,7 @@ python3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
 
 脚本串行跑三组 4K breakable prefill。第一组将 128 行尾部交给 eager，第二组启用尾部图且保留 attention 断点，第三组将 attention 也收入尾部图。第三组使用外层 breakable 路径读取的 `SGLANG_OPT_DSV41_CAPTURE_TAIL_ATTENTION=1`。三组沿用原始日志的 Engram offload 和 DeepMegaMoE 配置，每卡 64 个请求，预热 20 步，计时 40 步。
 
-回传最后打印的 `tail-attention-ab.tar.gz`。报告核对每卡实际计时步、外层图命中、DP0 稳态尾部日志和捕获段数。三个模式只有各一轮，几乎持平时可加 `--reverse` 反序复测。若某组回退，报告会记录命中情况并停止比较，原始日志保存在同一结果目录。
+回传最后打印的 `tail-attention-ab.tar.gz`。报告核对每卡实际计时步、外层图命中、DP0 稳态尾部日志和捕获段数。三个模式只有各一轮，几乎持平时可加 `--reverse` 反序复测。若某组回退，报告会记录命中情况并停止比较，原始日志保存在同一结果目录。若某组运行或校验失败，终端会显示该组日志末尾，回传包会附上该组完整日志。旧版产生的失败目录可直接用 `tar -czf failure.tar.gz -C <结果目录> summary.json <失败组名>.log` 打包。
 
 ## Windows 离线汇总
 

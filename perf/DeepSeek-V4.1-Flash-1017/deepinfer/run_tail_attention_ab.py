@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 from collections import Counter
@@ -162,9 +163,9 @@ def read_measurement(folder, log, mode):
     }
 
 
-def run_arm(launcher, env, output, mode):
+def run_arm(launcher, env, output, mode, log):
     max_rows, attention, *_ = MODES[mode]
-    folder, log = output / mode, output / f"{mode}.log"
+    folder = output / mode
     args = [
         "bash",
         str(launcher),
@@ -256,15 +257,18 @@ def main():
     original = source_version(repo)
     env = common_env(repo)
     report = {"source": original, "modes": {}}
+    arm_log = None
     try:
         for mode in reversed(MODES) if args.reverse else MODES:
             if source_version(repo) != original:
                 raise ValueError("SGLang source changed between runs")
-            measurement = run_arm(launcher, env, output, mode)
+            arm_log = output / f"{mode}.log"
+            measurement = run_arm(launcher, env, output, mode, arm_log)
             report["modes"][mode] = measurement
             print(mode, json.dumps(measurement), flush=True)
             if not measurement["valid"]:
                 raise ValueError(f"{mode}: {'; '.join(measurement['issues'])}")
+            arm_log = None
         if source_version(repo) != original:
             raise ValueError("SGLang source changed during the final run")
         best = report["modes"]["eager-tail"]["step_ms"]
@@ -274,6 +278,19 @@ def main():
         report["captured_tail_ms_saved_vs_split_tail"] = round(split - captured, 4)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
         report["error"] = str(exc)
+        if arm_log is not None and arm_log.is_file():
+            report["failure_log"] = arm_log.name
+            with arm_log.open("rb") as stream:
+                size = stream.seek(0, os.SEEK_END)
+                stream.seek(max(0, size - 8192))
+                excerpt = (
+                    stream.read().decode("utf-8", errors="replace").splitlines()[-40:]
+                )
+            print(f"Last lines of {arm_log}:\n" + "\n".join(excerpt), file=sys.stderr)
+        if isinstance(exc, subprocess.CalledProcessError) and arm_log is not None:
+            raise SystemExit(
+                f"{arm_log.stem} exited with status {exc.returncode}"
+            ) from None
         raise
     finally:
         summary = output / "summary.json"
@@ -281,6 +298,8 @@ def main():
         archive = output / "tail-attention-ab.tar.gz"
         with tarfile.open(archive, "x:gz") as tar:
             tar.add(summary, arcname="summary.json")
+            if "failure_log" in report:
+                tar.add(arm_log, arcname=arm_log.name)
         print(f"Report: {archive}", flush=True)
 
 
