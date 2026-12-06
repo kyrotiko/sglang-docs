@@ -13,6 +13,14 @@ python3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
 
 回传最后打印的 `tail-attention-ab.tar.gz`。报告核对每卡实际计时步、外层图命中、DP0 稳态尾部日志和捕获段数。三个模式只有各一轮，几乎持平时可加 `--reverse` 反序复测。若某组回退，报告会记录命中情况并停止比较，原始日志保存在同一结果目录。若某组运行或校验失败，终端会显示该组日志末尾，回传包会附上该组完整日志。旧版产生的失败目录可直接用 `tar -czf failure.tar.gz -C <结果目录> summary.json <失败组名>.log` 打包。
 
+### Engram 建池时报 `MallocFromHost` 或 `HalMemCreate ret:6`
+
+在发生失败的同一容器内采集当前内存状态。脚本读取主机和 NUMA 内存、内存与大页 cgroup 限额、NPU 拓扑和可见进程占用。安装了 `mfcli` 时还会运行 `mfcli mem scan -m 2`，估算适合 2 MiB 分配的物理内存。回传末尾打印的 `.tar.gz`。快照反映采集时刻，worker 退出后已释放的内存也会记作可用。
+
+```bash
+bash perf/DeepSeek-V4.1-Flash-1017/deepinfer/collect_engram_host_memory.sh
+```
+
 ## Windows 离线汇总
 
 在 Windows 的 `sglang-docs` 根目录运行。传入包含 `result.json`、`rank-*.json` 和 `profile/dp*` 的两次 benchmark 目录。
