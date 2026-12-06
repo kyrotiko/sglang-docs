@@ -54,11 +54,47 @@ EXTEND_MARKER = re.compile(r"^step\[EXTEND bs=(\d+) toks=(\d+)(?:\s|\])")
 COLLECTIVE = re.compile(
     r"(?:hcom|hccl)[_-]?(alltoallv?|allgatherv?|reducescatterv?|allreduce)", re.I
 )
+MODEL_CONTROL_TASKS = {"MODEL_EXECUTE", "MODEL_WAIT_COMPLETE"}
+PRE_PROFILE_TIMING_COLUMNS = (
+    "forward_iter",
+    "tokens",
+    "completion_interval_ms",
+    "next_forward_iter",
+    "launch_to_next_launch_ms",
+    "next_launch_to_completion_ms",
+)
 
 
 def load_json(path):
     with path.open(encoding="utf-8-sig") as file:
         return json.load(file)
+
+
+def delta_ms(end, start):
+    if end is None or start is None:
+        return None
+    return round((end - start) * 1000.0, 4)
+
+
+def pre_profile_timing(rows, first_profile_iter):
+    if first_profile_iter is None:
+        return []
+    timings = []
+    for previous, current, following in zip(rows, rows[1:], rows[2:]):
+        iteration, launch, complete, tokens = current
+        if iteration >= first_profile_iter:
+            break
+        timings.append(
+            [
+                iteration,
+                tokens,
+                delta_ms(complete, previous[2]),
+                following[0],
+                delta_ms(following[1], launch),
+                delta_ms(complete, following[1]),
+            ]
+        )
+    return timings
 
 
 def profile_window(root, rank):
@@ -74,6 +110,7 @@ def profile_window(root, rank):
         "profile_start_iter": first,
         "profile_iter_ids": [r[0] for r in selected],
         "profile_token_rows": [r[3] for r in selected],
+        "pre_profile_timing": pre_profile_timing(rows, first),
         "all_batch_token_histogram": payload.get("histogram"),
     }
 
@@ -166,18 +203,36 @@ def ms(us):
 
 def summarize_tasks(tasks):
     kinds = Counter(row[3] or "(missing)" for row in tasks)
-    work = [
-        row
-        for row in tasks
-        if not any(label in row[3].upper() for label in ("NOTIFY", "EVENT"))
-    ]
+    model_control_us = Counter()
+    work = []
+    for start, end, name, kind in tasks:
+        task_type = kind.upper()
+        control_type = next(
+            (
+                label
+                for label in (task_type, name.upper())
+                if label in MODEL_CONTROL_TASKS
+            ),
+            None,
+        )
+        if control_type is not None:
+            model_control_us[control_type] += end - start
+        elif "NOTIFY" not in task_type and "EVENT" not in task_type:
+            work.append((start, end, name, kind))
+    summary = {
+        "task_type_counts": kinds,
+        "model_control_task_sum_ms": {
+            key: ms(value) for key, value in model_control_us.items()
+        },
+    }
     if not work:
-        return {"task_type_counts": kinds}, Counter(), Counter()
+        return summary, Counter(), Counter()
     ordered = sorted(work)
     first, end, before, _ = ordered[0]
     busy = end - first
     gap_counts = Counter()
     gap_us = Counter()
+    gap_occurrences = []
     for start, stop, name, _ in ordered[1:]:
         if start > end:
             gap = start - end
@@ -185,6 +240,7 @@ def summarize_tasks(tasks):
                 pair = (before, name)
                 gap_counts[pair] += 1
                 gap_us[pair] += gap
+                gap_occurrences.append((gap, end - first, before, name))
         busy += max(0.0, stop - max(start, end))
         if stop > end:
             end, before = stop, name
@@ -193,22 +249,24 @@ def summarize_tasks(tasks):
         key = (name, kind)
         counts[key] += 1
         durations[key] += stop - start
-    return (
-        {
-            "task_type_counts": kinds,
-            "span_ms": ms(end - first),
-            "busy_union_ms": ms(busy),
-            "gap_ms": ms(end - first - busy),
-            "gap_ge_50us_count": sum(gap_counts.values()),
-            "gap_ge_50us_ms": ms(sum(gap_us.values())),
-            "top_gap_neighbors": [
-                [*pair, gap_counts[pair], ms(duration)]
-                for pair, duration in gap_us.most_common(5)
-            ],
-        },
-        counts,
-        durations,
+    summary.update(
+        span_ms=ms(end - first),
+        busy_union_ms=ms(busy),
+        gap_ms=ms(end - first - busy),
+        gap_ge_50us_count=sum(gap_counts.values()),
+        gap_ge_50us_ms=ms(sum(gap_us.values())),
+        top_gap_neighbors=[
+            [*pair, gap_counts[pair], ms(duration)]
+            for pair, duration in gap_us.most_common(5)
+        ],
+        longest_gaps=[
+            [ms(offset), ms(duration), before, after]
+            for duration, offset, before, after in sorted(
+                gap_occurrences, reverse=True
+            )[:5]
+        ],
     )
+    return summary, counts, durations
 
 
 def read_rank(root, rank):
@@ -382,6 +440,7 @@ def main():
     graph, graph_ops = read_run(args.graph)
     eager, eager_ops = read_run(args.eager)
     payload = {
+        "pre_profile_timing_columns": PRE_PROFILE_TIMING_COLUMNS,
         "graph": graph,
         "eager": eager,
         "comparison": compare(graph, eager, graph_ops, eager_ops),
