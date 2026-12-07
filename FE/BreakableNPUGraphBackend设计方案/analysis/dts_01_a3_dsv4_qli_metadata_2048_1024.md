@@ -24,14 +24,28 @@
 
 ## 4. 实现说明
 
-录图前先按正常路径生成一次各算子的 metadata，以它们的实际输出作样本。修复前是“找出最长的数组，所有数组都照它分配”；修复后是“每个数组用自己的 `tensor.numel()` 分配”。这样稀疏注意力拿 2048，QLI 拿 1024；回放仍向已分配的数组原地更新数据，不改变地址。无需硬编码 CANN 版本，也没有改算子本身。
+**【代码片段，修改部分用红色字体标出】**
+
+![修改前统一按 metadata_ints 分配；修改后按各 tensor.numel() 分配。红字标出变更行。](assets/dts01-qli-code.svg)
+
+录图前先按正常路径生成一次各算子的 metadata。修复前用最长的数组作为所有算子的长度；修复后，每个算子只按自己输出的元素数 `tensor.numel()` 分配。这样稀疏注意力拿 2048 个元素，QLI 拿 1024 个；回放仍在原地址更新数据。[完整代码差异（#1529）](https://github.com/Ascend/sglang/pull/1529/files)
+
+**【代码修改部分是否有注释】** 是。`dsv4_prefill_graph.py` 的分配语句前注明：CANN 9.2 稀疏注意力需要 2048 个 int32，QLI 只接受 1024 个。源码注释未写问题单号、日期或姓名；问题关联见[原始提单](https://github.com/EdwardXuy/log-doc/blob/main/sglang-prefill-graph-dts-2026-11-28/dts提单-1-a3-dsv4-qli-metadata-2048.txt)，修改人 `kyrotiko`、修改日期 2026-12-01（UTC）见 [Git 提交记录](https://github.com/kyrotiko/sglang/commit/b362376108eda8a8c0ef3c222e227c961cce9e03)。
+
+**【性能验证结果】** 已做代码层面评估：修改的是录图时的数组分配，不增加每次回放执行的算子。未做单项性能对比；[PR 性能说明](https://github.com/sgl-project/sglang/pull/53732#issue-creation-box)是书面记录，未见单独的性能讨论纪要或项目经理审核要求。下列 GPQA 分数只验证正确性，不作为性能数据。
 
 ## 5. 开发人员测试报告
+
+**【产品环境自验过程】** 使用 Ascend A3 单节点 16 卡、CANN 9.2、DSV4-Flash-W8A8，开启 `breakable` 预填充图，专家通信使用 `ascend_ops`、`prefill=allgather`。在包含修复的环境重启服务以重新录图；先检查日志能否越过原 QLI 报错点，再运行 GPQA Diamond 的 198 道题。B050 和 B060 分开记录。以下是既有真机 CI 的非串口日志，本次整理报告未重新执行测试。
+
+**【产品环境自验结果及记录】**
 
 | 场景 | CI 链接 | 核对结果 |
 | --- | --- | --- |
 | 修复前，A3 / B060 | [主仓原始失败 job](https://github.com/sgl-project/sglang/actions/runs/46096195872/job/140828789662) | 预热调用 QLI 时报 2048/1024，服务未就绪，无精度成绩。 |
 | 修复后，A3 16 卡 / B050 | [Ascend `sr1-acc-16-npu-a3`，通过](https://github.com/Ascend/sglang/actions/runs/46608796447/job/142508413377) | 应用 B050 对应补丁，128/512 两档录图通过；GPQA Diamond **180/198（90.9%）**，高于基线 87.4%。这是该 job 的结果，不是整条工作流的状态。 |
 | 修复后，A3 16 卡 / B060 | [Ascend 复跑：录图通过，评测超时](https://github.com/Ascend/sglang/actions/runs/46838873228/job/143325361169) | 单 128 档成功录图并进入评测，未再报 `EZ0015`；5400 秒时测试超时，不能记为精度通过。 |
+
+**【是否需要向其他版本同步该问题】：是（需抄送所有 TSE）。** Ascend `release/20261215` 已合入 [#1529](https://github.com/Ascend/sglang/pull/1529)；SGLang `main` 通过 [#53732](https://github.com/sgl-project/sglang/pull/53732) 同步，核对时尚未合入。本报告未执行抄送。
 
 [原始提单](https://github.com/EdwardXuy/log-doc/blob/main/sglang-prefill-graph-dts-2026-11-28/dts提单-1-a3-dsv4-qli-metadata-2048.txt) · [算子接口及引入提交详解](cann92_kernel_metadata_abi_divergence.md)

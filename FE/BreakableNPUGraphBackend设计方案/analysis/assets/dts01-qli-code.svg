@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 172" width="760" height="172" role="img" aria-labelledby="title desc">
+  <title id="title">DSV4：按各算子的实际长度分配 metadata</title>
+  <desc id="desc">红字为改动。旧代码统一使用 metadata_ints；新代码遍历 seed.kernel_metadata.items()，用每个 tensor.numel() 分配。</desc>
+  <rect width="100%" height="100%" rx="6" fill="white"/>
+  <g font-family="monospace" font-size="15" xml:space="preserve">
+    <text x="14" y="24" fill="#24292f">修改前（删除的行）</text>
+    <text x="24" y="49" fill="#b42318">key: torch.zeros(metadata_ints, **int32) for key in _KERNEL_METADATA_KEYS</text>
+    <text x="14" y="83" fill="#24292f">修改后</text>
+    <text x="24" y="106" fill="#24292f">state.kernel_metadata = {</text>
+    <text x="24" y="126" fill="#b42318">    key: torch.zeros(tensor.numel(), **int32)</text>
+    <text x="24" y="146" fill="#b42318">    for key, tensor in seed.kernel_metadata.items()</text>
+    <text x="24" y="166" fill="#24292f">}</text>
+  </g>
+</svg>
