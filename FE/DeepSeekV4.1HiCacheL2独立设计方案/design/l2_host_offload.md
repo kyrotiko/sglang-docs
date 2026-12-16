@@ -120,6 +120,8 @@ HybridCacheController
 
 该设计把“host 页 = full page”的记账粒度保持不变，避免改动 sidecar 的 host 索引绑定与命中/淘汰逻辑；只修正装配时的 buffer 视图和 `item_bytes`。indexer K 与 scale 的行宽不同，必须分别用各自的 `buffer_info.page_bytes` 计算 `item_bytes`，不能共用一个 `index_item_bytes`。
 
+<a id="容量与定容"></a>
+
 ## 4. 容量与定容
 
 ### 4.1 公式
@@ -204,6 +206,8 @@ H ≈ ratio * Σ(device KV bytes of all mirrored pools)
 - **indexer**：V4.1 的 sparse attention 依赖 indexer K/scale 选择 top-k。回载必须同时恢复 K 与 scale；二者是独立 host 池，按 `ALL_PAGES` 命中，缺一不可。
 - **压缩状态**：V4.1 ratio 1/2 的状态是请求级、按 ring 组织，不进 HiCache；回载前缀后从页边界重新预热。现有路径在请求释放时调用 `clear_request_scoped_state`（`hardware_backend/npu/dsv4/dsv4_req_to_token_pool.py:148`），该函数清空 ratio-2 pending-pair state（`mem_cache/deepseek_v4_memory_pool.py:2112-2126`）；新分配 req row 从已清理/零初始状态开始。设计必须确认“host 命中后的请求”走同一条分配路径，并在 128-token 的偶数 full-page 边界验证没有 pending pair；验收需要证明“命中 + 重建”与“冷启动”的首 token logits/top-k 及 greedy 输出一致（G8），不能只比 32-token 文本。
 - **C4/C128**：V4.1 没有这两个池；如果模型同时包含 ratio 4/128 层，走现有 V4 路径（C4 state 注册、C128 sidecar），不在本方案首批范围。
+
+<a id="兼容性矩阵"></a>
 
 ## 8. 兼容性矩阵
 

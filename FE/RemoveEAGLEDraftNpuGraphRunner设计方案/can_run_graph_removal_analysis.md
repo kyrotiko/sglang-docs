@@ -491,7 +491,7 @@ tensor、graph key 查询、metadata 的交换归约和分布式 MIN 使用最�
 
 ### 12.2 本地源码
 
-以下链接按三个仓库并列的工作区结构解析，行号对应本文基线：
+以下链接供本地工作区使用。`sglang-docs/` 和 `sglang/` 位于同一目录，Ascend PyTorch 位于该目录下的 `refs/pytorch/`。行号对应本文分析时的版本。
 
 | 文件 | 重点位置 |
 | --- | --- |
@@ -510,8 +510,8 @@ tensor、graph key 查询、metadata 的交换归约和分布式 MIN 使用最�
 | [npu_cudagraph_backend.py](../../../sglang/python/sglang/srt/hardware_backend/npu/graph_runner/npu_cudagraph_backend.py) | 430 key 判断；437 replay；507 逐步 host 更新。 |
 | [parallel_state.py](../../../sglang/python/sglang/srt/distributed/parallel_state.py) | 380/404 CPU group；3132 draft TP scope。 |
 | [test_mlp_sync_pad_unpad.py](../../../sglang/test/registered/unit/model_executor/test_mlp_sync_pad_unpad.py) | 116 独立 draft 位；143 bare runner fixture。 |
-| [torch_npu graphs.py](../../../pytorch/torch_npu/npu/graphs.py) | 637 replay；655 update。 |
-| [NPUGraph.cpp](../../../pytorch/torch_npu/csrc/core/npu/NPUGraph.cpp) | 392–407 提交已捕获图。 |
+| [torch_npu graphs.py](../../../refs/pytorch/torch_npu/npu/graphs.py) | 637 replay；655 update。 |
+| [NPUGraph.cpp](../../../refs/pytorch/torch_npu/csrc/core/npu/NPUGraph.cpp) | 392–407 提交已捕获图。 |
 
 历史与改动可直接在主仓复查：
 
