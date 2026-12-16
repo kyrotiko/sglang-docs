@@ -8,6 +8,16 @@
 
 在 Ascend 宿主机执行 `bash scripts/create_container.sh`，从本机镜像中按序号选择，输入容器名（默认 `yy_test`）。使用特权模式和宿主机网络，请只选择可信镜像。重建前先备份容器可写层；输入同名容器的完整名称确认后，脚本会先启动新容器检查设备，再切换名称并移除旧容器。
 
+## DeepSeek-V4.1-Flash-1017-w4a8
+
+在已配置好 Ascend、SGLang、`sgl_kernel_npu`、Mooncake 和 MemFabric 的 A3 容器内运行 [CP8 + MegaMoE + Mooncake 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake.sh)：
+
+```bash
+bash scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake.sh
+```
+
+脚本使用当前 Python 环境，不会自动加载 SLI17092 补丁。权重路径为 `/home/weights/DeepSeek-V4.1-Flash-1017-w4a8`。单机 TP16、Attention DP2、CP8，服务监听 `127.0.0.1:30000`，Mooncake 使用 `50051` 和 `39003` 端口。
+
 ## DeepSeek-V4.1-Flash-1017
 
 | 测试场景 | 拓扑 | 负载口径 | 最佳实测吞吐 | 文档与归档 |
