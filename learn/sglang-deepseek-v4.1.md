@@ -6,7 +6,7 @@
 > 代码行号会漂移，以文件名和符号为准。
 >
 > **配套动画：[V4 → V4.1 动画学习室](sglang-deepseek-v4.1-viz.html)**，可离线打开，包含逐步数据流、交互实验与自测。
-> **视频讲解：[带章节导航的播放器](sglang-deepseek-v4.1-video.html) / [直接播放 MP4](sglang-deepseek-v4.1.mp4)**，中文合成旁白、画面要点字幕，完整旁白另附 SRT / VTT。
+> **实机运行**见[按模型组织的脚本](../scripts/README.md)。A5 单机启动与 A3 W4A8 复现使用不同的权重和配置。
 > 本次核对基线：`sglang@4cafabd1a3`。层号按代码从 0 开始；V4 配置类默认值与实际 checkpoint 参数应区分。
 
 ## 0. 一页速览
