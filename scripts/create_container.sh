@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 在 Ascend 宿主机执行：bash scripts/create_container.sh
-# 可选 CONTAINER 和 CONTAINER_HOME 只改变默认值。镜像从本机选择，不拉取。
+# 可选 CONTAINER 和 CONTAINER_HOME 只改变默认值。回车默认确认创建或重建。
 set -euo pipefail
 
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
@@ -19,11 +19,14 @@ choose_image() {
     ((${#ids[@]})) || die '本机没有可用的 Docker 镜像。'
 
     while :; do
-        read -rp '请选择镜像序号（q 退出）: ' choice || exit 1
-        case $choice in q|Q|'') exit 0 ;; esac
+        read -rp '请选择镜像序号 [1]（q 退出）: ' choice || exit 1
+        case $choice in q|Q) exit 0 ;; esac
+        choice=${choice:-1}
         if [[ $choice =~ ^[1-9][0-9]{0,5}$ ]] && ((choice <= ${#ids[@]})); then
             image_id=${ids[choice-1]}
             image_ref=${refs[choice-1]}
+            # Docker 对缺少仓库名或标签的镜像显示 <none>，此时只能用 ID。
+            if [[ $image_ref == *'<none>'* ]]; then image_ref=$image_id; fi
             return
         fi
         printf '请输入 1 到 %d 之间的序号。\n' "${#ids[@]}" >&2
@@ -84,7 +87,7 @@ rollback() {
 
 main() {
     local name default_name=${CONTAINER:-yy_test} container_home=${CONTAINER_HOME:-}
-    local image_id image_ref rows existing id answer old_id='' old_auto_remove=''
+    local image_id image_ref rows existing id action=创建 answer old_id='' old_auto_remove=''
     local -a devices=() mounts=()
     [[ $# == 0 ]] || die '本脚本不需要参数。'
     command -v docker >/dev/null || die '找不到 docker 命令。'
@@ -103,22 +106,28 @@ main() {
     if [[ -n $old_id ]]; then
         docker inspect --format '已有容器：{{.Name}}  {{.State.Status}}  {{.Config.Image}}{{range .Mounts}}{{println}}{{.Source}} -> {{.Destination}}{{end}}' "$old_id"
         old_auto_remove=$(docker inspect -f '{{.HostConfig.AutoRemove}}' "$old_id")
+        action=重建
         printf '重建将停止并删除原容器。未挂载的文件（例如 /workspace 下的改动）会丢失！\n'
-        read -rp "确认已备份并输入容器名 $name 继续，其他输入取消: " answer || exit 1
-        [[ $answer == "$name" ]] || { printf '已取消。\n'; return; }
-    else
-        read -rp '确认创建？[y/N] ' answer || exit 1
-        [[ $answer == [yY] ]] || { printf '已取消。\n'; return; }
     fi
+    read -rp "确认${action}容器 $name？[Y/n] " answer || exit 1
+    case $answer in
+        ''|[yY]|[yY][eE][sS]) ;;
+        *) printf '已取消。\n'; return 0 ;;
+    esac
 
-    docker image inspect "$image_id" >/dev/null
+    local -a create_args=(--privileged --network host --ipc host --shm-size 16g --restart always)
+    # Docker 18.09 没有 --pull。新旧版本都在创建前后核对镜像 ID，避免启动错误镜像。
+    if [[ $(docker create --help) == *--pull* ]]; then create_args+=(--pull=never); fi
+    [[ $(docker image inspect -f '{{.Id}}' "$image_ref") == "$image_id" ]] ||
+        die "本地镜像 $image_ref 已变更或不存在，请重新选择。"
     mkdir -p -m 700 -- "$container_home"
-    # Docker 18.09 不支持 --pull never。按本地完整 ID 创建，避免同名标签漂移。
     local new_id='' backup=''
     trap rollback EXIT
-    new_id=$(docker create --privileged --network host --ipc host --shm-size 16g \
-        --restart always --env "HOME=$container_home" --workdir "$container_home" \
-        "${devices[@]}" "${mounts[@]}" --entrypoint sleep "$image_id" infinity)
+    new_id=$(docker create "${create_args[@]}" \
+        --env "HOME=$container_home" --workdir "$container_home" \
+        "${devices[@]}" "${mounts[@]}" --entrypoint sleep "$image_ref" infinity)
+    [[ $(docker inspect -f '{{.Image}}' "$new_id") == "$image_id" ]] ||
+        die "无法确认新容器使用的是所选镜像 $image_ref，已取消启动。"
     docker start "$new_id" >/dev/null
     docker exec "$new_id" bash -ec '
         npu-smi info -l
