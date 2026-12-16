@@ -4,7 +4,7 @@
 主仓基线：`sglang` 分支 `dsv41-a5`，HEAD `9898f7ce9a`
 关联需求：在 Ascend A5 上把 DeepSeek V4.1 的 target prefill 放进 breakable NPU graph，降低 prefill 的 CPU 算子下发开销和 kernel 启动开销，同时保持 eager 路径的数值、KV 写入和跨 chunk 状态语义。
 
-本目录由原“参考方案”和“独立设计方案”两个目录合并而成。**设计结论以本文、[design.md](design.md) 和 [implementation.md](implementation.md) 为准**；原参考方案中的 A5 设备证据和验证脚本保留在 `validation/`、`scripts/`，两套方案的架构分歧集中在 [design.md 第 10 节](design.md#10-与参考方案的关键分歧)。
+原始设计见本文、[design.md](design.md) 和 [implementation.md](implementation.md)。原参考方案的 A5 设备证据和验证脚本保留在 `validation/`、`scripts/`，两套方案的架构分歧见 [design.md 第 10 节](design.md#10-与参考方案的关键分歧)。后续分支的适用范围和验证进度见[移植与优化记录](#53-后续移植与优化)。
 
 ## 1. 一句话结论
 
@@ -96,6 +96,16 @@
 | [run5 2026-11-17](validation/a5-20261117-run5/findings.md) | idle 合成链 live→idle→live：ratio 0/1 完整序列通过；ratio 2 的 capture/full live/idle 通过，后续 odd-prefix 出现 17 字节 compressed cache 差异 |
 | [run6 2026-11-17](validation/a5-20261117-run6/findings.md) | 合法 pending pair 对照：插入与不插入 idle 都在 odd-prefix 失败，最早差异在 compressor 原始输出；idle 状态保护通过 |
 | [run7 2026-11-17](validation/a5-20261117-run7/findings.md) | 隔离 compressor 后，奇数 prefix 长 extend 的 eager 重复本身在有效 row 0 不一致；同步未消除；复现命令见脚本说明，可转交算子方 |
+
+### 5.3 后续移植与优化
+
+以下记录各自的代码基线。排查滑动窗口注意力（SWA）时，先确认历史数据保存在分页池还是请求自己的窗口中。两种模式使用不同的地址映射，图的覆盖范围也不同。
+
+| 基线 | 文档 | 适用范围与验证进度 |
+| --- | --- | --- |
+| `f59baf76b4` | [移植到 dsv41-perf-1202](port-dsv41-perf-1202.md) | 复用目标分支的元数据接口，保留有界回放的 eager 路径。已覆盖 CPU 回归，组合图、精度和性能待 A5 验证。 |
+| `45ebda9e03` | [Encoder 请求窗口与 Breakable Prefill](npu-encoder-replay-breakable-prefill.md) | CPU 探针复现了分页地址转换断言。方案按图桶固定窗口布局，Decoder 尾部在断点处执行 eager，附 A5 验收步骤。 |
+| `c8535f2faa` | [分页 SWA 双图的尾部收尾与调度](npu-prefill-tail-scheduler-optimization.md) | 分别评估省去未使用的隐藏状态输出、减少组批拷贝的收益。文中的 19,007.1 tokens/s/NPU 是优化前基线。 |
 
 ## 6. 已采用的既有事实与本文的独立判断
 

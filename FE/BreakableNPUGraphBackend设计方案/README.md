@@ -35,6 +35,7 @@ scripts/
 | [dsv4_prefill_graph_gain_summary.md](analysis/dsv4_prefill_graph_gain_summary.md) | 收益汇报版（给领导/评审，一页） |
 | [dsv4_prefill_graph_gain_report.md](analysis/dsv4_prefill_graph_gain_report.md) | 收益技术详版：chunk 512/1024/2048 A/B、逐 step 分析、局限 |
 | [prefill_graph_padding_amplification.html](analysis/prefill_graph_padding_amplification.html) | padding 放大的可视化说明 |
+| [GLM-5.3-w8a8 开图后精度下降](analysis/glm53_prefill_graph_dsa_shard_layout_mismatch.md) | MAX_LEN 补齐使回放时的注意力误读捕获时分片的 DSA top-k 行。含 28 题对照实验、修复方法和 198 题 GPQA Diamond 结果 |
 | [cann92_kernel_metadata_abi_divergence.md](analysis/cann92_kernel_metadata_abi_divergence.md) | CANN 9.2 metadata ABI 分歧（sparse 2048 vs QLI 1024）导致 prefill capture 报 EZ0015 的根因、引入 PR 与修复 |
 | [cann_driver_firmware_507018_aicpu_after_hccl_graph_capture.md](analysis/cann_driver_firmware_507018_aicpu_after_hccl_graph_capture.md) | 507018 / `SparseFlashMlaMetadata` aicpu 异常根因：宿主驱动/固件代差（25.5.0/7.8.0.5 必现，26.1.1/9.0.0.9 通过），含[最小复现脚本](analysis/repro_507018_hccl_graph_capture.sh) |
 
@@ -67,6 +68,6 @@ scripts/
 ## 约定
 
 - 设计 / 方案放 `design/`，分析 / 走读 / 报告放 `analysis/`。
-- 一次性真机实验脚本放 `scripts/spikes/`；数据处理 / 日志分析放 `scripts/profiling/`；正确性验证放 `scripts/verify/`。
+- 模型调试、复现和压测脚本按完整模型名归档到[仓库根目录的 `scripts/`](../../scripts/README.md)。本目录下的 `scripts/spikes/`、`scripts/profiling/`、`scripts/verify/` 分别收录方案探针、日志分析和正确性验证工具。
 - 文档内引用脚本使用相对路径；跨目录引用用 `../`。
 - 确认过期的历史文档直接删除；git 历史里仍可找回。
