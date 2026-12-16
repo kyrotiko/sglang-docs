@@ -1,0 +1,68 @@
+name: multi-univpn
+
+x-client: &client
+  image: triatk/univpn:10781.21.0.0831
+  restart: unless-stopped
+  cap_add: [NET_ADMIN]
+  devices:
+    - /dev/net/tun:/dev/net/tun
+  shm_size: 1g
+
+x-http-config: &http-config
+  type: bind
+  source: ./tinyproxy.conf
+  target: /etc/tinyproxy/tinyproxy.conf
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  vpn1:
+    <<: *client
+    networks: [line1]
+    ports:
+      - "127.0.0.1:6901:6901"
+      - "127.0.0.1:1080:1080"
+      - "127.0.0.1:8888:8888"
+    environment:
+      VNC_PW: ${VNC_PASSWORD_1:?Set VNC_PASSWORD_1 in .env}
+      DANTE_INTERFACE: ${DANTE_INTERFACE_1:-cnem_vnic}
+      AUTO_RECONNECT: "false"
+    volumes:
+      - ./state/vpn1:/home/vpnuser/UniVPN
+      - *http-config
+
+  vpn2:
+    <<: *client
+    networks: [line2]
+    ports:
+      - "127.0.0.1:6902:6901"
+      - "127.0.0.1:1081:1080"
+      - "127.0.0.1:8889:8888"
+    environment:
+      VNC_PW: ${VNC_PASSWORD_2:?Set VNC_PASSWORD_2 in .env}
+      DANTE_INTERFACE: ${DANTE_INTERFACE_2:-cnem_vnic}
+      AUTO_RECONNECT: "false"
+    volumes:
+      - ./state/vpn2:/home/vpnuser/UniVPN
+      - *http-config
+
+  vpn3:
+    <<: *client
+    networks: [line3]
+    ports:
+      - "127.0.0.1:6903:6901"
+      - "127.0.0.1:1082:1080"
+      - "127.0.0.1:8890:8888"
+    environment:
+      VNC_PW: ${VNC_PASSWORD_3:?Set VNC_PASSWORD_3 in .env}
+      DANTE_INTERFACE: ${DANTE_INTERFACE_3:-cnem_vnic}
+      AUTO_RECONNECT: "false"
+    volumes:
+      - ./state/vpn3:/home/vpnuser/UniVPN
+      - *http-config
+
+networks:
+  line1: {}
+  line2: {}
+  line3: {}
