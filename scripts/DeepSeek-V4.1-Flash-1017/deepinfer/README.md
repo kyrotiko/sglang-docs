@@ -5,7 +5,7 @@
 在原八卡 benchmark 容器的 `sglang-docs` 根目录运行以下命令。`--sglang` 指向要测的 SGLang checkout；默认使用 `$SGLANG_PATH` 或 `$HOME/repos/sglang-pr127`。三组都从同一个 checkout 启动，并在 `summary.json` 中记录提交和已追踪文件的改动指纹。
 
 ```bash
-python3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
+python3 -I scripts/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
   --sglang "$HOME/repos/sglang-pr127"
 ```
 
@@ -16,7 +16,7 @@ python3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
 三组完成后，可在同一份 SGLang checkout 上单独补测全 eager 基线。核对两份报告的 `source.commit` 和 `source.tracked_diff_sha256` 相同。该组关闭外层 prefill 图和内层尾部图，逐批验证 320 条 `npu graph: False`，吞吐可与 `eager-tail` 对照以隔离外层图的净效应。
 
 ```bash
-python3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
+python3 -I scripts/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
   --sglang "$HOME/repos/sglang-pr127" --eager-only
 ```
 
@@ -25,7 +25,7 @@ python3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/run_tail_attention_ab.py \
 在发生失败的同一容器内采集当前内存状态。脚本读取主机和 NUMA 内存、内存与大页 cgroup 限额、NPU 拓扑和可见进程占用。安装了 `mfcli` 时还会运行 `mfcli mem scan -m 2`，估算适合 2 MiB 分配的物理内存。回传末尾打印的 `.tar.gz`。快照反映采集时刻，worker 退出后已释放的内存也会记作可用。
 
 ```bash
-bash perf/DeepSeek-V4.1-Flash-1017/deepinfer/collect_engram_host_memory.sh
+bash scripts/DeepSeek-V4.1-Flash-1017/deepinfer/collect_engram_host_memory.sh
 ```
 
 ## Windows 离线汇总
@@ -33,7 +33,7 @@ bash perf/DeepSeek-V4.1-Flash-1017/deepinfer/collect_engram_host_memory.sh
 在 Windows 的 `sglang-docs` 根目录运行。传入包含 `result.json`、`rank-*.json` 和 `profile/dp*` 的两次 benchmark 目录。
 
 ```bash
-py -3 -I perf/DeepSeek-V4.1-Flash-1017/deepinfer/compare_prefill_profiles.py \
+py -3 -I scripts/DeepSeek-V4.1-Flash-1017/deepinfer/compare_prefill_profiles.py \
   --graph "$HOME/Desktop/22800-4k-graph/20261205-173143" \
   --eager "$HOME/Desktop/24561-4k-nograph/20261205-173925" \
   --out prefill-4k-ab-v2.tar.gz
