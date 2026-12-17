@@ -1,6 +1,11 @@
 # 按模型组织的运行脚本
 
-调试、复现和性能测试用的启动、压测、校验脚本都保存在 `scripts/<完整模型名>/`。保留 `-w4a8` 等量化后缀，同一模型有多个场景时再按场景分目录。跨模型通用工具放在 `scripts/` 根目录。
+模型脚本先按完整模型名（含 `-w4a8` 等量化后缀）分目录，再按用途放置：
+
+- `scripts/<完整模型名>/serve/`：启动推理服务的脚本。
+- `scripts/<完整模型名>/bench/`：压测客户端和结果校验脚本。
+
+同一用途有多个场景时，再在 `serve/` 或 `bench/` 下按场景分目录。跨模型通用工具放在 `scripts/` 根目录。
 
 - **先在仓库写脚本**，同步到目标机器后再运行。若在机器上改过脚本，结束时把实际运行的版本同步回来。
 - **先在机器上调试**，调试结束后把实际运行的脚本和所需的辅助文件同步回仓库对应的模型目录。
@@ -25,25 +30,25 @@
 
 两份脚本均可独立运行。它们的行号对齐，方便直接比较。TP16、Attention DP2、CP8、MegaMoE 和 Mooncake 容量不变。
 
-- **原始版**：[CP8 + MegaMoE + Mooncake 复现脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake.sh) 保留原文。预热成功后，单请求解码仍可能卡住。
-- **最终版**：[Mooncake TCP 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake_tcp.sh) 关闭 DP LM Head，并将 Mooncake 传输从 MemFabric `device_sdma` 改为本机 TCP。该配置在 B069.post2 上通过单条、双条生成和聊天接口测试，不能作为 `device_sdma` 的性能基线。
+- **原始版**：[CP8 + MegaMoE + Mooncake 复现脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake.sh) 保留原文。预热成功后，单请求解码仍可能卡住。
+- **最终版**：[Mooncake TCP 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake_tcp.sh) 关闭 DP LM Head，并将 Mooncake 传输从 MemFabric `device_sdma` 改为本机 TCP。该配置在 B069.post2 上通过单条、双条生成和聊天接口测试，不能作为 `device_sdma` 的性能基线。
 
 在 Git Bash 或 Linux 下查看逐行差异：
 
 ```bash
-diff -u scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake{,_tcp}.sh
+diff -u scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake{,_tcp}.sh
 ```
 
 启动最终版：
 
 ```bash
-bash scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake_tcp.sh
+bash scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake_tcp.sh
 ```
 
 ## DeepSeek-V4.1-Flash-1017
 
-在 Ascend A5 单机 8 卡容器内运行[普通启动脚本](DeepSeek-V4.1-Flash-1017/serve.sh)。权重路径为 `/mnt/share/weight/DeepSeek-V4.1-Flash-1017`，本地服务监听 `127.0.0.1:30000`。
+在 Ascend A5 单机 8 卡容器内运行[普通启动脚本](DeepSeek-V4.1-Flash-1017/serve/serve.sh)。权重路径为 `/mnt/share/weight/DeepSeek-V4.1-Flash-1017`，本地服务监听 `127.0.0.1:30000`。
 
 ```bash
-bash scripts/DeepSeek-V4.1-Flash-1017/serve.sh
+bash scripts/DeepSeek-V4.1-Flash-1017/serve/serve.sh
 ```
