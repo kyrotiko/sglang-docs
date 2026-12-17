@@ -21,13 +21,14 @@
 
 ## DeepSeek-V4.1-Flash-1017-w4a8
 
-在已配置好 Ascend、SGLang、`sgl_kernel_npu`、Mooncake 和 MemFabric 的 A3 容器内运行 [CP8 + MegaMoE + Mooncake 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake.sh)：
+在配置好 Ascend、SGLang、`sgl_kernel_npu`、Mooncake 和 MemFabric 的 A3 容器内，按目的选择入口。以下脚本使用当前 Python 环境，不自动加载 SLI17092 补丁。权重路径为 `/home/weights/DeepSeek-V4.1-Flash-1017-w4a8`。单机 TP16、Attention DP2、CP8，服务监听 `127.0.0.1:30000`，Mooncake 使用 `50051` 和 `39003` 端口。
+
+- **最终版**：[Mooncake TCP 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake_tcp.sh) 在 B069.post2 上通过单条、双条生成和聊天接口测试。它读取同目录的原始脚本，关闭 DP LM Head 并使用本机 TCP，不能作为 `device_sdma` 的性能基线。
+- **原始版**：[CP8 + MegaMoE + Mooncake 复现脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake.sh) 保留原文。预热成功后，单请求解码仍可能卡住。
 
 ```bash
-bash scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake.sh
+bash scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve_a3_cp8_megamoe_mooncake_tcp.sh
 ```
-
-这是保留原文的报错复现脚本。它使用当前 Python 环境，脚本中指定 SGLang 源码和 SLI17092 补丁的配置已被注释。权重路径为 `/home/weights/DeepSeek-V4.1-Flash-1017-w4a8`。单机 TP16、Attention DP2、CP8，服务监听 `127.0.0.1:30000`，Mooncake 使用 `50051` 和 `39003` 端口。
 
 ## DeepSeek-V4.1-Flash-1017
 
