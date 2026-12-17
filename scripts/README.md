@@ -26,9 +26,19 @@
 
 ## DeepSeek-V4.1-Flash-1017-w4a8
 
-在配置好 Ascend、SGLang、`sgl_kernel_npu`、Mooncake 和 MemFabric 的 A3 容器内，按目的选择入口。以下脚本使用当前 Python 环境，不自动加载 SLI17092 补丁。权重路径为 `/home/weights/DeepSeek-V4.1-Flash-1017-w4a8`。单机 TP16、Attention DP2、CP8，服务监听 `127.0.0.1:30000`，Mooncake 使用 `50051` 和 `39003` 端口。
+以下脚本在已配置 Ascend、SGLang 和 `sgl_kernel_npu` 的 A3 单机 8 卡容器内运行，使用当前 Python 环境，不自动加载 SLI17092 补丁。权重路径为 `/home/weights/DeepSeek-V4.1-Flash-1017-w4a8`，服务监听 `127.0.0.1:30000`，一次只运行一个入口。
 
-两份脚本均可独立运行。它们的行号对齐，方便直接比较。TP16、Attention DP2、CP8、MegaMoE 和 Mooncake 容量不变。
+### 普通启动：DSpark，仅设备端缓存
+
+[DSpark 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_dspark.sh) 使用 TP16、EP16、Attention DP16，不开预填充 CP。保留设备端前缀缓存，不启用主机 L2 或外部 L3，无需启动 Mooncake。草稿权重随主模型提供，每轮提出 5 个候选 token。B069 的 DSpark 在 Attention DP 下要求开启 DP LM Head。
+
+```bash
+bash scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_dspark.sh
+```
+
+### Mooncake 对照：CP8 + MegaMoE
+
+这两份脚本均可独立运行，行号对齐，方便直接比较。它们使用 TP16、Attention DP2、CP8 和相同的 Mooncake 容量，Mooncake 使用 `50051` 和 `39003` 端口。原始版还需要 MemFabric。
 
 - **原始版**：[CP8 + MegaMoE + Mooncake 复现脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake.sh) 保留原文。预热成功后，单请求解码仍可能卡住。
 - **最终版**：[Mooncake TCP 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake_tcp.sh) 关闭 DP LM Head，并将 Mooncake 传输从 MemFabric `device_sdma` 改为本机 TCP。该配置在 B069.post2 上通过单条、双条生成和聊天接口测试，不能作为 `device_sdma` 的性能基线。
