@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A3 DeepSeek-V4.1 KV Cache INT8（W4A8C8）新手学习页</title>
+<style>
+:root{
+  --bg:#070b14; --panel:#0f1a2e; --panel2:#14233c; --text:#e8eefb;
+  --muted:#8ea3c2; --line:rgba(148,163,184,.2);
+  --cyan:#22d3ee; --violet:#a78bfa; --amber:#fbbf24; --green:#34d399;
+  --pink:#f472b6; --red:#f87171; --blue:#6ea8fe; --code:#0a1322;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:
+    radial-gradient(circle at 85% -5%,rgba(34,211,238,.09),transparent 42%),
+    radial-gradient(circle at 5% 35%,rgba(167,139,250,.07),transparent 38%),
+    var(--bg);
+  color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  line-height:1.7;min-height:100vh;
+}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px}
+header{padding:42px 0 20px}
+header .k{font-size:11px;letter-spacing:3px;color:var(--cyan);font-weight:800}
+header h1{font-size:clamp(25px,3.3vw,41px);line-height:1.18;margin:9px 0 8px;letter-spacing:-.4px}
+header h1 .g{background:linear-gradient(100deg,var(--cyan),var(--violet),var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:0 0 8px;color:var(--muted);font-size:14.5px;max-width:930px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{font-size:11.5px;color:var(--muted);border:1px solid var(--line);background:var(--panel2);
+  padding:3px 10px;border-radius:999px}
+.chip b{color:var(--text);font-weight:600}
+
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;align-items:start;margin:14px 0 30px}
+.toc{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:14px 12px;max-height:calc(100vh - 32px);overflow:auto}
+.toc h3{font-size:10.5px;letter-spacing:2px;color:var(--cyan);margin:0 0 8px;font-weight:800}
+.toc a{display:block;color:var(--muted);text-decoration:none;font-size:12.5px;padding:5px 8px;
+  border-radius:8px;transition:.15s}
+.toc a:hover{color:var(--text);background:var(--panel2)}
+.toc .tip{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:11px;color:var(--muted);line-height:1.55}
+
+main{min-width:0}
+section{margin-bottom:34px;scroll-margin-top:14px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.sec-head .no{font-family:Consolas,monospace;font-size:11px;color:var(--cyan);
+  border:1px solid rgba(34,211,238,.35);background:rgba(34,211,238,.08);
+  padding:1px 8px;border-radius:6px}
+.sec-head h2{font-size:20px;margin:0;line-height:1.3}
+.sec-head .sub{font-size:12px;color:var(--muted)}
+h3{font-size:15.5px;margin:16px 0 8px}
+h4{font-size:13.5px;margin:12px 0 6px;color:var(--text)}
+p{margin:0 0 10px;font-size:14px}
+ul,ol{margin:6px 0 12px;padding-left:22px;font-size:13.8px}
+li{margin:4px 0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:Consolas,ui-monospace,monospace}
+code{font-family:Consolas,ui-monospace,monospace;font-size:12px;background:var(--code);
+  color:#bcd7ff;padding:1px 5px;border-radius:5px;border:1px solid rgba(148,163,184,.12)}
+pre{font-family:Consolas,ui-monospace,monospace;font-size:12px;line-height:1.65;color:#cfe1ff;
+  background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+  overflow-x:auto;margin:8px 0 12px;white-space:pre}
+pre .cm{color:var(--muted)}
+pre .cy{color:var(--cyan)}
+pre .am{color:var(--amber)}
+pre .gr{color:var(--green)}
+pre .vi{color:var(--violet)}
+.panel{background:linear-gradient(160deg,var(--panel),#0c1526);border:1px solid var(--line);
+  border-radius:16px;padding:18px 20px}
+.panel.tight{padding:14px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:1000px){.grid2,.grid3,.grid4{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+.card h4{margin:0 0 5px;font-size:13.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.card p,.card li{font-size:12.5px;color:var(--muted)}
+.card p{margin:0 0 6px}
+.tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;
+  border:1px solid var(--line);font-size:10px;font-weight:700;letter-spacing:.5px;white-space:nowrap}
+.tag.cyan{color:var(--cyan);border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.08)}
+.tag.amber{color:var(--amber);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.08)}
+.tag.violet{color:var(--violet);border-color:rgba(167,139,250,.45);background:rgba(167,139,250,.08)}
+.tag.green{color:var(--green);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
+.tag.red{color:var(--red);border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.08)}
+.tag.blue{color:var(--blue);border-color:rgba(110,168,254,.45);background:rgba(110,168,254,.08)}
+.callout{margin:12px 0;padding:11px 14px;border-radius:10px;font-size:13px;
+  border:1px solid rgba(34,211,238,.3);background:rgba(34,211,238,.06);color:#cfefff}
+.callout.warn{border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.06);color:#ffe9b3}
+.callout.bad{border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.06);color:#ffd0d0}
+.callout.ok{border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.06);color:#cffbe8}
+.callout b{color:#fff}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 12px;font-size:13px;margin:8px 0}
+.kv div:nth-child(odd){color:var(--muted)}
+.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+  border-radius:9px;padding:7px 12px;font-size:12.5px;transition:.18s}
+.btn:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(120deg,var(--cyan),var(--violet));color:#04101c;border:none;font-weight:800}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn[aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan);background:rgba(34,211,238,.08)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel2);flex-wrap:wrap}
+.seg button{border:none;border-radius:0;background:transparent;padding:7px 12px;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--text);font-weight:700}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 10px}
+
+/* byte comparison */
+.bars{margin:10px 0 6px}
+.barrow{display:grid;grid-template-columns:130px 1fr 130px;gap:10px;align-items:center;margin:8px 0;font-size:12px}
+.barrow .lab{color:var(--muted)}
+.barrow .lab b{color:var(--text);display:block;font-size:12.5px}
+.barrow .bytes{font-family:Consolas,monospace;font-size:11.5px;color:var(--muted);text-align:right}
+.rowbar{display:flex;height:34px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0b1424}
+.rowbar .cell{min-width:1px;height:100%}
+.rowbar .g0{background:rgba(34,211,238,.58)}
+.rowbar .g1{background:rgba(52,211,153,.58)}
+.rowbar .g2{background:rgba(110,168,254,.58)}
+.rowbar .g3{background:rgba(167,139,250,.62)}
+.rowbar .bf16{background:linear-gradient(180deg,rgba(110,168,254,.78),rgba(110,168,254,.42))}
+.rowbar .scale{background:var(--amber);min-width:5px}
+.rowbar-wrap{position:relative}
+.rowbar-wrap .size-ghost{position:absolute;top:0;bottom:0;right:0;border-left:1px dashed rgba(248,113,113,.5);
+  pointer-events:none}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px}
+.legend .dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.bytes-line{display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:10.5px;color:var(--muted);margin-top:3px}
+
+/* quant demo */
+.qgroups{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:10px 0}
+@media (max-width:820px){.qgroups{grid-template-columns:1fr 1fr}}
+.qgroup{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 10px;
+  cursor:pointer;transition:.18s;font-size:11.5px}
+.qgroup:hover{border-color:var(--cyan)}
+.qgroup.sel{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(34,211,238,.35);background:rgba(34,211,238,.06)}
+.qgroup .gt{font-size:12px;font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between}
+.qgroup .gl{color:var(--muted);font-family:Consolas,monospace;font-size:10.5px;line-height:1.7}
+.qgroup .gl b{color:var(--text);font-weight:600}
+.qchart{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px}
+.qchart svg{width:100%;height:150px;display:block}
+.qstats{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px}
+.qstats b{color:var(--text)}
+.formula-line{font-family:Consolas,monospace;font-size:12px;color:var(--muted);background:var(--code);
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;line-height:1.8}
+.formula-line b{color:var(--cyan)}
+
+/* write / read steppers */
+.steps{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:190px}
+.steps h4{margin:0 0 6px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.steps p,.steps li{font-size:13px;color:var(--muted)}
+.steps p b,.steps li b{color:var(--text)}
+.stepno{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+  background:rgba(34,211,238,.15);color:var(--cyan);font-family:Consolas,monospace;font-size:11px;font-weight:800}
+.pipe{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0;font-size:11px;color:var(--muted)}
+.pipe .node{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:5px 8px;
+  font-family:Consolas,monospace;font-size:10.5px;white-space:nowrap}
+.pipe .node.on{border-color:var(--cyan);color:var(--cyan);background:rgba(34,211,238,.08)}
+.pipe .arr{color:var(--muted)}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+@media (max-width:860px){.lanes{grid-template-columns:1fr}}
+.lane{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;transition:.25s}
+.lane.active{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(34,211,238,.3);background:rgba(34,211,238,.04)}
+.lane.dim{opacity:.48}
+.lane h4{margin:0 0 6px;font-size:13px}
+.lane .eq{font-family:Consolas,monospace;font-size:11px;color:var(--muted);line-height:1.75}
+.lane .eq b{color:var(--text)}
+.lane.off{display:none}
+.mergebox{margin-top:10px;border:1px solid rgba(167,139,250,.4);background:rgba(167,139,250,.07);
+  border-radius:12px;padding:12px 14px;transition:.25s}
+.mergebox.active{border-color:var(--violet);box-shadow:0 0 0 1px rgba(167,139,250,.35)}
+.winvis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:330px;margin:8px 0}
+.winvis .wc{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);
+  display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace;font-size:11px;color:var(--muted)}
+.winvis .wc.valid{border-color:var(--cyan);color:var(--cyan);background:rgba(34,211,238,.08)}
+.winvis .wc.pad{border-style:dashed;color:var(--muted)}
+input[type=range]{accent-color:var(--cyan);width:100%}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11.5px;letter-spacing:.3px}
+td code{font-size:11px}
+.tbl-wrap{overflow-x:auto}
+
+/* combine calculator */
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:860px){.calc{grid-template-columns:1fr}}
+.calc-row{display:grid;grid-template-columns:110px 1fr 54px;gap:8px;align-items:center;margin:6px 0;font-size:12px}
+.calc-row label{color:var(--muted)}
+.calc-row output{font-family:Consolas,monospace;color:var(--text);text-align:right;font-size:11.5px}
+.wbar{height:28px;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;background:var(--panel2);margin:6px 0}
+.wbar div{height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#04101c;overflow:hidden;white-space:nowrap}
+.wbar .ww{background:var(--cyan)} .wbar .wc{background:var(--green)} .wbar .ws{background:var(--amber)}
+.wbar .wnum{background:var(--violet)}
+.resultbox{font-family:Consolas,monospace;font-size:11.5px;background:var(--code);border:1px solid var(--line);
+  border-radius:9px;padding:10px 12px;line-height:1.85;color:var(--muted)}
+.resultbox b{color:var(--text)}
+.resultbox .bad{color:var(--red)}
+.resultbox .good{color:var(--green)}
+.switch{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:8px 0;cursor:pointer}
+.switch input{accent-color:var(--red)}
+
+/* quiz */
+.quiz-q{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin:10px 0}
+.quiz-q h4{margin:0 0 8px;font-size:13.5px;display:flex;gap:8px;align-items:baseline}
+.quiz-q h4 .qn{font-family:Consolas,monospace;color:var(--cyan);font-size:11px}
+.opts{display:grid;gap:6px}
+.opt{text-align:left;font:inherit;font-size:12.5px;color:var(--text);background:var(--panel);
+  border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--cyan)}
+.opt.correct{border-color:var(--green);background:rgba(52,211,153,.1);color:#d4ffec}
+.opt.wrong{border-color:var(--red);background:rgba(248,113,113,.1);color:#ffd2d2}
+.opt:disabled{cursor:default;opacity:.85}
+.explain{display:none;margin-top:8px;font-size:12.3px;color:var(--muted);border-left:2px solid var(--cyan);
+  padding-left:10px;line-height:1.7}
+.explain.show{display:block}
+.explain b{color:var(--text)}
+details{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:7px 0}
+details summary{cursor:pointer;font-size:13px;color:var(--text)}
+details p{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:18px 0 36px;color:var(--muted);font-size:11.5px}
+footer code{color:var(--cyan);background:var(--code);padding:1px 4px;border-radius:4px}
+a{color:var(--cyan)}
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr}
+  .toc{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+  .toc h3,.toc .tip{display:none}
+  .toc a{padding:4px 8px;border:1px solid var(--line);font-size:11.5px}
+}
+@media (max-width:640px){
+  .wrap{padding:0 14px}
+  .barrow{grid-template-columns:1fr;gap:3px}
+  .barrow .bytes{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+
+.tag.pink{color:var(--pink);border-color:rgba(244,114,182,.45);background:rgba(244,114,182,.08)}
+.gl{font-size:12px;line-height:1.75;color:var(--muted)}
+.gl b{color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="k">DEEPSEEK-V4.1 · A3 · KV CACHE INT8 · 新手学习页</div>
+    <h1>从 BF16 KV 到 C8 INT8：<br><span class="g">--kv-cache-dtype int8 到底改了什么？</span></h1>
+    <p>面向新手的图解页：先看 <b>现在长什么样</b>，再看 <b>要变成什么样</b>，最后跟着数据走一遍 <b>怎么变</b>。内容来自设计方案 <code>FE/A3DSV4.1KVCacheINT8适配设计方案/README.md</code>，基线 <code>sglang@main 025d7e90dd</code>（行号会漂移，以文件/符号为准）。</p>
+    <div class="chips">
+      <span class="chip"><b>A3</b> = arch22 = 910B / 910_93</span>
+      <span class="chip">需求 <b>W4A8C8</b>：W4A8 权重 + <b>C8 KV cache</b></span>
+      <span class="chip">目标行宽 <b>528 B</b>（现在 <b>1024 B</b>）</span>
+      <span class="chip">读取算子 <b>kv_quant_sparse_flash_attention</b>（已有）</span>
+      <span class="chip">本期只改 <b>主 KV</b>，indexer cache 仍 BF16</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <nav class="toc">
+      <h3>目录</h3>
+      <a href="#intro">0 · 一页看懂 &amp; 名词</a>
+      <a href="#before">1 · 现在是什么样</a>
+      <a href="#after">2 · 要变成什么样</a>
+      <a href="#write">3 · 怎么变（写入）</a>
+      <a href="#read">4 · 怎么变（读取）</a>
+      <a href="#combine">5 · 两路 attention 合并</a>
+      <a href="#lifecycle">6 · 参数 / 容量 / 生命周期</a>
+      <a href="#pitfalls">7 · 新手易错点与风险</a>
+      <a href="#quiz">8 · 自测小测</a>
+      <a href="#refs">9 · 文件与延伸阅读</a>
+      <div class="tip">建议顺序：先读 0/1/2 建立直觉，再玩 3/4/5 的交互，最后做 8 的自测。本页可离线直接双击打开。</div>
+    </nav>
+
+    <main>
+<section id="intro">
+  <div class="sec-head"><span class="no">00</span><h2>一页看懂 &amp; 先认识名词</h2></div>
+
+  <div class="panel">
+    <p style="font-size:15px"><b>一句话版本：</b>现在 A3 上 DeepSeek-V4.1 的每个 KV 缓存行是 <b>512 个 BF16 数 = 1024 字节</b>；W4A8C8 要求 C8（8-bit cache），把它变成 <b>一个 528 字节的 INT8 打包记录</b>：512 个 INT8（每 128 个配一个 FP32 scale，共 4 个 scale = 16 字节）→ 512 + 16 = 528 字节。读取时调两次现有 INT8 稀疏注意力算子（SWA 窗口一路 + 压缩 KV 一路），再用 softmax 统计量合并成最终输出。</p>
+    <div class="grid4" style="margin-top:12px">
+      <div class="card"><h4>🎛️ 参数</h4><p><code>--kv-cache-dtype int8</code> 只选 <b>KV cache 存储格式</b>，不管权重。W4A8 权重是另一条线。</p></div>
+      <div class="card"><h4>📦 现在</h4><p>SWA / C1 / C2 主 KV 都是 BF16，1024 B/行；A3 V4.1 传 <code>int8</code> 会被拒绝/覆盖成 bf16。</p></div>
+      <div class="card"><h4>🎯 目标</h4><p>C8 packed INT8 记录：<b>512 int8 + 4 fp32 scale = 528 B</b>；Q 仍 BF16，输出仍 BF16。</p></div>
+      <div class="card"><h4>🔁 变化</h4><p>写入时量化打包；读取时两路 INT8 attention + 合并（含 sink）。复用现有算子，不加新 kernel。</p></div>
+    </div>
+  </div>
+
+  <h3>新手名词表（先混个眼熟，后面都会遇到）</h3>
+  <div class="grid3">
+    <div class="card"><h4>Token / 行 / 页 / slot <span class="tag cyan">存储单位</span></h4><p>模型每处理一个 token，每层要保存一份 KV，叫一“行”。多行按固定大小打包成“页”（page，例如 128 行/页），物理页的编号就是 pool 的页号。写入位置用 <code>loc</code>（行号/slot）表示。</p></div>
+    <div class="card"><h4>KV latent（512 维）<span class="tag violet">模型结构</span></h4><p>V4.1 是 MLA 结构：每层每 token 只有一份 512 维向量，<b>同时当 K 和 V 用</b>。其中 <b>448 维 nope + 64 维 rope</b>，不是 1024 个值。</p></div>
+    <div class="card"><h4>RoPE / 部分 RoPE <span class="tag violet">位置编码</span></h4><p>RoPE 把位置信息“旋转”进向量的最后 64 维（<code>apply_rotary_mul_inplace</code>）。注意：V4.1 写缓存<b>之前</b>就已经把 RoPE 做完，写进去的 512 维里包含旋转后的 64 维。</p></div>
+    <div class="card"><h4>BF16 / INT8 / FP32 scale <span class="tag cyan">数值格式</span></h4><p>BF16 每个数 2 字节；INT8 每个数 1 字节（−127~127 左右）；scale 是“一把尺子”，FP32 占 4 字节。量化 = 存近似值 + 存尺子，读时乘回去。</p></div>
+    <div class="card"><h4>每 128 维一组（tile=128） <span class="tag amber">量化粒度</span></h4><p>512 维切成 4 组，每组 128 个数共用一个 FP32 scale：<code>scale = max(|x|)/127</code>，<code>q = round(x/scale)</code>，反量化 <code>q*scale</code>。</p></div>
+    <div class="card"><h4>Packed record（528 B）<span class="tag amber">C8 记录</span></h4><p>一行不是独立 tensor 字段，而是 528 个字节的顺序拼接：前 512 字节是 INT8 值，后 16 字节是 4 个 FP32 scale。算子里直接按字节偏移 512 取 scales。</p></div>
+    <div class="card"><h4>SWA（滑动窗口 KV）<span class="tag green">注意力的一路</span></h4><p>每层都有：只看最近 <code>sliding_window</code> 个 token（如 128 个）的原始 KV，保证局部细节。当前一张行 1024 B。</p></div>
+    <div class="card"><h4>C1 / C2（压缩 KV）<span class="tag green">注意力的另一路</span></h4><p>压缩比 ratio=1 或 2：ratio 2 把每 2 个 token 压成 1 行。只在 4 个源层产生并被后续层共享。历史很久的 token 靠它做稀疏 top-k 注意。</p></div>
+    <div class="card"><h4>Indexer cache <span class="tag blue">不要混淆</span></h4><p>稀疏注意力要用一个小的“索引模型”先挑出 top-k 位置，它也有自己的 K 缓存（128 维 BF16 = 256 B/行）。<b>本期不改它</b>，和 <code>--kv-cache-dtype</code> 是两件事。</p></div>
+    <div class="card"><h4>Attention sink <span class="tag amber">分母里的偏置</span></h4><p>每个 head 有一个可学习的 logit，softmax 分母额外加上 <code>exp(sink)</code>，但不产生 value 贡献。现有 BF16 算子内置处理；新算子无此参数，所以合并时手动加一次。</p></div>
+    <div class="card"><h4>NPUGraph（图捕获/回放） <span class="tag cyan">性能机制</span></h4><p>把一串 NPU 操作录下来，之后按固定地址和形状快速重放。图里不能随便新建张量/变形状；需要预先开好固定 buffer，每次回放前原地刷新数值。</p></div>
+    <div class="card"><h4>W4A8 / C8 <span class="tag pink">需求缩写</span></h4><p>W4A8 = 权重 4-bit、激活 8-bit（模型权重量化，已有支持）；C8 = Cache 8-bit（KV cache 存 INT8）。合起来 W4A8C8 = W4A8 权重 + INT8 KV cache。</p></div>
+  </div>
+
+  <div class="callout"><b>一个贯穿全文的比喻：</b>BF16 像每个数字都用 16 个比特工工整整写在本子上（512 个数占 1024 字节）；C8 像改成每个数字只写 1 个字节的“缩写”，但每 128 个数字旁边留一个 FP32 的“换算倍数”（尺子）。读的时候，字节值 × 尺子 ≈ 原来的数。为了知道 128 个数的尺子放在哪，约定把 4 把尺子紧接在 512 个字节后面，于是每行固定 528 字节。</div>
+</section>
+
+<section id="before">
+  <div class="sec-head"><span class="no">01</span><h2>现在是什么样：A3 + V4.1 的 BF16 主 KV</h2><span class="sub">Before</span></div>
+
+  <h3>1.1 现在有哪几本“KV 账本”</h3>
+  <div class="grid3">
+    <div class="card">
+      <h4>SWA 窗口池 <span class="tag blue">每层都有</span></h4>
+      <p>每层一份滑动窗口 KV。一行 = 512 个 BF16 = <b>1024 B</b>。</p>
+      <div class="gl mono small muted">
+        dtype = <b>torch.bfloat16</b><br>
+        PA_ND: <b>[pages, page_size, 1, 512]</b><br>
+        例：page_size=128 → 一页 128 × 1024 = <b>128 KiB</b>
+      </div>
+    </div>
+    <div class="card">
+      <h4>C1 / C2 压缩池 <span class="tag green">仅源层拥有/共享</span></h4>
+      <p>ratio=2 时每 2 个 token 压成 1 行；ratio=1 时 1:1。行格式同样是 BF16 512 维 = <b>1024 B/压缩 token</b>。</p>
+      <div class="gl mono small muted">
+        C1：page_size=128 → 128 行/页<br>
+        C2：page_size=64 → 64 行/页<br>
+        只对全量 token 的历史做稀疏和压缩，供后续层复用
+      </div>
+    </div>
+    <div class="card">
+      <h4>Indexer K 池 <span class="tag red">本期不变</span></h4>
+      <p>用来算 top-k 的索引 K，头维 128。A3 现状是 BF16 = <b>256 B/行</b>（A5 才是 packed FP4）。</p>
+      <div class="gl mono small muted">
+        --kv-cache-dtype int8 <b>不控制它</b><br>
+        若 W4A8C8 验收也要求它变 8-bit，<br>需另走 indexer 量化方案（见第 7 节）
+      </div>
+    </div>
+  </div>
+
+  <h3>1.2 现在参数 <code>--kv-cache-dtype int8</code> 为什么用不了</h3>
+  <div class="panel tight">
+    <div class="grid2">
+      <div>
+        <h4>当前数据流（简化）</h4>
+        <div class="pipe">
+          <span class="node">CLI --kv-cache-dtype int8</span><span class="arr">→</span>
+          <span class="node">kv_cache_dtype.py<br>torch.int8</span><span class="arr">→</span>
+          <span class="node">handle_int8_kv_cache_compatibility<br>只允许 DSA 模型</span><span class="arr">→</span>
+          <span class="node" style="border-color:rgba(248,113,113,.6);color:var(--red)">V4.1 不是 DSA → 报错</span>
+        </div>
+        <div class="pipe">
+          <span class="node">同时 overrides.py<br>_deepseek_v4_kv_cache_dtype</span><span class="arr">→</span>
+          <span class="node" style="border-color:rgba(248,113,113,.6);color:var(--red)">device == npu 就强制改成 bfloat16</span>
+        </div>
+      </div>
+      <div>
+        <h4>所以需求要做的两件事</h4>
+        <ol class="small">
+          <li>让参数校验放行 <b>A3 + V4.1</b> 的 <code>int8</code>（A5 不读 INT8 记录，V4 不在本期）；</li>
+          <li>让布局、池、写入、读取整条链路真正支持 528 B C8 记录。</li>
+        </ol>
+      </div>
+    </div>
+    <div class="callout warn"><b>新手提醒：</b>仓库里已有一套 <code>--kv-cache-dtype int8</code> 的实现，但它是给 <b>DSA（DeepSeek Sparse Attention）模型</b>在 A3 上用的：写入用 <code>pack_dsa_quant_kv_cache</code>，读取用 <code>kv_quant_sparse_flash_attention</code>。V4.1 只是没接上去；本方案正是复用这套 INT8 记录与算子，接到 V4.1 的主 KV 池上。</div>
+  </div>
+
+  <h3>1.3 现在一次 attention 怎么读 KV</h3>
+  <div class="panel tight">
+    <div class="pipe">
+      <span class="node">Q BF16 [T,H,512]<br>已做完 q_lora norm + wq_b + RoPE</span><span class="arr">→</span>
+      <span class="node on">sparse_flash_mla（BF16）<br>一次调用读 SWA + 压缩两路</span><span class="arr">→</span>
+      <span class="node">out BF16 [T,H,512]</span>
+    </div>
+    <p class="small muted" style="margin:4px 0 0">当前 A3 的 <code>_forward_low_ratio_attention</code> 把 <code>ori_kv</code>（SWA 池）、<code>cmp_kv</code>（压缩池）、<code>cmp_sparse_indices</code>（压缩 top-k）、窗口 mask 参数（<code>ori_mask_mode=4, ori_win_left=W-1</code>）、<code>sinks</code> 一起交给 BF16 算子，由算子内部算统一 softmax。一次搞定，但 KV 是 BF16、行宽 1024 B。</p>
+  </div>
+
+  <h3>1.4 现在的行格式（1024 B）</h3>
+  <div class="panel tight">
+    <div class="bars">
+      <div class="barrow">
+        <div class="lab"><b>BF16 行（现在）</b>512 个元素</div>
+        <div class="rowbar" aria-label="BF16 row">
+          <div class="cell bf16" style="flex:128"></div><div class="cell bf16" style="flex:128"></div>
+          <div class="cell bf16" style="flex:128"></div><div class="cell bf16" style="flex:128"></div>
+        </div>
+        <div class="bytes"><b>1024 B</b><br>512 × 2B</div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--blue)"></span>每个数占 2 字节（BF16）</span>
+      <span>维度构成：448 nope（0–447） + 64 rope（448–511），其中最后 64 维已应用 RoPE</span>
+    </div>
+    <div class="bytes-line"><span>byte 0</span><span>512 个元素 × 2B = 1024 B</span><span>byte 1023</span></div>
+  </div>
+</section>
+
+<section id="after">
+  <div class="sec-head"><span class="no">02</span><h2>要变成什么样：C8 INT8 packed 记录</h2><span class="sub">After</span></div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h3 style="margin-top:0">2.1 一行对比：1024 B → 528 B</h3>
+      <div class="bars">
+        <div class="barrow">
+          <div class="lab"><b>BF16 行</b>现在</div>
+          <div class="rowbar">
+            <div class="cell bf16" style="flex:128"></div><div class="cell bf16" style="flex:128"></div>
+            <div class="cell bf16" style="flex:128"></div><div class="cell bf16" style="flex:128"></div>
+          </div>
+          <div class="bytes"><b>1024 B</b><br>512 × 2B</div>
+        </div>
+        <div class="barrow">
+          <div class="lab"><b>C8 INT8 记录</b>目标</div>
+          <div class="rowbar-wrap">
+            <div class="rowbar" style="width:51.56%">
+              <div class="cell g0" style="flex:128" title="组0：维度0-127，128×INT8=128B"></div>
+              <div class="cell g1" style="flex:128" title="组1：维度128-255，128×INT8=128B"></div>
+              <div class="cell g2" style="flex:128" title="组2：维度256-383，128×INT8=128B"></div>
+              <div class="cell g3" style="flex:128" title="组3：维度384-511（含64维 rope），128×INT8=128B"></div>
+              <div class="cell scale" style="flex:4" title="4个FP32 scale：16B"></div>
+            </div>
+          </div>
+          <div class="bytes"><b>528 B</b><br>512 + 16</div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:rgba(34,211,238,.7)"></span>组0 INT8 128B</span>
+        <span><span class="dot" style="background:rgba(52,211,153,.7)"></span>组1 INT8 128B</span>
+        <span><span class="dot" style="background:rgba(110,168,254,.7)"></span>组2 INT8 128B</span>
+        <span><span class="dot" style="background:rgba(167,139,250,.7)"></span>组3 INT8 128B（含 rope 64 维）</span>
+        <span><span class="dot" style="background:var(--amber)"></span>4 × FP32 scale 16B</span>
+      </div>
+      <div class="bytes-line"><span>byte 0</span><span>512 个 INT8 值（0–511）</span><span>byte 511</span><span>scales 512–527</span></div>
+      <p class="small muted" style="margin-top:8px">注：上方 C8 条宽度按字节数比例画成约一半；放大后的布局见右侧文字。记录内顺序固定：<code>[0..511] 数据 | [512..527] 4 个 FP32 scale</code>（小端字节序）。</p>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-top:0">2.2 528 字节里到底装了什么</h3>
+      <table>
+        <thead><tr><th>字节范围</th><th>内容</th><th>类型/大小</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">0–127</td><td>组 0：维度 0–127</td><td>128 × INT8</td><td>用 scale[0] 反量化</td></tr>
+          <tr><td class="mono">128–255</td><td>组 1：维度 128–255</td><td>128 × INT8</td><td>用 scale[1]</td></tr>
+          <tr><td class="mono">256–383</td><td>组 2：维度 256–383</td><td>128 × INT8</td><td>用 scale[2]</td></tr>
+          <tr><td class="mono">384–511</td><td>组 3：维度 384–511</td><td>128 × INT8</td><td>包含 64 维已旋转的 rope，用 scale[3]</td></tr>
+          <tr><td class="mono">512–527</td><td>4 个 FP32 scale</td><td>4 × 4 B = 16 B</td><td>每组一个，反量化用</td></tr>
+        </tbody>
+      </table>
+      <div class="formula-line">
+        <b>量化</b>：对每组 128 个数：scale = max(|x|) / 127；q = round(x / scale) → INT8（限制在 −128..127）<br>
+        <b>记录</b>：把 512 个 q 按维度顺序写成 512 字节，再拼 4 个 FP32 scale 的 16 字节 → 528 B<br>
+        <b>反量化</b>（算子内部）：latent[d] = BF16( float32(q[d]) × scale[d // 128] )
+      </div>
+      <div class="callout"><b>为什么是 528，不是 576 或 640？</b>这由 sgl-kernel-npu 里 <code>kv_quant_sparse_flash_attention</code> 的 <b>RoPE0</b> 记录契约决定：512 字节量化 latent + 偏移 512 处的 4 个 FP32 scale = 528。DSA 常用的 RoPE64 记录是 656 B（多 128 B BF16 rope）；A5 V4.1 的 FP8/FP4 是 544/320 B，那些是别的硬件/布局，不混用。</div>
+    </div>
+  </div>
+
+  <h3>2.3 “RoPE0” 是什么？V4.1 的 rope 去哪了？</h3>
+  <div class="panel tight">
+    <div class="grid2">
+      <div>
+        <p>新手最容易在这里卡住：V4.1 的 KV latent 一共只有 <b>512 维</b> = 448 nope + <b>64 rope</b>，其中 64 维 rope 是<b>在写入缓存之前</b>就用 RoPE 旋转过的。因此写入 C8 时，我们把这 512 维整体做分组量化，rope 的结果已经包含在 512 个 INT8 值里了。</p>
+        <p>读取时，查询 Q 也已做完 RoPE，也是 512 维 BF16。算子只需要算：<br><code>logit = dot(Q(512), dequant(KV(512))) × scale_value</code>。</p>
+      </div>
+      <div>
+        <div class="paper-note card">
+          <h4>记录的两种模式（同一个算子）</h4>
+          <p><span class="tag amber">RoPE0 / 528 B</span> 没有额外的 BF16 rope 段；<code>query_rope</code> 传空张量 <code>[T,H,0]</code>。V4.1 用这种。</p>
+          <p><span class="tag blue">RoPE64 / 656 B</span> 512 B 量化 latent + 128 B BF16 rope(64 维) + 16 B scales；适用于 DSA 那种“512 nope + 64 rope 分开”的模型。</p>
+          <p class="small muted" style="margin:0">⚠️ 名字里的 “RoPE0” 是<b>记录格式</b>（没有单独 rope 尾巴），不是“模型没有 RoPE”。V4.1 配置里 <code>qk_rope_head_dim</code> 仍然是 64。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>2.4 动手试试：JS 模拟一次 4 组量化（纯教学，和真机公式一致）</h3>
+  <div class="panel tight">
+    <div class="ctrls">
+      <button class="btn primary" id="qReroll">🎲 换一组示例数据</button>
+      <span class="small muted">点下面的组卡片切换查看；真实设备上由 <code>dynamic_quant</code> 完成同样计算。</span>
+    </div>
+    <div class="qgroups" id="qgroups"></div>
+    <div id="qDetail"></div>
+    <div class="callout warn"><b>为什么要分组 scale？</b>如果 512 个数共用一个 scale，只要某个维度特别大，其他很小的数都会被压成 0。每 128 个一组，各组有自己的“尺子”，误差小很多——但依然有损，量化后值乘回去会有舍入误差，所以后面必须做精度验收。</div>
+  </div>
+
+  <h3>2.5 前后全表对照</h3>
+  <div class="tbl-wrap panel tight">
+    <table>
+      <thead><tr><th>项目</th><th>现在（A3 V4.1，BF16）</th><th>适配后（A3 V4.1，<code>--kv-cache-dtype int8</code>）</th></tr></thead>
+      <tbody>
+        <tr><td><code>--kv-cache-dtype int8</code></td><td>被拒绝（非 DSA）/在 NPU 被改写成 bfloat16</td><td>显式传 <code>int8</code> 时接受（仅 A3 + V4.1）</td></tr>
+        <tr><td>行格式 / 大小</td><td>512 × BF16 = <b>1024 B</b></td><td>512 × INT8 + 4 × FP32 scale = <b>528 B</b>（−48.4%）</td></tr>
+        <tr><td>PA_ND buffer</td><td><code>[pages, page_size, 1, 512]</code> bf16</td><td><code>[pages, page_size, 1, 528]</code> int8</td></tr>
+        <tr><td>SWA / C1 / C2</td><td>全部 BF16 1024 B</td><td>全部同一种 528 B C8 记录</td></tr>
+        <tr><td>Query Q</td><td>BF16 [T,H,512]</td><td>仍 BF16 [T,H,512]（不量化）</td></tr>
+        <tr><td>注意力算子</td><td><code>sparse_flash_mla</code> 一次，覆盖两路</td><td><code>kv_quant_sparse_flash_attention</code> 两路（SWA + 压缩）+ 合并（含 sink）</td></tr>
+        <tr><td>scale 存放</td><td>无</td><td>内联在每行记录末尾（偏移 512，4 × FP32）</td></tr>
+        <tr><td>Indexer K cache</td><td>128 × BF16 = 256 B/行</td><td><b>不变</b>，仍 BF16（不受 <code>--kv-cache-dtype</code> 控制）</td></tr>
+        <tr><td>DSpark draft SWA</td><td>BF16 1024 B</td><td><b>不变</b>，draft 回退 BF16（见第 6 节）</td></tr>
+        <tr><td>输出</td><td>BF16 [T,H,512]</td><td>仍 BF16 [T,H,512]</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="write">
+  <div class="sec-head"><span class="no">03</span><h2>怎么变（一）：写入 —— 模型算完 KV 之后发生什么</h2><span class="sub">Write path</span></div>
+
+  <div class="panel">
+    <div class="ctrls">
+      <button class="btn" id="wPrev">← 上一步</button>
+      <span class="seg" id="wStepBtns"></span>
+      <button class="btn" id="wNext">下一步 →</button>
+    </div>
+    <div class="pipe" id="wPipe">
+      <span class="node" data-s="0">BF16 KV [T,512]</span><span class="arr">→</span>
+      <span class="node" data-s="1">按 128 分组量化</span><span class="arr">→</span>
+      <span class="node" data-s="2">拼 528 B 记录</span><span class="arr">→</span>
+      <span class="node" data-s="3">写入 PA_ND 页池</span><span class="arr">→</span>
+      <span class="node" data-s="4">SWA / C1 / C2 统一</span>
+    </div>
+    <div class="steps" id="wSteps">
+      <div class="wstep" data-step="0">
+        <h4><span class="stepno">1</span>模型先算出 post-RoPE 的 BF16 KV [T, 512]</h4>
+        <p>模型侧拿到隐藏状态后，算出每个 token 的 512 维 latent（448 nope + 64 rope），做完 RMSNorm 和<b>部分 RoPE</b>，然后交给 KV pool 保存。</p>
+        <ul>
+          <li><b>SWA 路径：</b>每层的 <code>kv</code> 经 <code>store_cache(swa_k=kv)</code> → <code>set_swa_buffer</code>。</li>
+          <li><b>压缩路径：</b>只有 4 个源层跑 compressor，<code>_low_ratio_compress</code> 算出压缩后的 latent，做完 norm+RoPE 后调 <code>set_compress_buffer</code>。</li>
+        </ul>
+        <pre><span class="cm"># 关键点：此刻传进来的 kv 已经是 RoPE 之后的 BF16 [T, 512]</span>
+<span class="cm"># 文件的“写入入口”是这两个函数，量化就插在这里</span>
+<span class="cy">set_swa_buffer</span>(layer_id, loc, kv)        <span class="cm"># SWA，每层</span>
+<span class="cy">set_compress_buffer</span>(layer_id, loc, kv, None, False) <span class="cm"># C1/C2，源层</span></pre>
+      </div>
+      <div class="wstep" data-step="1" style="display:none">
+        <h4><span class="stepno">2</span>每 128 维一组：dynamic_quant → INT8 + 4 个 FP32 scale</h4>
+        <p>把 <code>[T, 512]</code> reshape 成 <code>[T×4, 128]</code>，调用仓库已有的 <code>npu_quant_ops.dynamic_quant(..., dst_type=torch.int8)</code>（DSA 的 <code>pack_dsa_quant_kv_cache</code> 就是这么做）：</p>
+        <pre><span class="cm"># 形状变化（以 1 个 token 为例）</span>
+[T, 512] bf16
+  └─ reshape [T*4, 128] ─► dynamic_quant ─► q: int8 [T*4, 128], scale: fp32 [T*4]
+       └─ reshape 回 q: [T, 512] int8，scale: [T, 4] fp32
+<span class="cm"># scale 是 FP32；后续记录里也按 FP32 存（16 字节），不要转 fp16</span></pre>
+        <div class="callout small">为什么用 128？因为读取算子 <code>kv_quant_sparse_flash_attention</code> 的 per-tile 契约固定为 <code>scale[d // 128]</code>，而且 4 个 scale 正好覆盖 512 维。</div>
+      </div>
+      <div class="wstep" data-step="2" style="display:none">
+        <h4><span class="stepno">3</span>拼成 528 B 的 INT8 记录</h4>
+        <p>把 INT8 值和 scale 的字节拼接成一行（<code>.view(torch.uint8)</code> 再拼，最后 <code>view(torch.int8)</code> 当字节容器）：</p>
+        <pre><span class="cm"># 以字节视角（每 token）</span>
+q_bytes      = q.view(torch.uint8)          <span class="cm"># [T, 512]</span>
+scale_bytes  = scale.to(torch.float32).contiguous().view(torch.uint8)  <span class="cm"># [T, 16]</span>
+record       = torch.cat([q_bytes, scale_bytes], dim=-1).view(torch.int8)  <span class="cm"># [T, 528]</span>
+<span class="cm"># 偏移：[0..511] 4 组 INT8 | [512..527] scale[0..3]（每 4 字节一个 float32）</span></pre>
+        <p class="small muted">注意：<code>view</code> 不会改数值，只是换一种 dtype 的解释方式；真正改变数值的是上一步的量化。</p>
+      </div>
+      <div class="wstep" data-step="3" style="display:none">
+        <h4><span class="stepno">4</span>固定形状 scatter 写入 PA_ND 页池</h4>
+        <p>池子是 4-D PA_ND：<code>[pages, page_size, 1, 528] int8</code>。用一个 <code>loc</code>（逻辑 slot）找到物理位置：<code>page = loc // page_size</code>，<code>slot = loc % page_size</code>，把 528 字节整行写进去。</p>
+        <ul>
+          <li><b>非法 / 占位 loc（≤ 0，包括 <code>-1</code> 的 padding）</b>：行值清零，并写到保留的 <b>page 0</b>，不覆盖真实数据；page 0 不承载 live KV。</li>
+          <li><b>为什么固定形状、不用布尔索引？</b>NPU 图捕获（NPUGraph）要求每次执行的张量形状和地址稳定：全用 <code>torch.where(valid, ...)</code> + <code>index_copy_</code>/scatter 固定形状运算，捕获后可以重复回放。</li>
+        </ul>
+        <pre><span class="cm"># 简化逻辑（真实实现会处理 loc padding 并保持固定形状）</span>
+buf2d = buf.view(-1, 528)        <span class="cm"># [pages*page_size, 528]</span>
+values = torch.where(valid[:, None], record, 0)
+buf2d.index_copy_(0, loc.clamp_min(0).long(), values)</pre>
+      </div>
+      <div class="wstep" data-step="4" style="display:none">
+        <h4><span class="stepno">5</span>SWA 和 C1/C2 用同一个 writer；其他池不走这里</h4>
+        <div class="grid3 small">
+          <div class="card"><h4>SWA <span class="tag green">走 C8</span></h4><p><code>set_swa_buffer</code> 根据 pool 的 layout 判断：<code>V41_C8</code> → 量化打包写入；BF16 → 原来的 <code>_write_dsv41_bf16_rows</code>。</p></div>
+          <div class="card"><h4>C1 / C2 <span class="tag green">走 C8</span></h4><p><code>set_compress_buffer</code> 同样按 layout 分支；压缩路径的 latent 形状也是 [T,512]，同一个 packer 复用。</p></div>
+          <div class="card"><h4>Indexer K / draft <span class="tag red">不走</span></h4><p>Indexer K 池仍是 BF16（另算）；DSpark draft 的 SWA 池固定 V4 BF16，不受 target 的 C8 影响。</p></div>
+        </div>
+        <pre><span class="cm"># 布局/池的分支（示意）</span>
+if layout is NPUDSV4KVLayout.V41_C8:
+    record = pack_dsv41_c8_rows(kv)          <span class="cm"># dynamic_quant + 拼 528B</span>
+    _write_dsv41_c8_rows(pool_buf, loc, record)
+elif layout is NPUDSV4KVLayout.V41_BF16:
+    _write_dsv41_bf16_rows(pool_buf, loc, kv) <span class="cm"># 原路径</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="read">
+  <div class="sec-head"><span class="no">04</span><h2>怎么变（二）：读取 —— 一次 attention 拆成两路再合并</h2><span class="sub">Read path</span></div>
+
+  <div class="panel">
+    <div class="ctrls">
+      <span class="small muted">层类型：</span>
+      <span class="seg" id="ratioSel">
+        <button data-r="0" aria-pressed="false">纯 SWA 层（ratio=0）</button>
+        <button data-r="1" aria-pressed="true">SWA + 压缩层（ratio=1/2）</button>
+      </span>
+      <span class="small muted" style="margin-left:8px">步骤：</span>
+      <button class="btn" id="rPrev">←</button>
+      <span class="seg" id="rStepBtns"></span>
+      <button class="btn" id="rNext">→</button>
+    </div>
+    <div class="lanes">
+      <div class="lane" id="laneWin">
+        <h4>窗口路（SWA） <span class="tag cyan">每层必有</span></h4>
+        <div class="eq">
+          输入：<b>swa_pool</b> int8 [pages, page_size, 1, 528]<br>
+          索引：<b>win_indices</b> [T, 1, W]（显式窗口位置，尾部 -1）<br>
+          映射：<b>swa_page_table</b> [B, max_pages]<br>
+          长度：<b>seq_lens</b>；Q：BF16 [T,H,512]；query_rope：[T,H,0]<br>
+          → <b>kv_quant_sparse_flash_attention</b><br>
+          → (out_w, max_w, sum_w)
+        </div>
+      </div>
+      <div class="lane" id="laneCmp">
+        <h4>压缩路（C1/C2） <span class="tag green">ratio &gt; 0 才有</span></h4>
+        <div class="eq">
+          输入：<b>c{ratio}_pool</b> int8 [pages, ps/ratio, 1, 528]<br>
+          索引：<b>c{ratio}_topk_indices</b> [T, 1, K]（indexer 选出的 top-k）<br>
+          映射：<b>c{ratio}_page_table</b><br>
+          长度：<b>seq_lens // ratio</b><br>
+          → <b>kv_quant_sparse_flash_attention</b><br>
+          → (out_c, max_c, sum_c)
+        </div>
+      </div>
+    </div>
+    <div class="mergebox" id="mergeBox">
+      <h4 style="margin:0 0 5px;font-size:13px">合并两路 + attention sink → BF16 输出</h4>
+      <div class="eq small mono muted">
+        m = max(max_w, max_c)<br>
+        ww = sum_w · exp(max_w − m)，wc = sum_c · exp(max_c − m)（空路 sum=0 → 权重 0）<br>
+        ws = exp(sink − m)（只加一次）<br>
+        out = (out_w·ww + out_c·wc) / (ww + wc + ws) → BF16 [T,H,512]
+      </div>
+    </div>
+    <div class="steps" id="rSteps" style="margin-top:10px">
+      <div class="rstep" data-step="0">
+        <h4><span class="stepno">1</span>准备输入：Q 与两套索引/页表</h4>
+        <p>模型把 Q（BF16，已做完 wq_b + 部分 RoPE，形状 [T, H, 512]）交给 attention backend。对 C8 路径，backend 需要：</p>
+        <ul>
+          <li><b>窗口索引</b>：复用已有的 <code>_dsv41_window_indices</code>（A5 已经在用）：按每个 token 的 position 算出窗口内位置，固定宽度 W=sliding_window，尾部补 <code>-1</code>。</li>
+          <li><b>压缩索引</b>：indexer 之前已把每行 top-k 存进 <code>c{ratio}_topk_indices</code>，尾部同样 <code>-1</code>。</li>
+          <li><b>页表</b>：窗口用 <code>swa_page_table</code>，压缩用 <code>c{ratio}_page_table</code>；<code>loc</code> 是逻辑位置，物理页号靠页表查。</li>
+          <li><b>query_rope</b>：因为用 RoPE0 记录，传一个末维为 0 的空张量 <code>[T, H, 0]</code>。</li>
+        </ul>
+      </div>
+      <div class="rstep" data-step="1" style="display:none">
+        <h4><span class="stepno">2</span>窗口路：调用一次算子读窗口 KV</h4>
+        <p><code>kv_quant_sparse_flash_attention</code> 会按 <code>win_indices</code> 的每一行，从 SWA 池里取出最多 W 个 528 B 记录，解量化成 BF16 latent，和 Q 做点积并算 softmax。</p>
+        <pre><span class="cm"># 返回 (out_w, max_w, sum_w)</span>
+out_w, max_w, sum_w = kv_quant_sparse_flash_attention(
+    query=attention_q,          <span class="cm"># BF16 [T,H,512]</span>
+    query_rope=q.new_empty((T, H, 0)),  <span class="cm"># 空！RoPE0</span>
+    packed_kv=swa_pool_buf,     <span class="cm"># int8 [pages,page_size,1,528]</span>
+    sparse_indices=win_indices, <span class="cm"># int32 [T,1,W]，尾部 -1</span>
+    block_table=swa_page_table.to(torch.int32),
+    actual_seq_lengths_query=cu_seqlens_q[1:].to(torch.int32),  <span class="cm"># 注意无前导 0!</span>
+    actual_seq_lengths_kv=seq_lens.to(torch.int32),
+    scale_value=layer.scaling,
+    return_softmax_lse=True,    <span class="cm"># 需要 max/sum 合并</span>
+)</pre>
+        <p class="small muted">每行返回的 <code>max_w</code>/<code>sum_w</code> 形状是 <code>[1, T, H]</code>；如果某行窗口索引全是 <code>-1</code>（空选择），返回全 0，后续合并时权重为 0。</p>
+      </div>
+      <div class="rstep" data-step="2" style="display:none">
+        <h4><span class="stepno">3</span>压缩路：ratio &gt; 0 时再调用一次</h4>
+        <p>用同一份 Q，但换压缩池、压缩页表、压缩 top-k 索引和压缩 KV 长度：</p>
+        <pre>out_c, max_c, sum_c = kv_quant_sparse_flash_attention(
+    query=attention_q, query_rope=empty_rope,
+    packed_kv=cmp_pool_buf,          <span class="cm"># C1: page_size 128 / C2: 64</span>
+    sparse_indices=topk.view(T, 1, K),
+    block_table=cmp_page_table.to(torch.int32),
+    actual_seq_lengths_query=cu_seqlens_q[1:].to(torch.int32),
+    actual_seq_lengths_kv=(seq_lens // ratio).to(torch.int32),
+    scale_value=layer.scaling,
+    return_softmax_lse=True,
+)</pre>
+        <p><b>纯 SWA 层（ratio=0）：</b>没有压缩池，跳过这一步，只使用窗口路的结果。</p>
+      </div>
+      <div class="rstep" data-step="3" style="display:none">
+        <h4><span class="stepno">4</span>合并 + sink + 死行清零</h4>
+        <p>两路各自算出的 out 是“除以各自分母”的结果，不能直接相加；使用返回的 max/sum 把它们还原到共同的数值尺度，并把 attention sink 只加一次（第 5 节有交互计算器）：</p>
+        <pre>m = torch.maximum(max_w, max_c)
+ww = torch.where(sum_w &gt; 0, torch.exp(max_w - m) * sum_w, 0)
+wc = torch.where(sum_c &gt; 0, torch.exp(max_c - m) * sum_c, 0)
+ws = torch.exp(sink.reshape(-1)[None, None, :] - m)  <span class="cm"># 无 sink 则为 0</span>
+denom = ww + wc + ws
+out = torch.where(denom &gt; 0,
+                  (out_w.float() * ww[..., None] + out_c.float() * wc[..., None]) / denom[..., None],
+                  0).to(torch.bfloat16)</pre>
+        <p>最后沿用原逻辑：把 padding/dead 行（<code>out_cache_loc &lt; page_size</code>）结果置 0；如果 <code>attention_q</code> 为了 TP padding 被裁剪过，再 <code>F.pad</code> 回 <code>q</code> 的行数。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>4.1 小演示：显式窗口索引怎么生成（<code>_dsv41_window_indices</code>）</h3>
+  <div class="panel tight">
+    <div class="calc-row"><label>当前 position</label><input type="range" id="posSlider" min="0" max="15" value="5"><output id="posOut">5</output></div>
+    <div class="small muted">窗口宽度 W = 4（示意；真实为 <code>sliding_window</code>，如 128）。位置 = <code>max(0, pos − W + 1) … pos</code>，尾部空位补 <code>-1</code>。</div>
+    <div class="winvis" id="winvis"></div>
+    <div class="formula-line" id="winFormula"></div>
+    <p class="small muted">读算子本身不做因果 mask（<code>sparse_mode=0</code>），因果性完全由索引表达；窗口索引由 position 直接生成，所以天然因果。压缩 top-k 索引则由 indexer 的 <code>mask_mode=3 / cmp_ratio / cmp_residual_k</code> 保证因果（verify 场景需实测验证，见第 7 节）。</p>
+  </div>
+
+  <h3>4.2 算子参数“新手坑位”速查</h3>
+  <div class="tbl-wrap panel tight">
+    <table>
+      <thead><tr><th>参数</th><th>要求</th><th>为什么/怎么填</th></tr></thead>
+      <tbody>
+        <tr><td><code>query</code></td><td>BF16 <code>[T,H,512]</code>（TND）</td><td>就是模型 attention 的 q，已含 rope；H ≤ 64 或 128</td></tr>
+        <tr><td><code>query_rope</code></td><td>BF16 <code>[T,H,0]</code></td><td>RoPE0 记录没有单独 rope 通道，传空末维</td></tr>
+        <tr><td><code>packed_kv</code></td><td>INT8 <code>[pages, page_size, 1, 528]</code></td><td>PA_BSND；page_size 是 16 的倍数且 ≤1024（SWA/C1=128，C2=64 等）</td></tr>
+        <tr><td><code>sparse_indices</code></td><td>INT32 <code>[T,1,K]</code></td><td>每行有效值在前，尾部 <code>-1</code>；窗口 K=W，压缩 K=index_topk</td></tr>
+        <tr><td><code>block_table</code></td><td>INT32 <code>[B,max_pages]</code></td><td>SWA 用 swa 页表，压缩用 c{ratio} 页表</td></tr>
+        <tr><td><code>actual_seq_lengths_query</code></td><td>INT32 <code>[B]</code>，<b>无前导 0</b> 的前缀和</td><td>通常是 <code>cu_seqlens[1:]</code>；直接传 <code>[0, ...]</code> 会错</td></tr>
+        <tr><td><code>actual_seq_lengths_kv</code></td><td>INT32 <code>[B]</code></td><td>窗口 = seq_lens；压缩 = seq_lens // ratio</td></tr>
+        <tr><td><code>scale_value</code></td><td>float</td><td><code>layer.scaling</code>（就是 1/√d 的 softmax 缩放）</td></tr>
+        <tr><td><code>return_softmax_lse</code></td><td>True</td><td>要拿到 <code>softmax_max/softmax_sum</code> 做两路合并</td></tr>
+        <tr><td>sinks</td><td>算子没有这个入参</td><td>合并时手动加一次 <code>exp(sink - m)</code> 到总分母</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="combine">
+  <div class="sec-head"><span class="no">05</span><h2>为什么不能把两路输出直接相加？—— online softmax 合并</h2><span class="sub">Combine</span></div>
+
+  <div class="panel">
+    <p><b>问题：</b>每路算子返回的 <code>out</code> 已经是“自己这一路 softmax 加权平均”的结果：<br>
+    <code>out_s = (Σ_j exp(score_j − max_s) · V_j) / sum_s</code>。两路的 <code>sum_s</code>（分母）通常不相等；直接 <code>(out_w + out_c)/2</code> 或 <code>out_w + out_c</code> 都是错的。正确做法是把两路还原成未归一化的分子，再按共同的最大值 <code>m</code> 归一化：</p>
+    <div class="formula-line">
+      m = max(max_w, max_c)<br>
+      w<sub>w</sub> = sum_w · e<sup>max_w − m</sup>， w<sub>c</sub> = sum_c · e<sup>max_c − m</sup>， w<sub>sink</sub> = e<sup>sink − m</sup>（有 sink 时）<br>
+      out = (out_w · w<sub>w</sub> + out_c · w<sub>c</sub>) / (w<sub>w</sub> + w<sub>c</sub> + w<sub>sink</sub>)
+    </div>
+    <p class="small muted">如果只用窗口一路（ratio=0），把压缩路的 <code>w_c</code> 当成 0 即可；有 sink 时仍然按 <code>w<sub>w</sub> + w<sub>sink</sub></code> 作为分母。</p>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <h3 style="margin-top:0">交互计算器：拖动数值看权重怎么分</h3>
+    <div class="calc">
+      <div>
+        <div class="calc-row"><label>max_w（窗口路）</label><input type="range" id="cwMax" min="-5" max="5" step="0.1" value="2.1"><output id="cwMaxO">2.1</output></div>
+        <div class="calc-row"><label>sum_w（窗口路）</label><input type="range" id="cwSum" min="0" max="30" step="0.5" value="11.5"><output id="cwSumO">11.5</output></div>
+        <div class="calc-row"><label>max_c（压缩路）</label><input type="range" id="ccMax" min="-5" max="5" step="0.1" value="2.8"><output id="ccMaxO">2.8</output></div>
+        <div class="calc-row"><label>sum_c（压缩路）</label><input type="range" id="ccSum" min="0" max="30" step="0.5" value="4.2"><output id="ccSumO">4.2</output></div>
+        <div class="calc-row"><label>sink logit</label><input type="range" id="csSink" min="-5" max="5" step="0.1" value="-1.0"><output id="csSinkO">-1.0</output></div>
+        <label class="switch"><input type="checkbox" id="sinkTwice"> ❌ 错误演示：把 sink 在两路各加一次（分母会算两次）</label>
+      </div>
+      <div>
+        <div class="small muted" style="margin-bottom:4px">合并后总分母里各部分占比：</div>
+        <div class="wbar" id="weightBar"></div>
+        <div class="resultbox" id="calcOut"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="lifecycle">
+  <div class="sec-head"><span class="no">06</span><h2>参数、容量与生命周期：不只改一个算子</h2><span class="sub">Config / Sizing / Lifecycle</span></div>
+
+  <h3>6.1 <code>--kv-cache-dtype</code> 的完整旅程</h3>
+  <div class="panel tight">
+    <div class="pipe">
+      <span class="node">--kv-cache-dtype int8</span><span class="arr">→</span>
+      <span class="node">configure_kv_cache_dtype<br>torch.int8</span><span class="arr">→</span>
+      <span class="node">hook 校验<br>（A3 + V4.1 放行）</span><span class="arr">→</span>
+      <span class="node">布局解析<br>V41_C8（528 B）</span><span class="arr">→</span>
+      <span class="node">configurator 算容量<br>row_bytes=528</span><span class="arr">→</span>
+      <span class="node on">pool 创建 int8 [pages,ps,1,528]<br>写入/读取走 C8 分支</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>场景</th><th>现在</th><th>方案</th></tr></thead>
+        <tbody>
+          <tr><td>V4.1 + A3 + <code>--kv-cache-dtype int8</code></td><td>报错（不是 DSA）/被改成 bf16</td><td><b>放行</b>，主 KV 用 V41_C8（528 B）</td></tr>
+          <tr><td>V4.1 + A3 + <code>auto</code> / <code>bf16</code></td><td>BF16</td><td><b>保持 BF16</b>（不改变默认行为；是否 auto→int8 待确认）</td></tr>
+          <tr><td>V4.1 + A5（arch35）+ <code>int8</code></td><td>被改成 bf16 / 按 A5 布局 FP8+FP4</td><td>明确拒绝 int8（A5 上没有 INT8 读算子，走自己的 FP8/FP4 布局）</td></tr>
+          <tr><td>V4（非 4.1）A3 + <code>int8</code></td><td>不在本需求</td><td>本期不支持，明确报错</td></tr>
+          <tr><td>DSpark draft worker</td><td>—</td><td><b>自动回落 BF16</b>（draft 不能读 target 的 packed INT8 记录；池固定 V4_BF16 1024 B）</td></tr>
+          <tr><td>Indexer cache</td><td>BF16 256 B/行</td><td><b>不变</b>；<code>--kv-cache-dtype</code> 不控制它，需另外的参数/方案</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3>6.2 容量怎么算（row bytes 从 1024 变 528）</h3>
+  <div class="grid3">
+    <div class="card">
+      <h4>一行 SWA / C1 / C2</h4>
+      <p>现在：<code>512 × 2 = 1024 B</code><br>之后：<code>512 × 1 + 4 × 4 = 528 B</code></p>
+      <div class="small muted">一页示例（page_size=128）：<br>现在 128 × 1024 = 128 KiB<br>之后 128 × 528 = 66 KiB</div>
+    </div>
+    <div class="card">
+      <h4>C2 压缩池的“每 full token 成本”</h4>
+      <p>ratio=2 时 2 个 token 压成 1 行：<br>现在 1024 / 2 = 512 B/full token；之后 528 / 2 = 264 B/full token。</p>
+      <div class="small muted">页大小：C1 page_size=128，C2 page_size=64（都要是 16 的倍数，满足算子 PA_BSND 约束）。</div>
+    </div>
+    <div class="card">
+      <h4>Configurator 的连锁变化</h4>
+      <ul class="small" style="margin:0">
+        <li>row bytes：布局解析统一给 528（SWA/C1/C2）；</li>
+        <li>padding：每页/保留页按 528 算；</li>
+        <li>DSpark draft：target 528 B 与 draft BF16 1024 B <b>分开计价</b>，不能再用同一行宽乘层数；</li>
+        <li>indexer 预算：不变（BF16 256 B）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>6.3 生命周期矩阵：从创建到回收</h3>
+  <div class="tbl-wrap panel tight">
+    <table>
+      <thead><tr><th>阶段</th><th>发生了什么</th><th>代码归属</th></tr></thead>
+      <tbody>
+        <tr><td>创建</td><td>按 layout V41_C8 分配 <code>[pages, page_size, 1, 528] int8</code>；page 0 为保留 padding</td><td><code>DSV41NPUSingleKVPool.create_buffer</code></td></tr>
+        <tr><td>初始化 / 图捕获</td><td>decode NPUGraph 捕获前分配/固定元数据 buffer；窗口索引 buffer 已分配；不再生成 SMLA metadata（C8 不读它）</td><td><code>_init_dsv41_graph_metadata</code></td></tr>
+        <tr><td>容量预算</td><td>row bytes 528、页字节、padding、PD/HiCache item bytes、DSpark draft 单独计价</td><td>dsv4 configurator</td></tr>
+        <tr><td>正常写入</td><td>post-RoPE KV → 分组量化 → 528 B 记录 → 固定形状 scatter；非法 loc 写 page 0 零值</td><td><code>set_swa_buffer</code> / <code>set_compress_buffer</code></td></tr>
+        <tr><td>正常读取</td><td>窗口 + 压缩两路 <code>kv_quant_sparse_flash_attention</code> → max/sum 合并（sink 一次）→ BF16</td><td><code>_forward_dsv41_c8_attention</code></td></tr>
+        <tr><td>图回放</td><td>每次 replay 前原地刷新 <code>dsv41_win_sparse_indices</code> 等内容，保持地址/形状不变</td><td><code>_refresh_graph_kernel_metadata</code></td></tr>
+        <tr><td>回收 / 迁移</td><td>PD/HiCache 把每页当原始字节搬运：<code>paged_buffer_info()</code> 返回 <code>pa_nd</code>，<code>page_bytes = page_size × 528</code>；draft 与 target 行宽不同时走 <code>DRAFT_SWA</code> sidecar</td><td>现有字节传输框架</td></tr>
+        <tr><td>兼容 / 失败</td><td>旧 BF16 缓存的 host/磁盘数据与 C8 不兼容，需清空；不支持的组合启动时报明确错误（不做静默回退）</td><td>kv hook / config</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout warn"><b>一个隐藏的坑：<code>store_dtype</code></b> A3 NPU 的 V4.1 池以前默认 store_dtype 是 bf16（A5 虽然存 FP8 但 server args 里也强制标成 bf16），所以 <code>paged_buffer_info</code>/<code>create_buffer</code> 里有“只要不是 bf16 就回退到 base（GPU）布局”的判断。改成 int8 后这个判断会走错分支，必须改为由 layout/PA_ND 角色决定。</div>
+
+  <h3>6.4 需要改哪些文件（按模块，不是散落补丁）</h3>
+  <div class="tbl-wrap panel tight">
+    <table>
+      <thead><tr><th>文件</th><th>改动</th><th>为什么</th></tr></thead>
+      <tbody>
+        <tr><td><code>dsv4/dsv4_kv_layout.py</code></td><td>新增 <code>V41_C8</code> layout（528/int8）+ 布局解析函数</td><td>行格式只由 layout 定义一处，池和 configurator 共用，避免几何漂移</td></tr>
+        <tr><td><code>dsv4/dsv4_memory_pool.py</code></td><td>C8 pool buffer；<code>pack_dsv41_c8_rows</code>；固定形状 scatter；<code>set_swa_buffer</code>/<code>set_compress_buffer</code> 分支；修 <code>paged_buffer_info</code>/<code>create_buffer</code></td><td>存储与写入协议归池所有</td></tr>
+        <tr><td><code>attention/ascend_dsv4_backend.py</code></td><td>C8 分支：两路调用 + 合并 helper + window 索引 metadata/replay 刷新 + 跳过 SMLA metadata</td><td>attention 调度与运行时元数据归 backend 所有</td></tr>
+        <tr><td><code>arg_groups/overrides.py</code>、<code>kv_cache_hook.py</code>、<code>fields/model.py</code></td><td>放行 V4.1 A3 的 int8；拒绝不支持组合；帮助文本</td><td>参数入口/能力校验</td></tr>
+        <tr><td><code>pool_configurator.py</code>、<code>dsv4_pool_configurator.py</code></td><td>布局解析 row bytes；拆分 <code>_npu_low_ratio_bf16</code> 的多重含义；DSpark target/draft 分开计价</td><td>容量预算准确</td></tr>
+        <tr><td>测试（单元 CPU 为主）</td><td>布局/打包 oracle/合并数学/dispatch/配置/PD-HiCache 元数据；A3 实机精度与图回放</td><td>可测试性 + 真机 gate</td></tr>
+        <tr><td><code>sgl-kernel-npu</code></td><td><b>不需要新算子</b>，复用 <code>kv_quant_sparse_flash_attention</code>（RoPE0 528 B）与 <code>dynamic_quant</code></td><td>现有 DSA C8 算子已验证 arch22 + NPUGraph</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="pitfalls">
+  <div class="sec-head"><span class="no">07</span><h2>新手易错点、风险与待确认</h2></div>
+  <div class="grid2">
+    <div class="card">
+      <h4>🧠 概念易混</h4>
+      <ul class="small">
+        <li><b>W4A8C8 是三件事</b>：W4 权重、A8 激活、C8 KV cache。只有 C8 是这次新加的参数 <code>--kv-cache-dtype int8</code>。</li>
+        <li><b>512 维不是 1024 个数</b>：512 个值，BF16 每值 2B 才 1024 B；C8 每值 1B 才 512 B。</li>
+        <li><b>528 ≠ 512 + 64</b>：528 = 512 字节数据 + 4 × 4 字节 scale；rope 64 维是 512 的一部分，已旋转、也一起量化。</li>
+        <li><b>RoPE0 不是没有 RoPE</b>：它是算子记录格式（无单独 BF16 rope 尾巴）；V4.1 仍有 64 维 rope，但在量化前已算完。</li>
+        <li><b>scale 用 FP32 存</b>（每个 4 B，共 16 B），不是整数、不是 FP16；别多写/少写 4 字节。</li>
+        <li><b>两路不是“模型两个头”</b>：是同一层 attention 的两类历史 KV：局部窗口（SWA）和长期压缩（C1/C2），它们存在两个独立的池。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🛠️ 实现易错</h4>
+      <ul class="small">
+        <li><b><code>actual_seq_lengths_query</code> 无前导 0</b>：传 <code>cu_seqlens[1:]</code>；decode 是 <code>[1..B]</code>，verify 是 <code>[w, 2w, ...]</code>。</li>
+        <li><b>sink 只能加一次</b>：两路都加 = 分母出现两次 <code>exp(sink)</code>，结果错（第 5 节可拖动体会）。</li>
+        <li><b>空选择不是报错</b>：全 <code>-1</code> 的行算子返回 out/max/sum 全 0；合并时用 <code>sum &gt; 0</code> 判断权重为 0，防 0×∞。</li>
+        <li><b>page 0 保留</b>：非法/占位 loc（≤0）写 page 0 零值；真实数据 slot &gt; 0；dead 行输出最后要 mask 0。</li>
+        <li><b>图捕获要固定形状</b>：不能每步用变长切片/布尔索引新建张量；打包/scatter/合并都走固定形状运算，窗口索引 buffer 原地刷新。</li>
+        <li><b>verify 因果性</b>：算子不做 mask，靠索引自带因果；prefill 的 top-k 由 indexer <code>mask_mode=3</code> 保证，但 DSpark verify/compact 要实测确认，必要时先过滤未来压缩位置。</li>
+        <li><b>draft 是 BF16</b>：target C8 不会让 draft 也 C8；配置器计价要分开 528 与 1024。</li>
+        <li><b>indexer cache 不在内</b>：它仍是 BF16（256 B/行）；若验收要求它 8-bit，是另一条改动线。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>7.1 方案里的主要风险 / 待确认</h3>
+  <div class="grid2">
+    <div class="card"><h4>🎯 精度（最大风险）<span class="tag red">先验证</span></h4><p>全 512 维（包含 64 维 rope）都走 per-128-tile INT8。A5 对应路径是更细粒度的 FP8/FP4；A3 只能按 128 一组。若 GPQA/GSM8K 退化超阈值：备选是用同一算子的 <b>RoPE64 656 B 记录</b>——nope 448 量化、rope 64 留 BF16（query 拆 nope+rope、K 记录多 128 B）；代价是 656 B/行（仍比 1024 B 小 36%）和切片/拼接开销。</p></div>
+    <div class="card"><h4>⚡ 性能 <span class="tag amber">要实测</span></h4><p>BF16 是单次融合算子；C8 要两次算子调用（窗口 K 较小可能效率低）+ 外部 combine（exp/max/乘加）。省了 KV 搬运带宽，但多了调用和逐元素开销；需 A3 实测 TPOT/TTFT。若瓶颈明显，后续可另做融合优化（如融合两路/打包）。</p></div>
+    <div class="card"><h4>🔀 合并与因果 <span class="tag amber">对照验证</span></h4><p>sink 语义、空路处理、verify 场景 top-k 因果性需用参考实现/真机对照 BF16 基线验证；输入/边界、死行 mask、TP padding 裁剪都要测。</p></div>
+    <div class="card"><h4>❓ 需求口径待确认 <span class="tag violet">问清楚</span></h4><p>① <code>auto</code> 是否要在 A3 V4.1 自动选 int8，还是必须显式传？② indexer cache 是否也要求 8-bit？③ DSpark draft KV 是否接受保持 BF16？④ PD/HiCache 是否与 C8 一起上线、旧缓存清理策略？</p></div>
+  </div>
+</section>
+
+<section id="quiz">
+  <div class="sec-head"><span class="no">08</span><h2>自测小测：看看你懂了没</h2><span class="sub">点选项看对错与解释</span></div>
+  <div id="quizList"></div>
+</section>
+
+<section id="refs">
+  <div class="sec-head"><span class="no">09</span><h2>文件索引与延伸阅读</h2></div>
+  <div class="grid2">
+    <div class="card">
+      <h4>📄 文档</h4>
+      <ul class="small">
+        <li><a href="../FE/A3DSV4.1KVCacheINT8适配设计方案/README.md">设计文档：A3 DeepSeek-V4.1 --kv-cache-dtype int8（W4A8C8）适配设计方案</a></li>
+        <li><a href="dsv41-kv-structure-viz.html">图解：DeepSeek-V4.1 SWA / C1·C2 / indexer K·scale</a></li>
+        <li><a href="dsv41-fullpage-transfer-viz.html">图解：一个 full page 如何从 device 搬到 host（HiCache/PD）</a></li>
+        <li><a href="sglang-deepseek-v4.1.md">学习笔记：DeepSeek-V4.1（SGLang 实现视角）</a></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🔎 关键代码位置（基线 main 025d7e90dd，行号会漂移）</h4>
+      <ul class="small">
+        <li><code>python/sglang/srt/hardware_backend/npu/dsv4/dsv4_kv_layout.py</code> — 布局/行宽定义</li>
+        <li><code>python/sglang/srt/hardware_backend/npu/dsv4/dsv4_memory_pool.py</code> — pool、写入、scatter</li>
+        <li><code>python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py</code> — attention、window 索引、图元数据</li>
+        <li><code>python/sglang/srt/arg_groups/kv_cache_hook.py</code> / <code>overrides.py</code> — 参数校验与默认</li>
+        <li><code>python/sglang/srt/model_executor/pool_configurator.py</code> / <code>dsv4_pool_configurator.py</code> — 容量/预算</li>
+        <li><code>sgl-kernel-npu/.../operators/attention/kv_quant_sparse_flash_attention.py</code> — 读取算子 wrapper</li>
+        <li><code>sgl-kernel-npu/tests/python/operators/attention/test_kv_quant_sparse_flash_attention.py</code> — RoPE0/图回放测试</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout"><b>提醒：</b>本页是学习/讲解材料，当前仓库还<b>没有实施</b>这些改动；具体验收数字（精度、耗时）需要按设计文档第 5/6 节的 A3 实机 gate 测出来，不能只凭本页推断。</div>
+</section>
+
+    </main>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">A3 DeepSeek-V4.1 KV Cache INT8（W4A8C8）新手学习页 · 单文件离线可打开 · 配套设计文档在 <code>sglang-docs/FE/A3DSV4.1KVCacheINT8适配设计方案/README.md</code></div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  /* ============ 2.4 量化的 JS 教学演示 ============ */
+  let qSeed = 20261216;
+  let qSelected = 0;
+  let qData = [];
+
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(rng) {
+    let u = 0, v = 0;
+    while (u === 0) u = rng();
+    while (v === 0) v = rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function makeQuantData(seed) {
+    const rng = mulberry32(seed >>> 0);
+    const all = [];
+    for (let g = 0; g < 4; g++) {
+      for (let i = 0; i < 128; i++) {
+        let v;
+        if (g === 0) v = 0.5 + 3.0 * gauss(rng);
+        else if (g === 1) v = 8.0 * gauss(rng);
+        else if (g === 2) v = 1.5 * gauss(rng);
+        else v = 0.02 + 0.4 * gauss(rng);
+        if (g === 2 && i === 37) v = 45.0; // 人为离群值
+        all.push(v);
+      }
+    }
+    qData = [];
+    for (let g = 0; g < 4; g++) {
+      const arr = all.slice(g * 128, (g + 1) * 128);
+      let amax = 0;
+      for (const v of arr) amax = Math.max(amax, Math.abs(v));
+      if (amax < 1e-9) amax = 1e-9;
+      const scale = amax / 127;
+      const q = arr.map((v) => Math.max(-128, Math.min(127, Math.round(v / scale))));
+      const deq = q.map((v) => v * scale);
+      let maxErr = 0, sumErr = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const e = Math.abs(arr[i] - deq[i]);
+        maxErr = Math.max(maxErr, e);
+        sumErr += e;
+      }
+      qData.push({ g, arr, q, deq, scale, amax, maxErr, meanErr: sumErr / arr.length });
+    }
+  }
+  function renderQuant() {
+    const box = $('qgroups');
+    if (!box) return;
+    box.innerHTML = '';
+    const tags = ['cyan', 'green', 'amber', 'violet'];
+    qData.forEach((qg) => {
+      const div = document.createElement('div');
+      div.className = 'qgroup' + (qg.g === qSelected ? ' sel' : '');
+      div.onclick = () => { qSelected = qg.g; renderQuant(); };
+      div.innerHTML =
+        '<div class="gt"><span>组 ' + qg.g + '（维度 ' + (qg.g * 128) + '–' + (qg.g * 128 + 127) + '）</span>' +
+        '<span class="tag ' + tags[qg.g] + '">× ' + qg.scale.toFixed(4) + '</span></div>' +
+        '<div class="gl">amax=<b>' + qg.amax.toFixed(2) + '</b> · scale=<b>' + qg.scale.toFixed(5) + '</b><br>' +
+        'INT8 范围 <b>' + Math.min.apply(null, qg.q) + ' .. ' + Math.max.apply(null, qg.q) + '</b><br>' +
+        '最大误差 <b>' + qg.maxErr.toFixed(3) + '</b> · 平均误差 <b>' + qg.meanErr.toFixed(3) + '</b></div>';
+      box.appendChild(div);
+    });
+    const qg = qData[qSelected];
+    const n = 48;
+    const vals = qg.arr.slice(0, n);
+    const deq = qg.deq.slice(0, n);
+    let maxAbs = 1e-9, maxIdx = 0;
+    for (let i = 0; i < vals.length; i++) {
+      if (Math.abs(vals[i]) > maxAbs) { maxAbs = Math.abs(vals[i]); maxIdx = i; }
+    }
+    const W = 760, H = 150, padL = 8, padR = 8, padT = 10, padB = 14;
+    const midY = padT + (H - padT - padB) / 2;
+    const yScale = ((H - padT - padB) / 2) / maxAbs;
+    const xStep = (W - padL - padR) / (n - 1);
+    const pts = (arr) => arr.map((v, i) => (padL + i * xStep).toFixed(1) + ',' + (midY - v * yScale).toFixed(1)).join(' ');
+    const dots = vals.map((v, i) => '<circle cx="' + (padL + i * xStep).toFixed(1) + '" cy="' + (midY - deq[i] * yScale).toFixed(1) + '" r="2.1" fill="#22d3ee"/>').join('');
+    const svg =
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="原始值与量化反量化值对比">' +
+      '<line x1="' + padL + '" y1="' + midY + '" x2="' + (W - padR) + '" y2="' + midY + '" stroke="rgba(148,163,184,.35)" stroke-dasharray="4 4"/>' +
+      '<polyline points="' + pts(vals) + '" fill="none" stroke="#6ea8fe" stroke-width="1.8" opacity=".9"/>' +
+      '<polyline points="' + pts(deq) + '" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+      dots + '</svg>';
+    const sampleX = vals[maxIdx], sampleQ = qg.q[maxIdx], sampleD = deq[maxIdx];
+    const detail =
+      '<div class="qchart">' + svg + '</div>' +
+      '<div class="legend"><span><span class="dot" style="background:var(--blue)"></span>原始 BF16 值（前 48 个）</span>' +
+      '<span><span class="dot" style="background:var(--cyan)"></span>反量化值 q × scale</span></div>' +
+      '<div class="qstats"><span>反量化公式：<b>latent = q × scale</b></span><span>本组 scale = <b>' + qg.scale.toFixed(6) + '</b></span>' +
+      '<span>最大绝对误差 <b>' + qg.maxErr.toFixed(4) + '</b></span><span>平均绝对误差 <b>' + qg.meanErr.toFixed(4) + '</b></span></div>' +
+      '<div class="formula-line">举本组最大绝对值样本 x[' + maxIdx + ']：x = <b>' + sampleX.toFixed(4) + '</b> → q = round(x / scale) = <b>' + sampleQ + '</b> → 反量化 = ' + sampleQ + ' × ' + qg.scale.toFixed(6) + ' = <b>' + sampleD.toFixed(4) + '</b>（误差 ' + Math.abs(sampleX - sampleD).toFixed(4) + '）</div>' +
+      (qg.g === 2 ? '<div class="callout warn small" style="margin-top:6px">组 2 有一个人为的离群值 45，把整组的 amax 拉大 → scale 变大 → 其他普通值量化步长变粗、误差变大。这就是分组 scale 和高精度（FP32）scale 的意义，也是为什么需要做精度验收。</div>' : '');
+    $('qDetail').innerHTML = detail;
+  }
+  makeQuantData(qSeed);
+  renderQuant();
+  const qReroll = $('qReroll');
+  if (qReroll) qReroll.addEventListener('click', () => {
+    qSeed = (Math.imul(qSeed, 1664525) + 1013904223) >>> 0;
+    makeQuantData(qSeed); qSelected = 0; renderQuant();
+  });
+
+  /* ============ 3. 写入 stepper ============ */
+  const wStepEls = Array.prototype.slice.call(document.querySelectorAll('.wstep'));
+  const wNodes = Array.prototype.slice.call(document.querySelectorAll('#wPipe .node'));
+  const wStepBtns = $('wStepBtns');
+  let wStep = 0;
+  if (wStepBtns) {
+    for (let i = 0; i < wStepEls.length; i++) {
+      const b = document.createElement('button');
+      b.textContent = String(i + 1);
+      b.addEventListener('click', () => { wStep = i; renderWrite(); });
+      wStepBtns.appendChild(b);
+    }
+  }
+  function renderWrite() {
+    if (!wStepEls.length) return;
+    wStep = Math.max(0, Math.min(wStepEls.length - 1, wStep));
+    wStepEls.forEach((el, i) => { el.style.display = (i === wStep) ? '' : 'none'; });
+    wNodes.forEach((el, i) => { el.classList.toggle('on', i === wStep); });
+    if (wStepBtns) {
+      Array.prototype.forEach.call(wStepBtns.children, (b, i) => {
+        b.setAttribute('aria-pressed', i === wStep ? 'true' : 'false');
+      });
+    }
+    if ($('wPrev')) $('wPrev').disabled = wStep === 0;
+    if ($('wNext')) $('wNext').disabled = wStep === wStepEls.length - 1;
+  }
+  if ($('wPrev')) $('wPrev').addEventListener('click', () => { wStep--; renderWrite(); });
+  if ($('wNext')) $('wNext').addEventListener('click', () => { wStep++; renderWrite(); });
+  renderWrite();
+
+  /* ============ 4. 读取 stepper + ratio 切换 ============ */
+  const rStepEls = Array.prototype.slice.call(document.querySelectorAll('.rstep'));
+  const rStepBtns = $('rStepBtns');
+  const ratioSel = $('ratioSel');
+  const laneWin = $('laneWin'), laneCmp = $('laneCmp'), mergeBox = $('mergeBox');
+  let rStep = 0, ratio = 1;
+  const step2Original = rStepEls[2] ? rStepEls[2].innerHTML : '';
+  const step2Skip =
+    '<h4><span class="stepno">3</span>纯 SWA 层（ratio = 0）：跳过压缩路</h4>' +
+    '<p>ratio = 0 的层（例如最前面的 SWA-only 层）没有压缩 KV 池，也没有 <code>c{ratio}_topk_indices</code> 和压缩页表。所以只调用一次窗口路算子，直接进入合并步骤（<code>w<sub>c</sub> = 0</code>）。</p>';
+  if (rStepBtns) {
+    for (let i = 0; i < rStepEls.length; i++) {
+      const b = document.createElement('button');
+      b.textContent = String(i + 1);
+      b.addEventListener('click', () => { rStep = i; renderRead(); });
+      rStepBtns.appendChild(b);
+    }
+  }
+  if (ratioSel) {
+    Array.prototype.forEach.call(ratioSel.querySelectorAll('button'), (b) => {
+      b.addEventListener('click', () => {
+        ratio = Number(b.getAttribute('data-r'));
+        Array.prototype.forEach.call(ratioSel.querySelectorAll('button'), (x) => {
+          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+        });
+        renderRead();
+      });
+    });
+  }
+  function renderRead() {
+    if (!rStepEls.length) return;
+    rStep = Math.max(0, Math.min(rStepEls.length - 1, rStep));
+    rStepEls.forEach((el, i) => {
+      el.style.display = (i === rStep) ? '' : 'none';
+      el.classList.toggle('active', i === rStep);
+    });
+    if (rStepEls[2]) {
+      rStepEls[2].innerHTML = (ratio === 0 && rStep === 2) ? step2Skip : step2Original;
+    }
+    if (rStepBtns) {
+      Array.prototype.forEach.call(rStepBtns.children, (b, i) => {
+        b.setAttribute('aria-pressed', i === rStep ? 'true' : 'false');
+      });
+    }
+    const hasCmp = ratio > 0;
+    if (laneCmp) laneCmp.classList.toggle('off', !hasCmp);
+    if (laneWin) {
+      laneWin.classList.toggle('active', rStep === 0 || rStep === 1);
+      laneWin.classList.toggle('dim', rStep === 2 || rStep === 3);
+    }
+    if (laneCmp) {
+      laneCmp.classList.toggle('active', hasCmp && (rStep === 0 || rStep === 1 || rStep === 2));
+      laneCmp.classList.toggle('dim', rStep === 3);
+    }
+    if (mergeBox) mergeBox.classList.toggle('active', rStep === 3);
+    if ($('rPrev')) $('rPrev').disabled = rStep === 0;
+    if ($('rNext')) $('rNext').disabled = rStep === rStepEls.length - 1;
+  }
+  if ($('rPrev')) $('rPrev').addEventListener('click', () => { rStep--; renderRead(); });
+  if ($('rNext')) $('rNext').addEventListener('click', () => { rStep++; renderRead(); });
+  renderRead();
+
+  /* ============ 4.1 窗口索引演示 ============ */
+  const posSlider = $('posSlider');
+  function renderWin() {
+    if (!posSlider) return;
+    const pos = Number(posSlider.value);
+    const W = 4;
+    if ($('posOut')) $('posOut').textContent = String(pos);
+    const len = Math.min(pos + 1, W);
+    const start = Math.max(0, pos - W + 1);
+    const ids = [];
+    for (let i = 0; i < W; i++) ids.push(i < len ? start + i : -1);
+    let html = '';
+    ids.forEach((v) => {
+      const cls = v >= 0 ? 'wc valid' : 'wc pad';
+      html += '<div class="' + cls + '">' + (v >= 0 ? v : '-1') + '</div>';
+    });
+    if ($('winvis')) $('winvis').innerHTML = html;
+    if ($('winFormula')) {
+      $('winFormula').innerHTML =
+        'position = <b>' + pos + '</b>，W = ' + W +
+        ' → valid_len = min(' + (pos + 1) + ', ' + W + ') = <b>' + len + '</b>' +
+        ' → start = max(0, ' + pos + ' − ' + W + ' + 1) = <b>' + start + '</b>' +
+        ' → 索引 = <b>[' + ids.join(', ') + ']</b>';
+    }
+  }
+  if (posSlider) posSlider.addEventListener('input', renderWin);
+  renderWin();
+
+  /* ============ 5. 合并计算器 ============ */
+  function renderCalc() {
+    const mw = Number($('cwMax').value), sw = Number($('cwSum').value);
+    const mc = Number($('ccMax').value), sc = Number($('ccSum').value);
+    const sk = Number($('csSink').value);
+    for (const [id, val] of [['cwMaxO', mw], ['cwSumO', sw], ['ccMaxO', mc], ['ccSumO', sc], ['csSinkO', sk]]) {
+      if ($(id)) $(id).textContent = val.toFixed(1);
+    }
+    const activeW = sw > 0, activeC = sc > 0;
+    let m = 0;
+    if (activeW && activeC) m = Math.max(mw, mc);
+    else if (activeW) m = mw;
+    else if (activeC) m = mc;
+    const ww = activeW ? sw * Math.exp(mw - m) : 0;
+    const wc = activeC ? sc * Math.exp(mc - m) : 0;
+    const twice = $('sinkTwice') && $('sinkTwice').checked;
+    const ws = (twice ? 2 : 1) * Math.exp(sk - m);
+    const denom = ww + wc + ws;
+    const pct = (x) => denom > 0 ? (100 * x / denom) : 0;
+    const bar = $('weightBar');
+    if (bar) {
+      const ps = [['ww', ww, '#22d3ee', '窗口 ' + pct(ww).toFixed(1) + '%'],
+                  ['wc', wc, '#34d399', '压缩 ' + pct(wc).toFixed(1) + '%'],
+                  ['ws', ws, '#fbbf24', 'sink ' + pct(ws).toFixed(1) + '%']];
+      bar.innerHTML = ps.map(([cls, val, col, label]) => {
+        const p = pct(val);
+        if (p < 0.05) return '';
+        return '<div class="' + cls + '" style="width:' + p.toFixed(2) + '%;background:' + col + '" title="' + label + '">' + (p > 9 ? label : '') + '</div>';
+      }).join('');
+    }
+    const out = $('calcOut');
+    if (out) {
+      let html = '';
+      html += 'm = max(max_w, max_c) = <b>' + m.toFixed(2) + '</b><br>';
+      html += 'w_w = sum_w × exp(max_w − m) = ' + sw.toFixed(1) + ' × exp(' + (mw - m).toFixed(2) + ') = <b>' + ww.toFixed(3) + '</b>（' + pct(ww).toFixed(1) + '%）<br>';
+      html += 'w_c = sum_c × exp(max_c − m) = ' + sc.toFixed(1) + ' × exp(' + (mc - m).toFixed(2) + ') = <b>' + wc.toFixed(3) + '</b>（' + pct(wc).toFixed(1) + '%）<br>';
+      html += 'w_sink = ' + (twice ? '<span class="bad">2 × </span>' : '') + 'exp(' + sk.toFixed(1) + ' − ' + m.toFixed(2) + ') = <b>' + ws.toFixed(3) + '</b>（' + pct(ws).toFixed(1) + '%）<br>';
+      html += '总分母 = <b>' + denom.toFixed(3) + '</b>；out = (out_w × ' + pct(ww).toFixed(1) + '% + out_c × ' + pct(wc).toFixed(1) + '%)<br>';
+      html += 'sink 不产出 value，只占分母 → 窗口+压缩实际只占 <b>' + (100 - pct(ws)).toFixed(1) + '%</b>。<br>';
+      if (twice) html += '<span class="bad">⚠ 错误：sink 被加了两次，分母虚增，窗口/压缩输出被额外缩小！</span>';
+      else if (ws > ww + wc) html += '<span class="soft">sink 权重很大：输出被显著缩小（类似“看向一个不存在的虚拟 token”）。</span>';
+      if (!activeW && !activeC) html += '<span class="bad">两路 sum 都为 0：分母只剩 sink，输出为 0。</span>';
+      out.innerHTML = html;
+    }
+  }
+  ['cwMax', 'cwSum', 'ccMax', 'ccSum', 'csSink', 'sinkTwice'].forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener('input', renderCalc);
+    if (el) el.addEventListener('change', renderCalc);
+  });
+  renderCalc();
+
+  /* ============ 8. 自测题 ============ */
+  const quizData = [
+    {
+      q: '--kv-cache-dtype int8 主要改变的是什么？',
+      opts: ['模型权重的量化格式', 'KV cache 的存储/读取格式', 'tokenizer 的配置', '模型的层数'],
+      ans: 1,
+      why: '--kv-cache-dtype 只决定 KV cache 怎么存/怎么读。W4A8 是权重/激活量化，和这个参数是两条线；W4A8C8 = W4A8 权重 + C8(KV cache INT8)。'
+    },
+    {
+      q: 'C8 一行为什么是 528 字节？',
+      opts: ['512 个 BF16 的一半 = 512 B', '512 个 INT8（512 B）+ 4 个 FP32 scale（16 B）', '448 个 INT8 + 64 个 BF16 rope + 16 B scale', '512 个 INT8 + 64 个 BF16 rope = 528 B'],
+      ans: 1,
+      why: 'V4.1 的 512 维 latent 整体量化为 512 个 INT8 字节，每 128 维一组 → 4 个 FP32 scale = 4×4=16 字节，总共 512+16=528 B。若还单独留 64 维 BF16 rope，就是 DSA 的 656 B RoPE64 记录，不是 V4.1 默认的 528 B。'
+    },
+    {
+      q: '为什么读取一次 attention 要调用两次 kv_quant_sparse_flash_attention？',
+      opts: ['因为模型有两个 attention 层', '因为 SWA 窗口 KV 和压缩 C1/C2 KV 存在不同池、用不同页表和不同索引，而单次算子只接收一套 packed_kv/block_table/sparse_indices', '因为一次只能处理 256 维', '因为 Q 是 BF16 而 KV 是 INT8'],
+      ans: 1,
+      why: '算子接口一次只接受一份 packed_kv、一份 block_table 和一组 sparse_indices。V4.1 每层 attention 同时看两类历史：窗口池的显式窗口索引，和压缩池的 top-k 索引。所以拆成两路调用，再用返回的 max/sum 合并。ratio=0 的纯 SWA 层没有压缩池，只调一次。'
+    },
+    {
+      q: 'attention sink 在两路合并时应该怎么处理？',
+      opts: ['窗口和压缩两路各自的分母都加一次 exp(sink)', '只在总分母里加一次 exp(sink − m)', '完全忽略 sink', '把 sink 加到 query 上'],
+      ans: 1,
+      why: 'sink 等价于一个只有分母贡献、没有 value 的虚拟 token：总分母只应多出 exp(sink − m) 一次。如果两路各加一次，就变成 2×exp(sink)，分母被算两遍，结果错误（第 5 节计算器可以切到错误演示看）。'
+    },
+    {
+      q: '传给 kv_quant_sparse_flash_attention 的 actual_seq_lengths_query 应该是什么？',
+      opts: ['完整的 cu_seqlens：[0, x1, x1+x2, ...]', '去掉前导 0 的 B 个前缀和：[x1, x1+x2, ...]（即 cu_seqlens[1:]）', '每个请求的 query 原始长度 [x1, x2, ...] 的普通列表', '可以传 None'],
+      ans: 1,
+      why: '该算子要求 [B] 的累计 query 长度前缀和且没有前导 0。SGLang 内部常用带前导 0 的 cu_seqlens（B+1 个），所以调用时要 slice 掉第一个 0。decode 时它是 [1,2,...,B]，verify 时是 [w,2w,...,Bw]。'
+    },
+    {
+      q: 'V4.1 的 C8 是在什么时机把 KV 量化打包的？',
+      opts: ['读取 attention 时边读边量化', '模型算出 post-RoPE 的 BF16 KV 后、写入 KV 池时（set_swa_buffer / set_compress_buffer）', '模型加载权重时', '在 tokenizer 里'],
+      ans: 1,
+      why: '写入时机在 RMSNorm + 部分 RoPE 之后：SWA 经 store_cache → set_swa_buffer；压缩 KV 由源层 compressor 算出后走 set_compress_buffer。写入时用 dynamic_quant 按 128 维分组量化并拼 528 B 记录，之后缓存里只存 INT8 记录，不再保留 BF16 副本。'
+    },
+    {
+      q: '这次的 W4A8C8 适配里，indexer cache 会变成什么样？',
+      opts: ['自动变成 INT8 128 + FP16 scale', '保持不变（A3 仍 BF16 256 B/行），它不由 --kv-cache-dtype 控制', '自动变成 FP4', '被删掉'],
+      ans: 1,
+      why: '--kv-cache-dtype 控制的是主 KV（SWA/C1/C2）。indexer K 池是独立存储，A3 上当前是 BF16 128 维 = 256 B/行，本期不变。如果验收规格也要求它变成 8-bit，需要走另一条改动线（如 --indexer-kv-cache-dtype 或 indexer 量化方案）。'
+    },
+    {
+      q: '如果全 512 维 per-128 INT8 量化精度不达标，方案里的备选是什么？',
+      opts: ['改用 FP8（A3 上不支持这条路径）', '使用同一算子的 RoPE64 656 B 记录：nope 448 量化，rope 64 留 BF16，query 拆成 nope+rope', '直接把 KV 清空', '把模型层数减半'],
+      ans: 1,
+      why: 'A3 没有 FP8 稀疏注意力路径；备选是同算子支持的 656 B 记录，把 64 维 rope 保留 BF16（nope 448 做 int8 量化 + 4 个 scale），行宽 656 B 仍比 BF16 1024 B 省 36%，代价是更大的行宽和 query 拆分/补零的额外开销。'
+    },
+    {
+      q: '图捕获（NPUGraph）下，为什么无效 loc 要写到保留 page 0、而且所有写入保持固定形状？',
+      opts: ['为了省显存', '图回放要求形状/地址稳定，不能用随数据变化的动态切片或布尔索引；page 0 保留可以让 padding 行安全写零而不覆盖真实 KV', '因为 page 0 是模型参数', '为了兼容 FP8'],
+      ans: 1,
+      why: 'NPU graph 把操作和地址固定下来，重放时不能按实际有效行数动态改形状/新建张量。写入和合并都写成固定形状运算；占位 loc（≤0）的行被清零后写到不存真实数据的 page 0。窗口索引等元数据则在捕获时分配好固定 buffer，并在 replay 前原地刷新。'
+    }
+  ];
+  (function renderQuiz() {
+    const box = $('quizList');
+    if (!box) return;
+    quizData.forEach((item, qi) => {
+      const qDiv = document.createElement('div');
+      qDiv.className = 'quiz-q';
+      const h = document.createElement('h4');
+      h.innerHTML = '<span class="qn">Q' + (qi + 1) + '</span><span>' + item.q + '</span>';
+      qDiv.appendChild(h);
+      const opts = document.createElement('div');
+      opts.className = 'opts';
+      const explain = document.createElement('div');
+      explain.className = 'explain';
+      explain.innerHTML = '<b>解释：</b>' + item.why;
+      let answered = false;
+      item.opts.forEach((text, oi) => {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.textContent = String.fromCharCode(65 + oi) + '. ' + text;
+        b.addEventListener('click', () => {
+          if (answered) return;
+          answered = true;
+          Array.prototype.forEach.call(opts.children, (ob, idx) => {
+            ob.disabled = true;
+            if (idx === item.ans) ob.classList.add('correct');
+          });
+          if (oi !== item.ans) b.classList.add('wrong');
+          explain.classList.add('show');
+        });
+        opts.appendChild(b);
+      });
+      qDiv.appendChild(opts);
+      qDiv.appendChild(explain);
+      box.appendChild(qDiv);
+    });
+  })();
+})();
+</script>
+</body>
+</html>
