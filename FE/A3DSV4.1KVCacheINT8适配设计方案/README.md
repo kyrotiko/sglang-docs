@@ -190,6 +190,21 @@ V4.1 每层 attention 由两路组成：SWA 窗口（`swa_kv_pool` / `swa_page_t
 
 ---
 
+### 3.7 A3 多卡 DSpark 的启动顺序（2026-12-18 实机补充）
+
+`dsv4` 的 BF16 草稿通过自定义 AiCPU 算子 `SparseFlashMlaMetadata` 生成注意力元数据。HCCL 是昇腾的集合通信库，第一次在 TP 组上执行 `all_reduce` 才会拉起通信进程 HCCP。A3 在加载权重时就可能启动自定义 AiCPU 进程。等到建图才初始化 HCCP，会导致后续自定义任务发到错误的进程。
+
+215 的 CANN 9.2.0 设备日志中，自定义 AiCPU 的 PID 是 32274，HCCP 的 PID 是 1773。失败时设备调度表中的 `device pid user` 是 1773，驱动报 `Grp sched_mode does not match`。在不加载模型、不创建图的八路对照中，输入张量保持不变，结果如下。
+
+| 调用顺序 | 第二次元数据调用 |
+| --- | --- |
+| `all_reduce` → 元数据 → 元数据 | 8/8 成功 |
+| 元数据 → `all_reduce` → 元数据 | 8/8 报 `507018`，`SparseFlashMlaMetadata` 返回 `0x2a` |
+
+将原有的 A3 `dsv4` 多卡预热从每个图后端的构造函数提前到并行组初始化完成时，复用 `--pre-warm-nccl` 对应的预热路径。每个 TP 组只需在这一阶段完成一次同步。显式指定该参数时仍走原来的预热路径。单卡、其他注意力后端和 A5 保留原有默认行为。这个顺序约束不依赖 KV 精度，主模型 C8 和草稿 BF16 的缓存格式、预算及算子保持不变。
+
+原提交 `48cc843e34` 可显式加 `--pre-warm-nccl` 复现成功配置。215 上保留的启动脚本使用带自动预热补丁的检出，直接运行即可。独立顺序实验记录在 `$HOME/logs/trial-dspark-hccl-rFDaGj/`。
+
 ## 4. 代码改动清单（主要均为 `sglang/`）
 
 1. `python/sglang/srt/hardware_backend/npu/dsv4/dsv4_kv_layout.py`
@@ -235,6 +250,38 @@ V4.1 每层 attention 由两路组成：SWA 窗口（`swa_kv_pool` / `swa_page_t
      - 回归：同机跑 BF16 基线、V4.1 A5 冒烟、DSA `--kv-cache-dtype int8` 单测/冒烟。
 
 ---
+
+### 5.3 在 215 上复查 DSpark
+
+设备为 8 张 A3 卡共 16 个 NPU，容器 `yy_test` 使用 `cann9.2.0-a3-B069.post2` 和 `sgl-kernel-npu 2026.11.0.post4`。本轮使用 1017 W4A8 权重，TP16、EP16、注意力 DP16，主 KV 为 INT8，索引和草稿 KV 为 BF16。每页 128 个位置，静态验证，单请求每轮提出 5 个草稿 token，主模型一次验证 6 个位置。预填充走普通执行，主模型和草稿模型都捕获 batch 1、2 的验证图。
+
+与 cookbook 的 A3 W8A8、注意力 DP8 示例相比，这里将 Engram 表放在主机内存，开启前缀缓存，设置 `DEEPEP_HCCL_BUFFSIZE=1400`，按每路最多 2 个请求、每个请求 6 个位置设置 `SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=16`。上下文上限 8192，实际每路预填充分块 256。提高图的批量或草稿块宽度时，需要重新核算通信容量。
+
+在 215 的 `yy_test` 内运行 [serve_a3_c8_dspark.sh](../../scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_c8_dspark.sh)。脚本开头的 `REPO` 指定源码目录，`MODEL` 指定权重目录。服务在前台运行，日志直接输出到终端。
+
+```bash
+bash "$HOME/repos/sglang-docs/scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_c8_dspark.sh"
+```
+
+日志中 `HCCL warmup completed` 应早于 `Load weight begin`。看到 `ready to roll` 后，在同机另一个终端访问 `http://127.0.0.1:30000/server_info`，核对 `kv_cache_dtype=int8` 和 `speculative_algorithm=DSPARK`。结束时在启动终端按 Ctrl+C 停止服务。
+
+`spec_verify_ct` 记录主模型验证了多少轮。`spec_accept_length` 包含主模型给出的额外 token，所以草稿块大小为 5 时，每轮最多可以输出 6 个 token。连续列数非常容易预测，这类请求用于验证执行路径，接受率不代表日常对话表现。
+
+原始列数提示只给出了前两个数。一次中间版本测试中，模型在第 4 个输出 token 写了省略号，原样重试又逐个列数。候选诊断显示第二个提示在该位置的两个最高对数概率相等。跨页用例额外给出前八个数字并明确要求逐个列数。原始请求和输出保存在下节的实机记录中。以上功能检查不能用来判断量化引入的精度变化。
+
+### 5.4 2026-12-18 最终验证记录（215，UTC）
+
+源码为 `48cc843e34` 加运行时补丁。补丁 SHA256 为 `b58d918665913a7a5e7b654f6bbac12e52988d482703c0bfaba04f74efd55b22`。完整记录位于 `$HOME/logs/serve-a3-c8-dspark-20261218-081752-WmRM4Z/`，以下目录均相对该路径。启动进程和 5 个客户端任务退出码均为 0。
+
+| 记录 | 结果 |
+| --- | --- |
+| `startup.log`、`trial-q1jrNt/runtime.patch` | 16 路均先预热再加载，主图和草稿图全部捕获。DP0 主图耗时 9.77 秒，草稿图 1.76 秒，捕获后剩余 18.56 GB。 |
+| `trial-ALMwkB/` | 算术返回 `17×23=391`。2157 token 的长文两次均返回 `73426。`，第二次在设备命中 2048 token。两个 96 token 请求各验证 16 轮。 |
+| `trial-0vmsig/match.json` | 对照无投机 C8 的 `serve-a3-c8-tp16-20261218-071024-Kh10M3/trial-MX2PJG`，聊天文本、长文、重复请求和两路续写的输出一致。 |
+| `trial-KENONk/` | 原始提示两路各 384 token，分别验证 65、64 轮，DP0 解码图计数增加 65。 |
+| `trial-JY0EIN/`、`trial-lo1e7N/` | 明确列数的两轮输出 token ID 完全一致。每轮两路各验证 64 次，DP0 图计数每轮增加 64，回退次数为 0。 |
+
+本轮只覆盖单机静态验证和上述请求。未做 BF16 主 KV 精度基准、正式吞吐测试、compact 模式、分离部署或 HiCache 实机验收。
 
 ## 6. 风险与待确认项
 
