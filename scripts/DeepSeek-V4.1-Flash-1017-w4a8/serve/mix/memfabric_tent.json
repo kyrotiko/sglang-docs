@@ -1,0 +1,21 @@
+{
+    "metadata_type": "p2p",
+    "rpc_server_hostname": "127.0.0.1",
+    "rpc_server_port": 0,
+    "log_level": "info",
+    "transports": {
+        "memfabric": {"enable": false},
+        "ascend_direct": {"enable": false},
+        "rdma": {"enable": false},
+        "tcp": {"enable": true},
+        "shm": {"enable": false},
+        "gds": {"enable": false},
+        "hp_tcp": {"enable": false},
+        "fabric": {"enable": false},
+        "mnnvl": {"enable": false},
+        "nvlink": {"enable": false}
+    },
+    "policy": [
+        {"name": "default_memory", "segment_type": "memory", "transports": ["tcp"]}
+    ]
+}

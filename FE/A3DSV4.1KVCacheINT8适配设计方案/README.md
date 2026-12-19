@@ -243,7 +243,7 @@ V4.1 每层 attention 由两路组成：SWA 窗口（`swa_kv_pool` / `swa_page_t
    - `kv_quant_sparse_flash_attention` RoPE0 INT8：K=128（窗口）/512/2048（压缩）、多 batch prefill TND、page size 64/128、空选择/尾部 `-1`、NPUGraph capture/replay；用 `torch_native`/CPU 参考或 BF16 `sparse_flash_mla` 对比（含 sink 合并后的输出误差，量化误差范围内）；
    - 确认镜像已有该 RoPE0/graph 版本算子；若不满足先升级 sgl-kernel-npu wheel。
 2. **后端/模型级**：
-   - A3 DSV4.1-Flash W4A8（现有 `sglang-docs/scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake.sh` 同配置）加 `--kv-cache-dtype int8`，对照同配置 BF16 KV 基线：
+   - A3 DSV4.1-Flash W4A8 沿用原 CP8、MegaMoE 和 Mooncake 配置，加 `--kv-cache-dtype int8`，对照同配置 BF16 KV 基线。
      - 精度：GPQA Diamond 198 题、GSM8K 200 题（同 harness/采样）；检查 KV cache 量化是否造成超阈值退化（同时验证 DSpark verify 的 causal topk 行为）；不达标时评估 §7 的 656 B RoPE64 备选；
      - 功能：prefill/decode/verify（DSpark static/compact）、长上下文（128K/1M）、prefix/radix cache、CP8（脚本启用 `--enable-prefill-cp`）以及 PD/HiCache（若组合使用）；
      - 性能/显存：KV 池占用按 528/1024 下降、decode TPOT/TTFT/prefill 吞吐对比 BF16 基线；观察两路 attention 调用与 combine 的额外开销、图捕获/回放无 host sync、无回退 eager；记录量化+打包+scatter 对 decode step 的耗时；
@@ -251,16 +251,18 @@ V4.1 每层 attention 由两路组成：SWA 窗口（`swa_kv_pool` / `swa_page_t
 
 ---
 
-### 5.3 在 215 上复查 DSpark
+### 5.3 215 上的 DSpark 历史验证配置
+
+本节及 §5.4 记录 2026-12-18 的 8K 验证。原入口保存在文档仓提交 `51ea1af` 的 `scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_c8_dspark.sh`。当前 [serve_c8.sh](../../scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_c8.sh) 已按同目录 `serve.sh` 对齐，上下文上限为 139264，关闭了 Prefill 和 Decode 图。下列建图和输出结果仅适用于当时的配置。
 
 设备为 8 张 A3 卡共 16 个 NPU，容器 `yy_test` 使用 `cann9.2.0-a3-B069.post2` 和 `sgl-kernel-npu 2026.11.0.post4`。本轮使用 1017 W4A8 权重，TP16、EP16、注意力 DP16，主 KV 为 INT8，索引和草稿 KV 为 BF16。每页 128 个位置，静态验证，单请求每轮提出 5 个草稿 token，主模型一次验证 6 个位置。预填充走普通执行，主模型和草稿模型都捕获 batch 1、2 的验证图。
 
 与 cookbook 的 A3 W8A8、注意力 DP8 示例相比，这里将 Engram 表放在主机内存，开启前缀缓存，设置 `DEEPEP_HCCL_BUFFSIZE=1400`，按每路最多 2 个请求、每个请求 6 个位置设置 `SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=16`。上下文上限 8192，实际每路预填充分块 256。提高图的批量或草稿块宽度时，需要重新核算通信容量。
 
-在 215 的 `yy_test` 内运行 [serve_a3_c8_dspark.sh](../../scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_c8_dspark.sh)。脚本开头的 `REPO` 指定源码目录，`MODEL` 指定权重目录。服务在前台运行，日志直接输出到终端。
+如需复查历史结果，可在文档仓根目录查看当时的完整启动脚本。其 `REPO` 指向带 HCCL 自动预热补丁的检出。
 
 ```bash
-bash "$HOME/repos/sglang-docs/scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_c8_dspark.sh"
+git show 51ea1af:scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_c8_dspark.sh
 ```
 
 日志中 `HCCL warmup completed` 应早于 `Load weight begin`。看到 `ready to roll` 后，在同机另一个终端访问 `http://127.0.0.1:30000/server_info`，核对 `kv_cache_dtype=int8` 和 `speculative_algorithm=DSPARK`。结束时在启动终端按 Ctrl+C 停止服务。

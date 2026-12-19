@@ -1,25 +1,16 @@
 #!/usr/bin/env bash
-# Ascend 950DT, single node. Keep the service settings from AkiYangDev/sglang#25.
 set -eo pipefail
-umask 077
-src="$HOME/repos/sglang-ascend"
-revision=1633629bb62eef364074aee22327bdd0563d9b0b
-if [[ $(git -C "$src" rev-parse HEAD) != "$revision" ]]; then
-    printf 'Expected Ascend/sglang %s in %s\n' "$revision" "$src" >&2
-    exit 1
-fi
-mkdir -p "$HOME/logs"
-run=$(mktemp -d "$HOME/logs/serve-a5-prefill-64k-l1-$(date +%Y%m%d-%H%M%S)-XXXXXX")
-printf 'Service log: %s/startup.log\n' "$run"
-exec > >(tee "$run/startup.log") 2>&1
-printf '%s\n' "$$" > "$run/server.pid"
-sha256sum "$0"
+
+REPO="$HOME/repos/sglang-ascend"
+MODEL=/mnt/share/weight/DeepSeek-V4.1-Flash-1017
+ENABLE_DSPARK=${ENABLE_DSPARK:-1}
+cd "$REPO"
 
 source /usr/local/Ascend/cann/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
 driver=/usr/local/Ascend/driver/lib64
 export LD_LIBRARY_PATH="$driver/driver:$driver/common:$driver:${LD_LIBRARY_PATH:-}"
-export PYTHONPATH="$src/python${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$REPO/python${PYTHONPATH:+:$PYTHONPATH}"
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 export ASCEND_USE_FIA=1
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
@@ -73,9 +64,23 @@ export DEEPEP_NORMAL_LONG_SEQ_ROUND=16
 export DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=2048
 export DEEPEP_HCCL_BUFFSIZE=1800
 
+dspark_args=()
+case "$ENABLE_DSPARK" in
+    1)
+        export SGLANG_RAGGED_VERIFY_MODE=static
+        dspark_args=(
+            --speculative-algorithm DSPARK
+            --speculative-draft-attention-backend ascend
+            --speculative-dspark-block-size 5
+        )
+        ;;
+    0) ;;
+    *) printf 'ENABLE_DSPARK must be 0 or 1, got %s\n' "$ENABLE_DSPARK" >&2; exit 2 ;;
+esac
+
 # DP8 divides the global chunk into 13184 rows per attention rank.
 exec python3 -m sglang.launch_server \
-    --model-path /mnt/share/weight/DeepSeek-V4.1-Flash-1017 \
+    --model-path "$MODEL" \
     --served-model-name dsv4 \
     --host 127.0.0.1 \
     --port 30000 \
@@ -105,6 +110,7 @@ exec python3 -m sglang.launch_server \
     --ep-size 8 \
     --moe-a2a-backend ascend_ops \
     --moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency"}' \
+    "${dspark_args[@]}" \
     --enable-eplb \
     --ep-dispatch-algorithm dynamic \
     --ep-num-redundant-experts 16 \

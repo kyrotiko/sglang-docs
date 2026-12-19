@@ -1,26 +1,22 @@
 #!/usr/bin/env bash
-# A3 B069.post2, 1P1D, decode on 192.168.25.215.
 set -eo pipefail
-umask 077
-src=$HOME/repos/sglang-ascend-1633629b
-revision=1633629bb62eef364074aee22327bdd0563d9b0b
-if [[ $(git -C "$src" rev-parse HEAD) != "$revision" ]]; then
-    printf '需要 %s 中的 Ascend/sglang %s\n' "$src" "$revision" >&2
-    exit 1
-fi
-mkdir -p "$HOME/logs"
-run=$(mktemp -d "$HOME/logs/serve-a3-pd-l3-decode-$(date +%Y%m%d-%H%M%S)-XXXXXX")
-printf 'Service log: %s/startup.log\n' "$run"
-exec > >(tee "$run/startup.log") 2>&1
-printf '%s\n' "$$" > "$run/server.pid"
-sha256sum "$0"
+
+REPO="$HOME/repos/sglang-ascend-1633629b"
+MODEL=/home/weights/DeepSeek-V4.1-Flash-1017-w4a8
+PREFILL_IP="${PREFILL_IP:-192.168.25.214}"
+DECODE_IP="${DECODE_IP:-192.168.25.215}"
+cd "$REPO"
 
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
-export PYTHONPATH="$src/python${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$REPO/python${PYTHONPATH:+:$PYTHONPATH}"
+export XDG_CACHE_HOME="$HOME/.cache"
+export TRITON_CACHE_DIR="$XDG_CACHE_HOME/triton"
+export TORCH_EXTENSIONS_DIR="$XDG_CACHE_HOME/torch"
+export CANNBOTDSL_CACHE_DIR="$XDG_CACHE_HOME/cannbotdsl"
 export PYTHONUNBUFFERED=1
 export PYTHONDONTWRITEBYTECODE=1
-python3 -c 'import importlib.util; print("SGLang:", importlib.util.find_spec("sglang").origin)'
+
 export HCCL_SOCKET_IFNAME=enp196s0f0
 export GLOO_SOCKET_IFNAME=enp196s0f0
 export HCCL_IF_BASE_PORT=61800
@@ -29,6 +25,7 @@ export HCCL_EXEC_TIMEOUT=1800
 export HCCL_OP_EXPANSION_MODE=AIV
 export HCCL_BUFFSIZE=400
 export DEEPEP_HCCL_BUFFSIZE=1400
+
 export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
 export SGLANG_SET_CPU_AFFINITY=1
 export TASK_QUEUE_ENABLE=1
@@ -36,6 +33,7 @@ export STREAMS_PER_DEVICE=32
 export INF_NAN_MODE_FORCE_DISABLE=1
 export SGLANG_DEFAULT_THINKING=0
 export SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1
+
 export SGLANG_OPT_FUSE_WQA_WKV=1
 export SGLANG_OPT_BF16_FP32_GEMM_ALGO=torch
 export SGLANG_OPT_USE_FUSED_HASH_TOPK=False
@@ -44,6 +42,7 @@ export SGLANG_OPT_USE_TILELANG_MHC_PRE=False
 export SGLANG_OPT_USE_TILELANG_MHC_POST=False
 export SGLANG_OPT_DEEPGEMM_HC_PRENORM=False
 export SGLANG_NPU_ATTN_BACKEND_NEEDS_CPU_SEQ_LENS=0
+
 export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=96
 export SGLANG_NPU_USE_MULTI_STREAM=1
 export SGLANG_NPU_A3_FUSED_ENGRAM_GATE=1
@@ -57,15 +56,18 @@ export SGL_MEGA_MOE_ARCH22_IMPL=ascendc
 export SGLANG_NPU_MEGA_MOE_FAST_PREP=1
 export SGLANG_NPU_MEGA_MOE_FUSE_SHARED_EXPERT=1
 export SGLANG_OPT_DSV41_A3_DP_INFLIGHT=1
+
 export SGLANG_EPLB_P2P_BATCH_CHUNK_SIZE=128
 export SGLANG_OPT_DSV41_A3_EPLB_BOOTSTRAP=1
 export SGLANG_OPT_DSV41_A3_EPLB_SHARD=1
 export SGLANG_OPT_DSV41_A3_EPLB_BULK_COPY=1
-export SGLANG_HOST_IP=192.168.25.215
-export ASCEND_MF_STORE_URL=tcp://192.168.25.213:24670
+
+export SGLANG_HOST_IP="$DECODE_IP"
+export ASCEND_MF_STORE_URL="tcp://${PREFILL_IP}:24670"
 export ASCEND_MF_TRANSFER_PROTOCOL=sdma
 export SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=300
 export SGLANG_DISAGGREGATION_WAITING_TIMEOUT=300
+
 export SGLANG_RAGGED_VERIFY_MODE=static
 export SGLANG_ENABLE_SPEC_V2=1
 export SGLANG_DSPARK_NVLINK_VOCAB_GATHER=0
@@ -86,12 +88,10 @@ export SGLANG_OPT_DSV41_A3_GATE_DRAW_OVERLAP=1
 export SGLANG_OPT_DSV41_A3_MHC_GATE_OVERLAP=1
 export SGLANG_OPT_DSV41_A3_DSPARK_MC2=1
 
-# Match target and draft KV layouts across both roles. Only prefill replays the decoder window.
-MODEL=/home/weights/DeepSeek-V4.1-Flash-1017-w4a8
 exec python3 -m sglang.launch_server \
     --model-path "$MODEL" \
     --served-model-name dsv4 \
-    --host 192.168.25.215 \
+    --host "$SGLANG_HOST_IP" \
     --port 30002 \
     --disaggregation-mode decode \
     --disaggregation-transfer-backend ascend \
@@ -105,20 +105,10 @@ exec python3 -m sglang.launch_server \
     --ep-size 16 \
     --attn-dp-size 16 \
     --enable-dp-lm-head \
-    --engram-config '{
-        "placement": "cpu",
-        "replication": "per_node",
-        "pool": {
-            "store_url": "tcp://127.0.0.1:24680"
-        }
-    }' \
+    --engram-config '{"placement":"cpu","replication":"per_node","pool":{"store_url":"tcp://127.0.0.1:24680"}}' \
     --moe-a2a-backend ascend_ops \
     --disable-shared-experts-fusion \
-    --moe-ascend-ops-config '{
-        "prefill": "fused_op",
-        "decode": "fused_op",
-        "fused_op_max_tokens_per_rank": 96
-    }' \
+    --moe-ascend-ops-config '{"prefill":"fused_op","decode":"fused_op","fused_op_max_tokens_per_rank":96}' \
     --speculative-algorithm DSPARK \
     --speculative-draft-model-path "$MODEL" \
     --speculative-draft-model-quantization modelslim \
@@ -126,10 +116,7 @@ exec python3 -m sglang.launch_server \
     --speculative-num-draft-tokens 8 \
     --speculative-dspark-block-size 7 \
     --speculative-moe-a2a-backend ascend_ops \
-    --speculative-moe-ascend-ops-config '{
-        "prefill": "alltoallv",
-        "decode": "low_latency"
-    }' \
+    --speculative-moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency"}' \
     --skip-server-warmup \
     --cuda-graph-backend-prefill disabled \
     --cuda-graph-bs-decode 1 2 3 4 5 6 7 8 10 12 \
@@ -147,12 +134,7 @@ exec python3 -m sglang.launch_server \
     --ep-num-redundant-experts 64 \
     --eplb-rebalance-num-iterations 4096 \
     --expert-distribution-recorder-buffer-size 128 \
-    --json-model-override-args '{
-        "architectures": [
-            "DeepseekV4ForCausalLM"
-        ],
-        "quantization_config": null
-    }' \
+    --json-model-override-args '{"architectures":["DeepseekV4ForCausalLM"],"quantization_config":null}' \
     --language-model-only \
     --reasoning-parser deepseek-v4 \
     --enable-metrics \

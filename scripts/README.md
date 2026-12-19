@@ -1,11 +1,16 @@
 # 按模型组织的运行脚本
 
-模型脚本先按完整模型名（含 `-w4a8` 等量化后缀）分目录，再按用途放置：
+每个模型使用完整模型名（含 `-w4a8` 等量化后缀）建目录。`serve/` 下只按部署方式分两类，脚本按角色或功能命名。输入输出长度、并发和请求速率等压测规格由 `bench/` 区分。
 
-- `scripts/<完整模型名>/serve/`：启动推理服务的脚本。
-- `scripts/<完整模型名>/bench/`：压测客户端和结果校验脚本。
+```text
+scripts/<完整模型名>/
+├── serve/
+│   ├── pd/     # Prefill 和 Decode 分开部署
+│   └── mix/    # 同一个服务处理 Prefill 和 Decode
+└── bench/      # 压测客户端和结果校验脚本
+```
 
-同一用途有多个场景时，再在 `serve/` 或 `bench/` 下按场景分目录。跨模型通用工具放在 `scripts/` 根目录。
+用同一服务只生成 1 个 token 测首 token 延迟时，启动入口仍在 `mix/`。跨模型通用工具放在 `scripts/` 根目录。
 
 - **先在仓库写脚本**，同步到目标机器后再运行。若在机器上改过脚本，结束时把实际运行的版本同步回来。
 - **先在机器上调试**，调试结束后把实际运行的脚本和所需的辅助文件同步回仓库对应的模型目录。
@@ -13,6 +18,33 @@
 压测参数固定在脚本中，每个场景提供无需传参的入口，实测日志与对应版本一起留存。复现报错时保留原始脚本，需要试改时另存一份。
 
 下文的命令均从 `sglang-docs` 仓库根目录执行。
+
+## 压测脚本命名规范
+
+`bench_<输入>_<输出>_r<重复百分比>_p<前缀数>_cc<并发>_rr<请求速率>_n<正式请求数>.sh`
+
+- `bench_128k_1k_r90_p1_cc104_rr5.33_n4096.sh` 表示输入 128k、输出 1k、重复率 90%、单前缀、并发 104，每秒发起 5.33 个请求，共 4096 条正式请求。
+- 纯 P 的输出统一写 `0k`，如 `bench_128k_0k_r90_p1_cc16_rr0_n160.sh`。脚本仍用 `--output_len 1` 测首 token 延迟。
+
+文件名省略平台、部署角色和缓存后端。`rr` 和 `n` 固定放在末尾。`rr` 对应 `--request_rate`，保留小数点，`rr0` 表示不限速。`n` 对应 `--data_num`，不含预热请求。每组参数只保留一个 `bench/` 入口。
+
+### 缓存来源
+
+直接运行下表中的脚本即可。[共用采集工具](aisbench_metrics.py)在原生前缀预热结束和正式压测结束时各读取一次 `/metrics`，在压测日志旁保存 `.before` 和 `.after` 快照。日志中的 `Formal cached tokens` 是两次计数的差值，`device`、`host`、`storage` 分别表示 HBM、主机 DRAM 和外部存储命中的 token 数。`total` 单独出现时只能确认命中总量。计数覆盖整个服务，比较时请避免混入其他请求。
+
+所有 `bench/` 脚本统一从 `http://127.0.0.1:30000/metrics` 采集指标。AISBench 从 `$HOME/aisbench/tools/config.py` 读取发压地址，`HOST_IP` 和 `HOST_PORT` 分别使用 `127.0.0.1` 和 `30000`。PD 分离时在 Router 所在机器上运行。如果 Router 未暴露缓存计数，脚本会跳过缓存来源统计，继续生成全程和稳态报告。
+
+单独复制 `.sh` 时如需采集，请按仓库相对路径一起复制 `scripts/aisbench_metrics.py`。
+
+### 按参数找脚本
+
+| 模型 | 输入 / 输出 | 前缀数 | 并发 | 请求/秒 | 正式请求数 | 入口 |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| `1017-w4a8` | 128k / 0k | 1 | 16 | 不限 | 160 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_0k_r90_p1_cc16_rr0_n160.sh) |
+| `1017-w4a8` | 128k / 0k | 16 | 16 | 不限 | 160 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_0k_r90_p16_cc16_rr0_n160.sh) |
+| `1017-w4a8` | 128k / 1k | 1 | 104 | 5.33 | 4096 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_1k_r90_p1_cc104_rr5.33_n4096.sh) |
+| `1017-w4a8` | 128k / 1k | 1 | 128 | 7.5 | 512 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_1k_r90_p1_cc128_rr7.5_n512.sh) |
+| `1017` | 64k / 0k | 1 | 32 | 不限 | 128 | [脚本](DeepSeek-V4.1-Flash-1017/bench/bench_64k_0k_r90_p1_cc32_rr0_n128.sh) |
 
 ## 通用工具
 
@@ -26,39 +58,52 @@
 
 ## DeepSeek-V4.1-Flash-1017-w4a8
 
-以下脚本在已配置 Ascend、SGLang 和 `sgl_kernel_npu` 的 A3 单机 8 卡容器内运行，使用当前 Python 环境，不自动加载 SLI17092 补丁。权重路径为 `/home/weights/DeepSeek-V4.1-Flash-1017-w4a8`，服务监听 `127.0.0.1:30000`，一次只运行一个入口。
+以下脚本在已配置 Ascend、SGLang 和 `sgl_kernel_npu` 的 A3 容器内运行。每台机器使用 8 张物理卡，权重目录为 `/home/weights/DeepSeek-V4.1-Flash-1017-w4a8`。单机服务和双机 Router 的客户端入口均为 `127.0.0.1:30000`。
 
-### 普通启动：DSpark，仅设备端缓存
+### A3 双机分离部署 `serve/pd/`
 
-[DSpark 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_dspark.sh) 使用 TP16、EP16、Attention DP16，不开预填充 CP。保留设备端前缀缓存，不启用主机 L2 或外部 L3，无需启动 Mooncake。草稿权重随主模型提供，每轮提出 5 个候选 token。B069 的 DSpark 在 Attention DP 下要求开启 DP LM Head。
+普通模式和 Mooncake 三级池化共用 [pd/](DeepSeek-V4.1-Flash-1017-w4a8/serve/pd/)。两台机器均需有 `$HOME/repos/sglang-ascend-1633629b`。各启动脚本直接读取环境变量。使用三级池化时，将 `memfabric_tent.json` 放在 `prefill_l3.sh` 同目录。
 
-```bash
-bash scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_dspark.sh
-```
-
-### Mooncake 对照：CP8 + MegaMoE
-
-这两份脚本均可独立运行，行号对齐，方便直接比较。它们使用 TP16、Attention DP2、CP8 和相同的 Mooncake 容量，Mooncake 使用 `50051` 和 `39003` 端口。原始版还需要 MemFabric。
-
-- **原始版**：[CP8 + MegaMoE + Mooncake 复现脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake.sh) 保留原文。预热成功后，单请求解码仍可能卡住。
-- **最终版**：[Mooncake TCP 启动脚本](DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake_tcp.sh) 关闭 DP LM Head，并将 Mooncake 传输从 MemFabric `device_sdma` 改为本机 TCP。该配置在 B069.post2 上通过单条、双条生成和聊天接口测试，不能作为 `device_sdma` 的性能基线。
-
-在 Git Bash 或 Linux 下查看逐行差异：
+默认 Prefill 在 `192.168.25.214`，Decode 在 `192.168.25.215`。使用默认地址时可直接启动。换机时，在每个启动终端中导出同一组地址。下面的示例将 Prefill 换到 213，Decode 仍在 215。
 
 ```bash
-diff -u scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake{,_tcp}.sh
+export PREFILL_IP=192.168.25.213
+export DECODE_IP=192.168.25.215
 ```
 
-启动最终版：
+在各自的终端进入 `scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/pd/`，按下表顺序前台运行。两种模式选一列，两个 Prefill 入口共用同一个端口。
 
-```bash
-bash scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_cp8_megamoe_mooncake_tcp.sh
-```
+| 顺序 | 所在机器 | 普通模式 | Mooncake 三级池化 |
+| --- | --- | --- | --- |
+| 1 | Prefill | 跳过 | `bash l3_mooncake.sh` |
+| 2 | Prefill | `bash prefill.sh` | `bash prefill_l3.sh` |
+| 3 | Decode | `bash decode.sh` | `bash decode.sh` |
+| 4 | Prefill，两端就绪后 | `bash router.sh` | `bash router.sh` |
+
+Router 连接 `PREFILL_IP:30001` 和 `DECODE_IP:30002`。两端的 SDMA 传输使用同一个 `tcp://<PREFILL_IP>:24670`。Mooncake Master 和各机的 Engram 服务仅供本机使用，保留回环地址。压测在 Router 所在机器上运行。
+
+### A3 混合部署 `serve/mix/`
+
+进入 `scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/` 后直接执行 `bash serve.sh`。默认使用 L1 设备缓存并开启 DSpark，每轮提出 5 个候选 token。主模型使用 MegaMoE，草稿模型使用独立的 `alltoallv` 和 `low_latency` 通信配置。
+
+与 `serve_l3.sh` 做纯 Prefill 对照时，运行 `ENABLE_DSPARK=0 bash serve.sh`。两个入口都使用 `$HOME/repos/sglang-ascend-1633629b`，采用相同的 DP16 轮询调度，每组最多运行 1 个请求。运行 `serve_l3.sh` 前，先在同机另一个终端运行 `bash l3_mooncake.sh`，并保留同目录的 `memfabric_tent.json`。
+
+| 入口 | 用途 |
+| --- | --- |
+| [serve.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve.sh) | 默认使用设备端 KV 缓存和 DSpark，设置 `ENABLE_DSPARK=0` 可关闭推测解码。 |
+| [serve_c8.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_c8.sh) | 基于 `serve.sh` 的 INT8 主 KV 缓存版本。默认开启 DSpark，草稿 KV 为 BF16，支持 `ENABLE_DSPARK=0`。 |
+| [serve_l3.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_l3.sh) | 启用 HiCache 和 Mooncake，用于 HBM 与 DRAM 命中对照。 |
+
+`serve_c8.sh` 沿用 `serve.sh` 的上下文上限 139264、全局分块 30720、最大运行请求数 16、轮询调度和 EPLB 参数。它使用带 HCCL 预热补丁的 `$HOME/repos/sglang-kyrotiko-48cc843e-hccl-b58d9186`。该版在 A3 上不支持这组 DP16 的 SWA 双回放，主模型与草稿模型共用 `alltoallv` / `low_latency`，也不读取发布分支专有的 A3 调优开关。两份入口的吞吐差异不能单独归因于 KV 精度。
 
 ## DeepSeek-V4.1-Flash-1017
 
-在 Ascend A5 单机 8 卡容器内运行[普通启动脚本](DeepSeek-V4.1-Flash-1017/serve/serve.sh)。权重路径为 `/mnt/share/weight/DeepSeek-V4.1-Flash-1017`，本地服务监听 `127.0.0.1:30000`。
+### A5 混合部署 `serve/mix/`
+
+在 Ascend A5 单机 8 卡容器内运行 [serve.sh](DeepSeek-V4.1-Flash-1017/serve/mix/serve.sh)，默认启用 L1 设备缓存和 DSpark，使用 `$HOME/repos/sglang-ascend` 下的源码和 `ascend_ops` 通信后端。权重路径为 `/mnt/share/weight/DeepSeek-V4.1-Flash-1017`，本地服务监听 `127.0.0.1:30000`。
+
+设置 `ENABLE_DSPARK=0` 可沿用原有的设备缓存基线参数（Ascend/sglang 提交 `1633629b`，参考 `AkiYangDev/sglang#25`）。要使用镜像内置的 SGLang 和 DeepEP，请运行 [serve_deepep.sh](DeepSeek-V4.1-Flash-1017/serve/mix/serve_deepep.sh)。`serve/pd/` 暂无启动脚本。
 
 ```bash
-bash scripts/DeepSeek-V4.1-Flash-1017/serve/serve.sh
+bash scripts/DeepSeek-V4.1-Flash-1017/serve/mix/serve.sh
 ```
