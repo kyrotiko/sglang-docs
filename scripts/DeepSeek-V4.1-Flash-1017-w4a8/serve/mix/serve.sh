@@ -68,8 +68,8 @@ case "$ENABLE_DSPARK" in
     1)
         export SGLANG_RAGGED_VERIFY_MODE=static
         export SGLANG_DSPARK_NVLINK_VOCAB_GATHER=0
-        # One request per DP rank. The main model sets its own MegaMoE capacity below.
-        export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=16
+        # Allow 10 requests per DP rank with 5 draft tokens and one verification token each.
+        export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=64
         # The draft and main model use different expert layouts and cannot share MegaMoE.
         dspark_args=(
             --speculative-algorithm DSPARK
@@ -104,7 +104,8 @@ exec python3 -m sglang.launch_server \
     --moe-ascend-ops-config '{"prefill":"fused_op","decode":"fused_op","fused_op_max_tokens_per_rank":1920}' \
     "${dspark_args[@]}" \
     --skip-server-warmup \
-    --cuda-graph-backend-decode disabled \
+    --cuda-graph-backend-decode full \
+    --cuda-graph-bs-decode 1 2 4 8 10 \
     --cuda-graph-backend-prefill disabled \
     --enable-encoder-swa-bounded-replay \
     --enable-decoder-swa-bounded-replay \
@@ -112,7 +113,7 @@ exec python3 -m sglang.launch_server \
     --page-size 128 \
     --mem-fraction-static 0.76 \
     --max-total-tokens 163840 \
-    --max-running-requests 16 \
+    --max-running-requests 160 \
     --swa-full-tokens-ratio 0.7 \
     --max-prefill-tokens 131072 \
     --chunked-prefill-size 30720 \

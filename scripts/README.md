@@ -86,7 +86,9 @@ Router 连接 `PREFILL_IP:30001` 和 `DECODE_IP:30002`。两端的 SDMA 传输�
 
 进入 `scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/` 后直接执行 `bash serve.sh`。默认使用 L1 设备缓存并开启 DSpark，每轮提出 5 个候选 token。主模型使用 MegaMoE，草稿模型使用独立的 `alltoallv` 和 `low_latency` 通信配置。
 
-与 `serve_l3.sh` 做纯 Prefill 对照时，运行 `ENABLE_DSPARK=0 bash serve.sh`。两个入口都使用 `$HOME/repos/sglang-ascend-1633629b`，采用相同的 DP16 轮询调度，每组最多运行 1 个请求。运行 `serve_l3.sh` 前，先在同机另一个终端运行 `bash l3_mooncake.sh`，并保留同目录的 `memfabric_tent.json`。
+三个推理入口均关闭 Prefill 图，开启 Decode 全图，捕图批量为 `1 2 4 8 10`。DP16 共设 160 个请求槽，每组 10 个。开启 DSpark 后，每组最多同时验证 10 × 6 个位置，通信容量设为 64。请求槽上限和压测并发分别配置，长请求的实际并发还取决于可用 KV 缓存。
+
+与 `serve_l3.sh` 做纯 Prefill 对照时，运行 `ENABLE_DSPARK=0 bash serve.sh`。这个开关只关闭推测解码。两个入口都使用 `$HOME/repos/sglang-ascend-1633629b`，采用相同的 DP16 轮询调度。运行 `serve_l3.sh` 前，先在同机另一个终端运行 `bash l3_mooncake.sh`，并保留同目录的 `memfabric_tent.json`。
 
 | 入口 | 用途 |
 | --- | --- |
@@ -94,7 +96,7 @@ Router 连接 `PREFILL_IP:30001` 和 `DECODE_IP:30002`。两端的 SDMA 传输�
 | [serve_c8.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_c8.sh) | 基于 `serve.sh` 的 INT8 主 KV 缓存版本。默认开启 DSpark，草稿 KV 为 BF16，支持 `ENABLE_DSPARK=0`。 |
 | [serve_l3.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_l3.sh) | 启用 HiCache 和 Mooncake，用于 HBM 与 DRAM 命中对照。 |
 
-`serve_c8.sh` 沿用 `serve.sh` 的上下文上限 139264、全局分块 30720、最大运行请求数 16、轮询调度和 EPLB 参数。它使用带 HCCL 预热补丁的 `$HOME/repos/sglang-kyrotiko-48cc843e-hccl-b58d9186`。该版在 A3 上不支持这组 DP16 的 SWA 双回放，主模型与草稿模型共用 `alltoallv` / `low_latency`，也不读取发布分支专有的 A3 调优开关。两份入口的吞吐差异不能单独归因于 KV 精度。
+`serve_c8.sh` 沿用 `serve.sh` 的上下文上限 139264、全局分块 30720、轮询调度和 EPLB 参数。它使用带 HCCL 预热补丁的 `$HOME/repos/sglang-kyrotiko-48cc843e-hccl-b58d9186`。该版在 A3 上不支持这组 DP16 的 SWA 双回放，主模型与草稿模型共用 `alltoallv` / `low_latency`，也不读取发布分支专有的 A3 调优开关。两份入口的吞吐差异不能单独归因于 KV 精度。
 
 ## DeepSeek-V4.1-Flash-1017
 
@@ -102,7 +104,7 @@ Router 连接 `PREFILL_IP:30001` 和 `DECODE_IP:30002`。两端的 SDMA 传输�
 
 在 Ascend A5 单机 8 卡容器内运行 [serve.sh](DeepSeek-V4.1-Flash-1017/serve/mix/serve.sh)，默认启用 L1 设备缓存和 DSpark，使用 `$HOME/repos/sglang-ascend` 下的源码和 `ascend_ops` 通信后端。权重路径为 `/mnt/share/weight/DeepSeek-V4.1-Flash-1017`，本地服务监听 `127.0.0.1:30000`。
 
-设置 `ENABLE_DSPARK=0` 可沿用原有的设备缓存基线参数（Ascend/sglang 提交 `1633629b`，参考 `AkiYangDev/sglang#25`）。要使用镜像内置的 SGLang 和 DeepEP，请运行 [serve_deepep.sh](DeepSeek-V4.1-Flash-1017/serve/mix/serve_deepep.sh)。`serve/pd/` 暂无启动脚本。
+`serve.sh` 开启 Decode 全图，捕图批量为 `1 2 4 8 10`。DP8 共设 80 个请求槽，每组 10 个。Prefill 保持关图。设置 `ENABLE_DSPARK=0` 只关闭推测解码。原设备缓存基线（Ascend/sglang 提交 `1633629b`，参考 `AkiYangDev/sglang#25`）关闭了 Decode 图。要使用镜像内置的 SGLang 和 DeepEP，请运行 [serve_deepep.sh](DeepSeek-V4.1-Flash-1017/serve/mix/serve_deepep.sh)。`serve/pd/` 暂无启动脚本。
 
 ```bash
 bash scripts/DeepSeek-V4.1-Flash-1017/serve/mix/serve.sh

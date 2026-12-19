@@ -93,7 +93,7 @@ exec python3 -m sglang.launch_server \
     --trust-remote-code \
     --attention-backend dsv4 \
     --language-model-only \
-    --max-running-requests 64 \
+    --max-running-requests 80 \
     --load-balance-method round_robin \
     --disable-overlap-schedule \
     --swa-prefix-tails 256 \
@@ -119,7 +119,8 @@ exec python3 -m sglang.launch_server \
     --enable-metrics \
     --enable-cache-report \
     --cuda-graph-backend-prefill disabled \
-    --cuda-graph-backend-decode disabled \
+    --cuda-graph-backend-decode full \
+    --cuda-graph-bs-decode 1 2 4 8 10 \
     --enable-decoder-swa-bounded-replay \
     --watchdog-timeout 1800 \
     --skip-server-warmup

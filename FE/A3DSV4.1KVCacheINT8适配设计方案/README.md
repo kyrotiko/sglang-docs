@@ -253,7 +253,7 @@ V4.1 每层 attention 由两路组成：SWA 窗口（`swa_kv_pool` / `swa_page_t
 
 ### 5.3 215 上的 DSpark 历史验证配置
 
-本节及 §5.4 记录 2026-12-18 的 8K 验证。原入口保存在文档仓提交 `51ea1af` 的 `scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_c8_dspark.sh`。当前 [serve_c8.sh](../../scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_c8.sh) 已按同目录 `serve.sh` 对齐，上下文上限为 139264，关闭了 Prefill 和 Decode 图。下列建图和输出结果仅适用于当时的配置。
+本节及 §5.4 记录 2026-12-18 的 8K 验证。原入口保存在文档仓提交 `51ea1af` 的 `scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/serve_a3_c8_dspark.sh`。当前 [serve_c8.sh](../../scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_c8.sh) 已按同目录 `serve.sh` 对齐，上下文上限为 139264，Prefill 关图，Decode 配置全图批量 `1 2 4 8 10`。下列建图和输出结果仅适用于当时的配置。
 
 设备为 8 张 A3 卡共 16 个 NPU，容器 `yy_test` 使用 `cann9.2.0-a3-B069.post2` 和 `sgl-kernel-npu 2026.11.0.post4`。本轮使用 1017 W4A8 权重，TP16、EP16、注意力 DP16，主 KV 为 INT8，索引和草稿 KV 为 BF16。每页 128 个位置，静态验证，单请求每轮提出 5 个草稿 token，主模型一次验证 6 个位置。预填充走普通执行，主模型和草稿模型都捕获 batch 1、2 的验证图。
 

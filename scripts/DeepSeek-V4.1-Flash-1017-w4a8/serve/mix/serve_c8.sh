@@ -51,8 +51,8 @@ export SGLANG_NPU_ENABLE_FUSED_GMM_SWIGLU_QUANT=1
 
 export SGLANG_EPLB_P2P_BATCH_CHUNK_SIZE=128
 
-# This C8 revision uses a single AscendOps configuration for target and draft.
-export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=16
+# Target and draft share this limit. The largest graph verifies 10 × 6 tokens.
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=64
 
 dspark_args=()
 case "$ENABLE_DSPARK" in
@@ -92,13 +92,14 @@ exec python3 -m sglang.launch_server \
     --moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency"}' \
     "${dspark_args[@]}" \
     --skip-server-warmup \
-    --cuda-graph-backend-decode disabled \
+    --cuda-graph-backend-decode full \
+    --cuda-graph-bs-decode 1 2 4 8 10 \
     --cuda-graph-backend-prefill disabled \
     --context-length 139264 \
     --page-size 128 \
     --mem-fraction-static 0.76 \
     --max-total-tokens 163840 \
-    --max-running-requests 16 \
+    --max-running-requests 160 \
     --swa-full-tokens-ratio 0.7 \
     --max-prefill-tokens 131072 \
     --chunked-prefill-size 30720 \

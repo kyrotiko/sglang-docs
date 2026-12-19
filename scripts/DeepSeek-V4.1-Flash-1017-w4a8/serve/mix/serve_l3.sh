@@ -96,7 +96,8 @@ exec python3 -m sglang.launch_server \
     --disable-shared-experts-fusion \
     --moe-ascend-ops-config '{"prefill":"fused_op","decode":"fused_op","fused_op_max_tokens_per_rank":1920}' \
     --skip-server-warmup \
-    --cuda-graph-backend-decode disabled \
+    --cuda-graph-backend-decode full \
+    --cuda-graph-bs-decode 1 2 4 8 10 \
     --cuda-graph-backend-prefill disabled \
     --enable-encoder-swa-bounded-replay \
     --enable-decoder-swa-bounded-replay \
@@ -104,7 +105,7 @@ exec python3 -m sglang.launch_server \
     --page-size 128 \
     --mem-fraction-static 0.76 \
     --max-total-tokens 163840 \
-    --max-running-requests 16 \
+    --max-running-requests 160 \
     --swa-full-tokens-ratio 0.7 \
     --max-prefill-tokens 131072 \
     --chunked-prefill-size 30720 \
