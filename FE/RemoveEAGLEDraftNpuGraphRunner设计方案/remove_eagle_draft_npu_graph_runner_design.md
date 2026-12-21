@@ -5,6 +5,12 @@
 - 改动文件：`speculative/eagle_draft_cuda_graph_runner.py`、`hardware_backend/npu/graph_runner/npu_cudagraph_backend.py`、`speculative/eagle_worker_v2.py`
 - **已定决策**：DP seed 投票上移基类（方案 A），风险见 §4.3
 
+## 配套学习页
+
+1. [EAGLE 草稿图与 DP 投票](learn/sglang-eagle-draft-npu-graph-runner-viz.html)：先看原来的 runner 录制了什么，为什么各个 rank 必须一致决定是否回放。
+2. [NPU graph.update 与 seq_lens](learn/sglang-npu-graph-update-viz.html)：跟着两个请求看同一张草稿图内的多次前向为什么需要不同的长度。
+3. [draft-extend 的作用](learn/sglang-eagle-draft-extend-viz.html)：理解草稿模型如何补齐已接受的历史，以及下一轮的 top-k seed 从哪里来。
+
 ## 1. 背景与模式
 
 `4e1ef559` 删除 `NPUGraphRunner` 时确立了重构模式：**设备差异从 runner 子类下沉到 backend**——dtype 变 backend 属性（`cache_loc_dtype`）、NPU 专属回放逻辑进 backend（`prepare_replay` / `replay()` 内分支）、runner 用 `bind_decode_runner` 把自己交给 backend、worker 的设备分发表坍缩为一行。EAGLE 系三个 NPU 子类（draft-decode / draft-extend / multi-layer-extend）是遗留尾巴，本方案先摘 draft-decode。

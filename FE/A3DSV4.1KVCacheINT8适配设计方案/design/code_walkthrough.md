@@ -1,6 +1,8 @@
 # 从 `--kv-cache-dtype int8` 到一次注意力输出：A3 C8 新手代码走读
 
-[返回需求总览](../README.md) · [离线交互学习页](../../../learn/dsv41-a3-c8-kv-cache-viz.html) · [逐文件改动清单](code_change_plan.md) · [实机验证](../validation/a3_e2e_result_2026-12-19.md)
+[返回需求总览](../README.md) · [离线交互学习页](../learn/dsv41-a3-c8-kv-cache-viz.html) · [48 秒 SVG 动画](../learn/dsv41-a3-c8-flow.svg) · [逐文件改动清单](code_change_plan.md) · [实机验证](../validation/a3_e2e_result_2026-12-19.md)
+
+想边看动画边读代码？第 1 幕对照第 4 节看行宽，第 2、3 幕对照第 7 节看通道 450 的刻度，第 4 幕回到第 5 节算位置 129 的两个槽号，第 5、6 幕对照第 8、9 节算出为什么结果是 `7.5`。
 
 假设你在源码里看到这一行：
 

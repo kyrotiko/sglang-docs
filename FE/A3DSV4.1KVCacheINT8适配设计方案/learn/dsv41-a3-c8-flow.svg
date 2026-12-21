@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="c8Film" viewBox="0 0 736 424" role="img" aria-labelledby="c8Title c8Desc" lang="zh-CN">
+  <title id="c8Title">A3 DeepSeek-V4.1：同一条主 KV 怎样从 1024 B 变为 528 B</title>
+  <desc id="c8Desc">六幕循环：比较行宽，用刻度保留小数，打包四组，按地址写入，按候选读回，最后按权重合并。例子使用位置 129 和通道 450。数值为教学示例。</desc>
+  <style>
+    #c8Film{--paper:#fff;--ink:#15263c;--sub:#445b73;--edge:#c7d6e4;--tile:#f1f6fa;--data:#257de0;--scale:#f47230;--other:#00b894;--back:#8395ab;--mist:#e5ebf1;display:block;width:100%;height:auto;font-family:system-ui,'Microsoft YaHei',sans-serif}
+    @media(prefers-color-scheme:dark){#c8Film:not([data-theme="light"]){--paper:#101c2c;--ink:#f1f6fd;--sub:#b1c3dc;--edge:#3a5068;--tile:#192b40;--data:#338ced;--scale:#e76624;--other:#00a888;--back:#849bb4;--mist:#243950}}
+    #c8Film[data-theme="dark"]{--paper:#101c2c;--ink:#f1f6fd;--sub:#b1c3dc;--edge:#3a5068;--tile:#192b40;--data:#338ced;--scale:#e76624;--other:#00a888;--back:#849bb4;--mist:#243950}
+    :root#c8Film{max-height:100vh}
+    #c8Film text{font-size:19px;font-weight:530;fill:var(--ink)}
+    #c8Film .cap{font-size:16px;letter-spacing:1px;font-weight:650;fill:var(--sub)}
+    #c8Film .heading{font-size:27px;font-weight:750;letter-spacing:-.4px}
+    #c8Film .num{font:700 27px ui-monospace,Consolas,monospace;letter-spacing:-1px}
+    #c8Film .big{font-size:37px;font-weight:730;letter-spacing:-1px}
+    #c8Film .minor{font-size:17px;fill:var(--sub)}
+    #c8Film .bold{font-weight:720}
+    #c8Film .tile{fill:var(--tile);stroke:var(--edge);stroke-width:1}
+    #c8Film .guide{fill:none;stroke:var(--edge);stroke-width:1.5}
+    #c8Film .ink{fill:var(--ink)}
+    #c8Film .paper{fill:var(--paper)}
+    #c8Film .data{fill:var(--data)}
+    #c8Film .scale{fill:var(--scale)}
+    #c8Film .other{fill:var(--other)}
+    #c8Film .bar{fill:var(--back)}
+    #c8Film .wire{stroke:var(--back);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#c8Arrow)}
+    #c8Film .hatch{fill:url(#c8Stripe)}
+    #c8Film .dock{transform-box:fill-box;transform-origin:center}
+    #c8Film .waiting .waitingEdge{stroke-dasharray:.02 .025;marker-end:none}
+    #c8Film .waiting .pairSignal{display:none}
+    #c8Film .waiting .singleSignal{display:inline}
+    #c8Film .singleSignal{display:none}
+    #c8Film .waiting #posB{fill:var(--sub)}
+    #c8Film .waiting #cmpSlot{font-family:inherit;font-size:22px}
+    #c8Film .windowOnly .skip{display:none}
+    #c8Film .windowOnly #cmpSource{font-weight:700}
+    #c8Film #decodedX,#c8Film #originalX{font-size:24px}
+    #c8Film .shot{visibility:hidden}
+    #c8Film #kvOverview{visibility:visible}
+    #c8Film .piece:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+    #c8Film .piece:hover{filter:brightness(1.13)}
+    #c8Film .particle{pointer-events:none}
+    @keyframes c8Chapter{0%{visibility:visible}16.66666667%,100%{visibility:hidden}}
+    @keyframes c8Shorten{0%,8%{transform:scaleX(2);fill:var(--back)}29%,100%{transform:scaleX(1);fill:var(--data)}}
+    @keyframes c8Fade{0%,8%{opacity:0}21%,100%{opacity:1}}
+    @keyframes c8Lift{0%,27%{opacity:0;transform:translateY(10px)}40%,100%{opacity:1;transform:translateY(0)}}
+    @keyframes c8Drop{0%,44%{opacity:0;transform:translateY(-14px)}57%,100%{opacity:1;transform:translateY(0)}}
+    @keyframes c8End{0%,58%{opacity:0}71%,100%{opacity:1}}
+    @keyframes c8Seek{0%,12%{transform:translateX(-400px);opacity:0}18%{opacity:1}35%,100%{transform:translateX(0);opacity:1}}
+    @keyframes c8Ride{0%,6%{transform:translateX(0);opacity:0}10%,26%{opacity:1}30%,100%{transform:translateX(var(--dx,86px));opacity:0}}
+    @keyframes c8Trace{0%,12%{stroke-dashoffset:1}48%,100%{stroke-dashoffset:0}}
+    @keyframes c8LateRide{0%,47%{transform:translateX(0);opacity:0}50%,66%{opacity:1}70%,100%{transform:translateX(var(--dx,86px));opacity:0}}
+    @keyframes c8Carry{0%,6%{transform:translateX(var(--shift));opacity:0}11%{opacity:1}28%{opacity:1;transform:translateX(0)}33%,100%{opacity:0;transform:translateX(0)}}
+    @keyframes c8Route{0%,9%{offset-distance:0%;opacity:0}13%{opacity:1}39%{opacity:1;offset-distance:100%}42%,100%{opacity:0;offset-distance:100%}}
+    @keyframes c8RouteB{0%,29%{offset-distance:0%;opacity:0}32%{opacity:1}56%{opacity:1;offset-distance:100%}59%,100%{opacity:0;offset-distance:100%}}
+    @keyframes c8Dock{0%,28%{transform:translate(var(--sx),-79px) scale(.1);opacity:0}33%{opacity:1}54%,100%{transform:translate(0,0);opacity:1}}
+    @media (prefers-reduced-motion:no-preference){
+      #c8Film:not([data-player]) .shot{animation:c8Chapter 48s step-end var(--phase) infinite}
+      #c8Film .motion{animation-duration:8s;animation-timing-function:cubic-bezier(.22,.71,.25,1);animation-iteration-count:infinite;animation-fill-mode:both}
+      #c8Film .shorten{animation-name:c8Shorten} #c8Film .fade{animation-name:c8Fade}
+      #c8Film .lift{animation-name:c8Lift} #c8Film .drop{animation-name:c8Drop}
+      #c8Film .finish{animation-name:c8End} #c8Film .seek{animation-name:c8Seek}
+      #c8Film .ride{animation-name:c8Ride} #c8Film .lateRide{animation-name:c8LateRide}
+      #c8Film .dock{animation-name:c8Dock} #c8Film .carry{animation-name:c8Carry}
+      #c8Film .route{animation-name:c8Route} #c8Film .routeB{animation-name:c8RouteB} #c8Film .trace{animation-name:c8Trace;stroke-dasharray:1}
+    }
+    #c8Film[data-player] .shot{display:none;visibility:visible}
+    #c8Film[data-player] .shot.current{display:inline}
+    #c8Film[data-player] .motion{animation-play-state:paused;animation-iteration-count:1}
+    @media (prefers-reduced-motion:reduce),print{#c8Film .particle{display:none}}
+    @media print{#c8Film .motion,#c8Film .shot{animation:none!important}#c8Film .shot{visibility:hidden!important}#c8Film #kvOverview{visibility:visible!important;display:inline!important}}
+    @media(forced-colors:active){#c8Film .tile,#c8Film .wire,#c8Film .guide{stroke:CanvasText}#c8Film .paper,#c8Film .tile{fill:Canvas}#c8Film text{fill:CanvasText}}
+  </style>
+  <defs>
+    <marker id="c8Arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L8 5 1 9" fill="none" stroke="var(--back)" stroke-width="1.8"/></marker>
+    <pattern id="c8Stripe" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M-2 2L2 -2M0 7L7 0M5 9L9 5" fill="none" stroke="var(--back)" stroke-width="1.4"/></pattern>
+    <pattern id="c8Ticks" width="20" height="10" patternUnits="userSpaceOnUse"><path d="M.5 0V6" stroke="var(--back)"/></pattern>
+    <g id="c8Track"><path d="M0 0h18m7 0h18m7 0h18m7 0h18m7 0h18m7 0h18" stroke="var(--edge)" stroke-width="5" stroke-linecap="round"/></g>
+    <g id="c8Beat"><rect fill="var(--ink)" y="-2.5" x="-2.5" width="23" height="5" rx="2.5"/></g>
+  </defs>
+  <rect class="paper" width="736" height="424"/>
+  <use xlink:href="#c8Track" x="549" y="29"/>
+  <path d="M40 360H696" class="guide"/>
+  <g class="shot" id="kvOverview" style="--phase:0s">
+    <use xlink:href="#c8Beat" x="549" y="29"/>
+    <text x="40" y="35" class="cap">01 / 06　A3 · 主 KV 每行字节数</text>
+    <text x="40" y="77" class="heading">512 个数不变，变的是每个数占几格</text>
+    <text x="48" y="130" class="bold">改前　BF16</text><text x="688" y="130" text-anchor="end" class="num">1024 B</text>
+    <g class="piece" tabindex="0" data-tip="1024 B · 每个 BF16 占 2 字节，512 个数共 1024 字节。">
+      <title>BF16：512 × 2 = 1024 B</title><rect x="48" y="136" width="640" height="38" fill="transparent"/>
+      <path d="M48 144H684Q688 144 688 148V162Q688 166 684 166H48Z" class="bar"/>
+      <path d="M208 144v22m160 -22v22m160 -22v22" stroke="var(--paper)" stroke-width="2"/>
+    </g>
+    <rect x="48" y="170" width="640" height="10" fill="url(#c8Ticks)"/>
+    <text x="48" y="219" class="bold">改后　C8</text><text x="688" y="219" text-anchor="end" class="num">528 B</text>
+    <g class="motion lift"><rect x="380" y="234" width="308" height="22" class="hatch" opacity=".62"/></g>
+    <g class="piece" tabindex="0" data-tip="512 B · 四组 INT8，保留 512 个通道，每个值只占 1 字节。">
+      <title>量化值：512 × 1 = 512 B</title><rect x="48" y="226" width="320" height="38" fill="transparent"/>
+      <g transform="translate(48 234)"><g class="motion shorten"><rect width="320" height="22" class="data"/><path d="M80 0v22M160 0v22M240 0v22" stroke="var(--paper)" stroke-width="2"/></g></g>
+    </g>
+    <g class="piece motion lift" tabindex="0" data-tip="16 B · 四个 FP32 刻度存放在行尾，分别对应四组数据。">
+      <title>四个刻度：4 × 4 = 16 B</title><rect x="369" y="226" width="28" height="42" fill="transparent"/>
+      <path d="M370 234h5q3 0 3 3v16q0 3 -3 3h-5Z" class="scale"/>
+      <path d="M374 259v59h-19" stroke="var(--scale)" stroke-width="2" fill="none"/>
+      <text x="346" y="324" text-anchor="end" class="bold">行尾再加 16 B 刻度</text>
+    </g>
+    <g class="motion lift"><rect x="48" y="278" width="13" height="13" class="data" rx="2"/><text x="71" y="291">512 B 整数</text></g>
+    <g class="motion drop"><path d="M382 268v8h306v-8" class="guide"/><text x="535" y="312" class="num" text-anchor="middle">省 496 B</text><text x="535" y="338" class="minor" text-anchor="middle">每行少占 48.44%</text></g>
+    <text x="40" y="399" class="bold">省的是主缓存行。查询、索引 K 和草稿缓存仍是 BF16。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvScale" style="--phase:-40s">
+    <use xlink:href="#c8Beat" x="574" y="29"/>
+    <text x="40" y="35" class="cap">02 / 06　写入 · 放大通道 450（示例）</text>
+    <text x="40" y="77" class="heading">整数存不下小数，怎么办？</text>
+    <rect class="tile" x="40" y="116" width="166" height="186" rx="16"/>
+    <text x="123" y="159" text-anchor="middle" class="minor">原值 BF16</text>
+    <text id="originalX" x="123" y="218" text-anchor="middle" class="num">−2.375</text>
+    <text x="123" y="267" text-anchor="middle" class="minor">同一个数</text>
+    <path d="M206 158H330" class="wire"/><text x="268" y="141" class="minor" text-anchor="middle">直接转整数</text>
+    <circle cx="214" cy="158" r="6" class="motion ride particle bar" style="--dx:102px"/>
+    <g class="motion fade"><rect class="tile" x="340" y="120" width="115" height="74" rx="10"/><text id="directX" class="num" x="397" y="166" text-anchor="middle">−2</text><path class="guide" d="M473 158h23"/><text x="512" y="151" class="bold">小数部分丢了</text><text id="errX" x="512" y="178" class="minor">相差 0.375</text></g>
+    <path d="M206 263H330" class="wire"/><text x="268" y="238" class="bold" text-anchor="middle">÷ 0.125</text>
+    <text x="268" y="295" class="minor" text-anchor="middle">再四舍五入</text>
+    <circle cx="214" cy="263" r="6" class="motion ride particle data" style="--dx:102px"/>
+    <g class="motion lift"><rect class="tile" x="340" y="225" width="115" height="77" rx="10"/><path class="data" d="M350 225h95v5h-95z"/><text id="intX" class="num" x="397" y="271" text-anchor="middle">−19</text><text x="397" y="330" class="minor" text-anchor="middle">存整数</text></g>
+    <g class="motion lift"><path d="M455 263H557" class="wire"/><text x="506" y="244" class="bold" text-anchor="middle">× 0.125</text></g>
+    <circle cx="461" cy="263" r="6" class="motion lateRide particle scale"/>
+    <g class="motion drop"><rect x="568" y="225" width="128" height="77" rx="10" class="tile"/><path class="scale" d="M578 225h108v5h-108z"/><text id="decodedX" class="num" x="632" y="271" text-anchor="middle">−2.375</text><text id="readX" x="632" y="330" class="minor" text-anchor="middle">读回原值</text></g>
+    <text id="scaleNote" x="40" y="399" class="bold">刻度 0.125 也要存。若原值是 1.03125，读回约为 1。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvPack" style="--phase:-32s">
+    <use xlink:href="#c8Beat" x="599" y="29"/>
+    <text x="40" y="35" class="cap">03 / 06　打包 · 组号从 0 开始</text>
+    <text x="40" y="77" class="heading">每 128 个数一把尺，四把尺统一放行尾</text>
+    <text x="40" y="117" class="minor">每组 128 B</text><text id="whichGroup" x="696" y="117" class="minor" text-anchor="end">通道 450 属于组 3</text>
+    <g class="piece" tabindex="0" data-tip="组 0 · 通道 0 到 127，刻度位于字节 512 至 515。"><title>组 0：通道 0 至 127</title><rect x="40" y="133" width="145" height="69" rx="8" class="tile"/><rect x="48" y="140" width="129" height="6" rx="3" class="data"/><text x="112" y="180" class="bold" text-anchor="middle">组 0</text></g>
+    <g class="piece" tabindex="0" data-tip="组 1 · 通道 128 到 255，刻度位于字节 516 至 519。"><title>组 1：通道 128 至 255</title><rect x="192" y="133" width="145" height="69" rx="8" class="tile"/><rect x="200" y="140" width="129" height="6" rx="3" class="data"/><text x="264" y="180" class="bold" text-anchor="middle">组 1</text></g>
+    <g class="piece" tabindex="0" data-tip="组 2 · 通道 256 到 383，刻度位于字节 520 至 523。"><title>组 2：通道 256 至 383</title><rect x="344" y="133" width="145" height="69" rx="8" class="tile"/><rect x="352" y="140" width="129" height="6" rx="3" class="data"/><text x="416" y="180" class="bold" text-anchor="middle">组 2</text></g>
+    <g class="piece" tabindex="0" data-tip="组 3 · 通道 384 到 511，含旋转后的 64 维。示例刻度为 0.125。"><title>组 3：通道 384 至 511</title><rect x="496" y="133" width="145" height="69" rx="8" class="tile"/><rect x="504" y="140" width="129" height="6" rx="3" class="data"/><text x="568" y="180" class="bold" text-anchor="middle">组 3</text></g>
+    <g class="particle">
+      <circle r="5" cx="673" cy="141" style="--shift:-561px" class="motion carry scale"/>
+      <circle r="5" cx="673" cy="158" style="--shift:-409px" class="motion carry scale"/>
+      <circle r="5" cx="673" cy="175" style="--shift:-257px" class="motion carry scale"/>
+      <circle r="5" cx="673" cy="192" style="--shift:-105px" class="motion carry scale"/>
+    </g>
+    <path d="M40 213v5h601v-5" class="guide"/><text x="340" y="241" text-anchor="middle" class="minor">连续存放 512 个整数</text>
+    <g id="channelPin"><g class="motion seek"><path d="M573 124v20" stroke="var(--ink)" stroke-width="2"/><circle cx="573" cy="144" r="5" class="ink" stroke="var(--paper)" stroke-width="2"/></g></g>
+    <g class="motion lift"><rect x="650" y="133" width="46" height="69" rx="8" class="scale"/><path d="M650 150h46M650 167h46M650 184h46" stroke="var(--paper)" stroke-width="2"/><path d="M673 203v64H40" class="guide"/><text x="40" y="293" class="minor">放大行尾的 16 B　·　4 个 FP32 刻度（示意，非等比例）</text></g>
+    <g class="motion dock" style="--sx:537px"><rect x="40" y="306" width="154" height="40" rx="7" class="tile"/><rect x="51" y="318" width="6" height="16" class="scale"/><text x="121" y="333" text-anchor="middle">尺 0　1.0</text></g>
+    <g class="motion dock" style="--sx:358px"><rect x="207" y="306" width="154" height="40" rx="7" class="tile"/><rect x="218" y="318" width="6" height="16" class="scale"/><text x="288" y="333" text-anchor="middle">尺 1　0.5</text></g>
+    <g class="motion dock" style="--sx:179px"><rect x="374" y="306" width="154" height="40" rx="7" class="tile"/><rect x="385" y="318" width="6" height="16" class="scale"/><text x="455" y="333" text-anchor="middle">尺 2　0.25</text></g>
+    <g class="motion dock" style="--sx:0px"><rect x="541" y="306" width="155" height="40" rx="7" class="tile"/><rect x="552" y="318" width="6" height="16" class="scale"/><text x="622" y="333" text-anchor="middle" class="bold">尺 3　0.125</text></g>
+    <text id="groupNote" x="40" y="399" class="bold">通道 450 的刻度起点：512 + 3 × 4 = 字节 524。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvSlots" style="--phase:-24s">
+    <use xlink:href="#c8Beat" x="624" y="29"/>
+    <text id="slotCaption" x="40" y="35" class="cap">04 / 06　写入地址 · 第 130 个位置（示例）</text>
+    <text id="slotTitle" x="40" y="77" class="heading">位置 129 正好凑成一对，写入两个池</text>
+    <text x="40" y="119" class="minor">请求里的位置</text>
+    <g text-anchor="middle"><rect x="40" y="140" width="76" height="56" rx="9" class="tile"/><text id="posA" x="78" y="176" class="bold">128</text><g class="motion fade"><rect x="126" y="140" width="76" height="56" rx="9" class="tile"/><path d="M134 140h60v5h-60z" class="data pairSignal"/><text id="posB" x="164" y="176" class="bold">129</text></g></g>
+    <g class="pairSignal">
+      <path class="wire motion trace" pathLength="1" d="M203 168H297"/>
+      <circle r="6" class="particle motion route data" style="offset-path:path('M203 168H295')"/>
+    </g>
+    <path class="wire singleSignal" d="M78 140v-10h171v38h48"/>
+    <g class="motion lift"><rect class="tile" x="306" y="117" width="390" height="99" rx="11"/><rect class="data" x="306" y="133" width="6" height="67" rx="3"/><text x="328" y="149" class="bold">窗口 SWA · 当前位置的向量</text><text id="winAddress" x="328" y="188">第 5 页 × 128 + 1</text><text id="winSlot" x="675" y="190" text-anchor="end" class="num">槽 641</text></g>
+    <path d="M42 206v10h158v-10M121 216v69H297" class="waitingEdge wire motion trace" pathLength="1"/>
+    <circle r="6" class="pairSignal particle motion routeB other" style="offset-path:path('M121 216V285H296')"/>
+    <text id="fullPair" x="130" y="259" class="minor">128 与 129 配对</text>
+    <g class="motion drop"><rect class="tile" x="306" y="235" width="390" height="99" rx="11"/><rect class="other" x="306" y="251" width="6" height="67" rx="3"/><text x="328" y="267" class="bold">压缩 C2 · 两个位置的聚合向量</text><text id="cmpAddress" x="328" y="306">第 3 页 × 64 + 0</text><text id="cmpSlot" x="675" y="308" text-anchor="end" class="num">槽 192</text></g>
+    <text id="slotNote" x="40" y="399" class="bold">两条记录各占 528 B。页表不同，编号和内容也不同。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvRead" style="--phase:-16s">
+    <use xlink:href="#c8Beat" x="649" y="29"/>
+    <text x="40" y="35" class="cap">05 / 06　读回 · 选页与查询</text>
+    <text id="readerTitle" x="40" y="77" class="heading">同一个问题，为什么要查两次？</text>
+    <text x="40" y="117" class="minor">原来：BF16 算子能同时读两个池。C8 算子一次只接收一套页表。</text>
+    <rect x="40" y="187" width="126" height="108" class="tile" rx="12"/><text x="103" y="234" text-anchor="middle" class="num">Q</text><text x="103" y="268" text-anchor="middle">仍是 BF16</text>
+    <path d="M166 241h29v-61h46" class="wire"/><path d="M195 241v61h46" class="wire skip"/>
+    <g class="motion fade"><rect x="249" y="137" width="208" height="85" class="tile" rx="10"/><rect class="data" x="249" y="151" width="6" height="56" rx="3"/><text x="353" y="172" text-anchor="middle" class="bold">① 窗口页表</text><text x="353" y="201" text-anchor="middle" class="minor">最近的 128 个位置</text></g>
+    <g class="motion lift"><rect x="249" y="259" width="208" height="85" class="tile" rx="10"/><rect class="other skip" x="249" y="273" width="6" height="56" rx="3"/><text id="cmpType" x="353" y="294" text-anchor="middle" class="bold">② 压缩页表</text><text id="cmpSource" x="353" y="323" text-anchor="middle" class="minor">索引选中的 C2 记录</text></g>
+    <path class="wire" d="M457 180h38v34h46"/><path class="wire skip" d="M457 302h38v-34h46"/>
+    <circle class="data particle motion route" r="6" style="offset-path:path('M166 241H195V180H239')"/>
+    <circle class="other particle motion routeB skip" r="6" style="offset-path:path('M166 241H195V302H239')"/>
+    <g class="motion drop"><rect x="549" y="178" width="147" height="127" class="tile" rx="12"/><text id="readCount" x="622" y="214" text-anchor="middle" class="bold">各自返回</text><text x="622" y="247" text-anchor="middle">局部输出</text><text x="622" y="278" text-anchor="middle" class="minor">max 和 sum</text></g>
+    <text id="readNote" x="40" y="399" class="bold">只读窗口的层跳过第 ② 次。索引 K 只挑位置，不是主 KV。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvMerge" style="--phase:-8s">
+    <use xlink:href="#c8Beat" x="674" y="29"/>
+    <text x="40" y="35" class="cap">06 / 06　合并 · 一维输出示例</text>
+    <text x="40" y="77" class="heading">两路的分量不同，不能直接平均</text>
+    <text x="40" y="118" class="minor">用 max 和 sum 换到同一把尺子，再看各占几份。</text>
+    <g class="motion fade"><rect x="40" y="143" width="12" height="21" class="data" rx="2"/><text x="66" y="161" class="bold">窗口</text><text x="178" y="161">5 × 4 份</text><text x="309" y="161" class="num">= 20</text></g>
+    <g class="motion lift"><rect x="40" y="204" width="12" height="21" class="other" rx="2"/><text x="66" y="222" class="bold">压缩</text><text x="178" y="222">20 × 2 份</text><text x="309" y="222" class="num">= 40</text></g>
+    <g class="motion drop"><rect x="40" y="265" width="12" height="21" class="hatch"/><text x="66" y="283" class="bold">留空 sink</text><text id="sinkMass" x="178" y="283">0 × 2 份</text><text x="309" y="283" class="num">= 0</text></g>
+    <path d="M389 155h25v121h-25" class="guide motion trace" pathLength="1"/>
+    <path d="M389 215h52" class="wire motion trace" pathLength="1"/>
+    <g class="motion finish"><rect class="tile" x="450" y="135" width="246" height="164" rx="14"/><text class="num" x="573" y="177" text-anchor="middle">20 + 40 + 0</text><path class="guide" d="M478 196h190"/><text id="divisor" x="573" y="225" text-anchor="middle">4 + 2 + 2</text><text id="answer" x="573" y="277" text-anchor="middle" class="big">= 7.5</text></g>
+    <text x="40" y="335" class="minor">直接平均会得到 12.5，忽略了两路权重和留空的份额。</text>
+    <text id="mergeNote" x="40" y="399" class="bold">sink 只进分母一次。用 FP32 合并，再转回 BF16 输出。</text>
+  </g>
+</svg>

@@ -22,16 +22,7 @@ body{
   line-height:1.7;min-height:100vh;
 }
 .wrap{max-width:1280px;margin:0 auto;padding:0 24px}
-header{padding:42px 0 20px}
-header .k{font-size:11px;letter-spacing:3px;color:var(--cyan);font-weight:800}
-header h1{font-size:clamp(25px,3.3vw,41px);line-height:1.18;margin:9px 0 8px;letter-spacing:-.4px}
-header h1 .g{background:linear-gradient(100deg,var(--cyan),var(--violet),var(--pink));
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-header p{margin:0 0 8px;color:var(--muted);font-size:14.5px;max-width:930px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.chip{font-size:11.5px;color:var(--muted);border:1px solid var(--line);background:var(--panel2);
-  padding:3px 10px;border-radius:999px}
-.chip b{color:var(--text);font-weight:600}
+header p{color:var(--muted)}
 
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;align-items:start;margin:14px 0 30px}
 .toc{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);
@@ -241,31 +232,434 @@ a{color:var(--cyan)}
 .tag.pink{color:var(--pink);border-color:rgba(244,114,182,.45);background:rgba(244,114,182,.08)}
 .gl{font-size:12px;line-height:1.75;color:var(--muted)}
 .gl b{color:var(--text)}
+/* The diagram and the exercise stay next to each other; details follow the film. */
+:root{color-scheme:dark;--bg:#0a1321;--panel:#101c2c;--panel2:#192b40;--line:#2c415a;--text:#f1f6fd;--muted:#b1c3dc;--cyan:#91c9ff;--blue:#9ccaff;--mark:#338ced;--aux:#e76624;--cmp:#00a888;--action:#e0f0ff;--action-ink:#102742;--hot:#203d5b;--soft:#142337;--code:#0b1626}
+:root[data-theme="light"]{color-scheme:light;--bg:#f3f6f9;--panel:#fff;--panel2:#f0f5fa;--line:#d6e0e9;--text:#15263c;--muted:#445b73;--cyan:#1259a5;--blue:#1259a5;--mark:#257de0;--aux:#f47230;--cmp:#00b894;--action:#174f93;--action-ink:#fff;--hot:#deedfe;--soft:#f8fafd;--code:#eaf1f7;--violet:#6943a9;--amber:#86400d;--green:#126553;--pink:#9f2b68;--red:#9b3422}
+body{background:var(--bg);font-family:system-ui,"Microsoft YaHei",sans-serif;line-height:1.65}
+.wrap{max-width:1232px}
+header.wrap{padding-top:18px;padding-bottom:18px}
+.mast,.tools,.controls,.footnote,.brand,.footnote>span:last-child{display:flex;align-items:center;gap:12px}
+.mast,.footnote{justify-content:space-between}
+.brand,.tools,.footnote{font-size:13px;font-weight:550;color:var(--muted)}
+.brand i{width:18px;height:15px;display:inline-block;background:linear-gradient(var(--mark) 0 30%,transparent 30% 44%,var(--mark) 44% 68%,transparent 68% 82%,var(--mark) 82%) ;border-right:4px solid var(--aux)}
+.brand span{opacity:.6}.tools .btn{font-size:12px;padding:4px 10px}
+header h1{font-size:clamp(25px,3.25vw,41px);line-height:1.31;letter-spacing:-.03em;margin:19px 0 6px}
+header p{font-size:16px;margin:0;max-width:none}header code{font-size:.94em}
+#player{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 38px #10274009;position:relative}
+#player button,#player select{cursor:pointer;font:inherit;line-height:1.4;color:var(--text)}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,#player:focus-visible,summary:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+#player [hidden]{display:none!important}
+.chapterTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line);padding:0 14px;gap:4px}
+.chapterTabs button{border:0;background:none;padding:16px 0 15px;position:relative;white-space:nowrap;font-size:15px!important}
+.chapterTabs button span{font-family:Consolas,monospace;font-size:.88em;color:var(--muted);margin-right:8px}
+.chapterTabs button[aria-pressed="true"]{font-weight:750!important}
+.chapterTabs button[aria-pressed="true"]::after{content:"";position:absolute;height:3px;background:var(--mark);border-radius:2px;bottom:-1px;left:10%;right:10%}
+.chapterTabs button:hover{background:var(--soft)}
+.theater{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(307px,1fr)}
+.movieFrame{display:flex;flex-direction:column;justify-content:center;min-width:0;position:relative}
+#screen{position:relative;aspect-ratio:736/424;display:grid;align-items:center;flex:1}
+#c8Film .isSelected .tile{stroke:var(--ink);stroke-width:2}
+#markHint{position:absolute;z-index:3;max-width:min(85%,360px);padding:8px 12px;background:var(--text);color:var(--panel);box-shadow:0 5px 20px #101c2c25;font-size:13px;line-height:1.55;border-radius:8px;pointer-events:none}
+#director{padding:28px clamp(18px,2.2vw,34px);background:var(--soft);border-left:1px solid var(--line);display:grid;align-items:center;min-width:0}
+#director article{min-width:0}
+.lessonKicker{font-size:13px;font-weight:650;letter-spacing:.07em;color:var(--muted)}
+#director h2{font-size:clamp(21px,1.72vw,26px);margin:9px 0;line-height:1.4;letter-spacing:-.025em}
+#director p{font-size:15px;color:var(--muted);line-height:1.8}
+.try{border-top:1px solid var(--line);margin:20px 0;padding-top:18px}
+.try h3{font-size:14px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center}
+.choice{display:flex;gap:6px;flex-wrap:wrap}
+#player .choice button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:14px;font-weight:550;flex:auto}
+#player .choice button:hover{border-color:var(--mark)}
+#player .choice button[aria-pressed="true"]{border-color:var(--mark);background:var(--hot);font-weight:730}
+.try>output{display:block;font-size:17px;line-height:1.55;font-weight:700;margin:12px 0 5px;font-variant-numeric:tabular-nums}
+#director small{font-size:13px;color:var(--muted);display:block}
+.drill,.tools a,.footnote a{color:var(--cyan);text-decoration:none}.drill{font-size:14px;font-weight:650}
+.drill:hover,.tools a:hover,.footnote a:hover{text-decoration:underline}
+.playback{padding:6px 5.5% 19px;font-size:14px}
+.scrubber{display:flex;align-items:center;gap:18px;margin:0 0 10px}
+#seek,#channel{margin:0;accent-color:var(--mark);height:22px;cursor:pointer;min-width:0}
+#filmTime{font:13px Consolas,monospace;white-space:nowrap;color:var(--muted)}
+.controls{gap:8px;flex-wrap:wrap}.controls select{margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
+#player .btn{font-size:14px;background:var(--panel);padding:8px 14px;border:1px solid var(--line)}
+#player .btn:hover{border-color:var(--mark);transform:none}#player button:disabled{cursor:default}
+#player .btn.primary,.btn.primary{background:var(--action);color:var(--action-ink);border-color:transparent;font-weight:650;min-width:102px}
+#playFilm::before{content:"▶";margin-right:7px;font-size:.85em}#playFilm.playing::before{content:"Ⅱ";font-weight:800}
+.footnote{padding:13px 25px;border-top:1px solid var(--line);flex-wrap:wrap;line-height:1.5}
+.footnote>span:last-child{gap:20px;flex-wrap:wrap}.quickTable{margin:14px 0 28px;padding:11px 16px;background:var(--panel)}
+.quickTable summary{font-size:14px;font-weight:600}.quickTable th{white-space:nowrap}
+.toc a{font-size:14px;padding:6px 8px}.toc .tip{font-size:12px}.toc a[aria-current]{background:var(--hot);color:var(--text)}
+.panel{background:var(--panel)}.card,.grid2>*,.grid3>*,.grid4>*,.lanes>*,.steps,.calc>*{min-width:0}
+.card p,.card li,.steps p,.steps li,.gl,table{font-size:14px}.small{font-size:13px}
+code,.pipe .node,.lane .eq,.mono,.formula-line{overflow-wrap:anywhere}.pipe .node{white-space:normal}
+code,pre{color:var(--text)}.callout,.callout b,.callout.ok,.callout.warn,.callout.bad,.opt.wrong,.opt.correct{color:var(--text)}
+:is(h3,section)[id]{scroll-margin-top:14px}.tbl-wrap table{min-width:615px}.tbl-wrap{max-width:100%}
+#intro .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.rowbar,.wbar{height:22px;border:0;border-radius:0 4px 4px 0;background:var(--mist,transparent)}
+.rowbar .bf16{background:var(--muted)}.rowbar .cell+.cell{box-shadow:inset 2px 0 var(--panel)}
+.rowbar .g0,.rowbar .g1,.rowbar .g2,.rowbar .g3,.wbar .ww{background:var(--mark)}.rowbar .scale,.wbar .ws{background:var(--aux)}.wbar .wc{background:var(--cmp)}
+.rowbar .cell:hover,.wbar>div:hover{filter:brightness(1.15)}
+.legend .dot{border-radius:2px}.qgroup{font:inherit;font-size:13px;text-align:left;color:var(--text);min-width:0}.qgroup .gt{flex-wrap:wrap;gap:4px}
+.qchart{position:relative}.qchart svg{touch-action:pan-y}.qstats output{font-variant-numeric:tabular-nums}
+#qDetail .calc-row{grid-template-columns:auto minmax(40px,1fr) auto}
+#winvis{max-width:100%}#weightBar>div{box-shadow:inset -2px 0 var(--panel);color:var(--text)}
+@media (max-width:980px){.theater{grid-template-columns:1fr}#director{border:0;border-top:1px solid var(--line);padding:20px 24px}#director article{display:grid;grid-template-columns:1fr 1fr;column-gap:25px;align-items:start}#director article>*{grid-column:1}#director article .try{grid-column:2;grid-row:1 / span 4;border-top:none;padding:0;margin:0}.playback{padding-top:0}.toc{position:static}.layout{grid-template-columns:minmax(0,1fr)}.chapterTabs button{font-size:14px!important}}
+@media (max-width:690px){
+  .mast{align-items:flex-start}.brand{font-size:11px;gap:6px;flex-wrap:wrap;padding-top:5px}.tools a{display:none}.tools .btn{white-space:nowrap;font-size:11px;padding:5px 8px}header h1{font-size:25px;margin-top:12px}header p{font-size:14px}header.wrap{padding:12px 14px}
+  .wrap{padding:0 10px}.chapterTabs{grid-template-columns:repeat(3,1fr);padding:0 6px;gap:0}.chapterTabs button{padding:10px 0;font-size:13px!important}.chapterTabs button span{margin-right:4px}
+  .playback{padding:3px 12px 12px}.scrubber{gap:10px;margin-bottom:6px}#filmTime{font-size:11px}.controls{gap:4px;justify-content:space-between}
+  #player .controls .btn,#player .controls select{min-width:0;padding:8px 6px;font-size:12px;margin:0}#playFilm::before{margin-right:3px}
+  #director{padding:15px 17px}#director article{display:block}#director h2{font-size:19px;margin:4px 0}#director p{font-size:14px;line-height:1.6;margin:6px 0}#director article .try{padding:11px 0 8px}.try>output{font-size:16px;margin:7px 0 3px}.try h3{margin:0 0 6px}
+  .footnote{padding:12px 16px;font-size:12px;gap:6px}.quickTable{margin-bottom:15px}#intro .grid3,.grid2,.grid3,.grid4{grid-template-columns:minmax(0,1fr)}
+  .panel,.panel.tight,.steps{padding:12px}.calc-row{grid-template-columns:90px minmax(0,1fr) 40px}.kv{grid-template-columns:1fr}.pipe{gap:4px}.qgroups{grid-template-columns:repeat(2,minmax(0,1fr))}.qgroup .gl{font-size:11px}
+  .sec-head h2{font-size:18px}main{overflow-wrap:anywhere}#player .choice button{padding:7px 8px}#player{border-radius:12px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#c8Film .motion{animation:none!important}}
+@media print{.chapterTabs,.playback,.tools,.toc,.footnote,.choice,.drill{display:none}.layout{display:block}#player{break-inside:avoid}.rowbar .scale{background:repeating-linear-gradient(45deg,transparent 0 3px,#333 3px 4px)}}
+
+#qFloat{position:absolute;max-width:96%;color:var(--panel);background:var(--text);font-size:12px;padding:5px 9px;pointer-events:none;border-radius:6px}
+.qchart svg{height:auto;max-height:196px}.qchart{background:var(--soft);overflow:hidden}
+#qDetail .tbl-wrap{max-height:250px}#qDetail .tbl-wrap table{min-width:400px}
+#director output{overflow-wrap:anywhere}
+@media(min-width:981px) and (max-height:810px){
+  .wrap{max-width:1130px}header.wrap{padding-block:8px 13px}header h1{margin:6px 0 4px;font-size:32px}header p{font-size:14px}
+  .chapterTabs button{padding-block:12px}.playback{padding:0 5% 13px}.footnote{padding-block:9px}
+  #screen{aspect-ratio:auto}#c8Film{max-height:calc(100vh - 310px);min-height:342px}
+  #director{padding-block:17px}.try{margin:14px 0;padding-top:13px}
+}
+@media(max-width:375px){#player .controls .btn,#player .controls select{padding:7px 4px;font-size:11px}.controls{gap:3px}}
+
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div class="k">DEEPSEEK-V4.1 · A3 · KV CACHE INT8 · 新手学习页</div>
-    <h1>从 BF16 KV 到 C8 INT8：<br><span class="g">--kv-cache-dtype int8 到底改了什么？</span></h1>
-    <p>面向新手的图解页：先看 <b>现在长什么样</b>，再看 <b>要变成什么样</b>，最后跟着数据走一遍 <b>怎么变</b>。内容来自设计方案 <code>FE/A3DSV4.1KVCacheINT8适配设计方案/README.md</code>，基线 <code>sglang@main 025d7e90dd</code>（行号会漂移，以文件/符号为准）。</p>
-    <div class="chips">
-      <span class="chip"><b>A3</b> = arch22 = 910B / 910_93</span>
-      <span class="chip">需求 <b>W4A8C8</b>：W4A8 权重 + <b>C8 KV cache</b></span>
-      <span class="chip">目标行宽 <b>528 B</b>（现在 <b>1024 B</b>）</span>
-      <span class="chip">读取算子 <b>kv_quant_sparse_flash_attention</b>（已有）</span>
-      <span class="chip">本期只改 <b>主 KV</b>，indexer cache 仍 BF16</span>
-    </div>
+<header class="wrap" id="movie">
+  <div class="mast">
+    <span class="brand"><i aria-hidden="true"></i> SGLang <span>/</span> DeepSeek-V4.1 <span>/</span> Ascend A3</span>
+    <div class="tools"><a href="#refs">资料索引</a><button type="button" id="theme" class="btn">切换明暗</button></div>
   </div>
+  <h1>一条 KV，为什么能从 1024 B 变成 528 B？</h1>
+  <p>KV 是模型记下的历史信息。打开 <code>--kv-cache-dtype int8</code>，换一种方式存取这些笔记，模型权重不变。</p>
 </header>
+<div class="wrap">
+  <section id="player" aria-label="六幕 C8 动画，左右方向键切换，空格播放或暂停" tabindex="0">
+    <div class="chapterTabs" role="group" aria-label="选择章节">
+      <button aria-pressed="true"><span>01</span>省在哪</button>
+      <button aria-pressed="false"><span>02</span>保留小数</button>
+      <button aria-pressed="false"><span>03</span>打包刻度</button>
+      <button aria-pressed="false"><span>04</span>写到哪里</button>
+      <button aria-pressed="false"><span>05</span>分两路读</button>
+      <button aria-pressed="false"><span>06</span>合成答案</button>
+    </div>
+    <div class="theater">
+      <div class="movieFrame">
+        <div id="screen">
+          <!-- The HTML runs offline. Export the literal #c8Film block (before scripts run) to dsv41-a3-c8-flow.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="c8Film" viewBox="0 0 736 424" role="img" aria-labelledby="c8Title c8Desc" lang="zh-CN">
+  <title id="c8Title">A3 DeepSeek-V4.1：同一条主 KV 怎样从 1024 B 变为 528 B</title>
+  <desc id="c8Desc">六幕循环：比较行宽，用刻度保留小数，打包四组，按地址写入，按候选读回，最后按权重合并。例子使用位置 129 和通道 450。数值为教学示例。</desc>
+  <style>
+    #c8Film{--paper:#fff;--ink:#15263c;--sub:#445b73;--edge:#c7d6e4;--tile:#f1f6fa;--data:#257de0;--scale:#f47230;--other:#00b894;--back:#8395ab;--mist:#e5ebf1;display:block;width:100%;height:auto;font-family:system-ui,'Microsoft YaHei',sans-serif}
+    @media(prefers-color-scheme:dark){#c8Film:not([data-theme="light"]){--paper:#101c2c;--ink:#f1f6fd;--sub:#b1c3dc;--edge:#3a5068;--tile:#192b40;--data:#338ced;--scale:#e76624;--other:#00a888;--back:#849bb4;--mist:#243950}}
+    #c8Film[data-theme="dark"]{--paper:#101c2c;--ink:#f1f6fd;--sub:#b1c3dc;--edge:#3a5068;--tile:#192b40;--data:#338ced;--scale:#e76624;--other:#00a888;--back:#849bb4;--mist:#243950}
+    :root#c8Film{max-height:100vh}
+    #c8Film text{font-size:19px;font-weight:530;fill:var(--ink)}
+    #c8Film .cap{font-size:16px;letter-spacing:1px;font-weight:650;fill:var(--sub)}
+    #c8Film .heading{font-size:27px;font-weight:750;letter-spacing:-.4px}
+    #c8Film .num{font:700 27px ui-monospace,Consolas,monospace;letter-spacing:-1px}
+    #c8Film .big{font-size:37px;font-weight:730;letter-spacing:-1px}
+    #c8Film .minor{font-size:17px;fill:var(--sub)}
+    #c8Film .bold{font-weight:720}
+    #c8Film .tile{fill:var(--tile);stroke:var(--edge);stroke-width:1}
+    #c8Film .guide{fill:none;stroke:var(--edge);stroke-width:1.5}
+    #c8Film .ink{fill:var(--ink)}
+    #c8Film .paper{fill:var(--paper)}
+    #c8Film .data{fill:var(--data)}
+    #c8Film .scale{fill:var(--scale)}
+    #c8Film .other{fill:var(--other)}
+    #c8Film .bar{fill:var(--back)}
+    #c8Film .wire{stroke:var(--back);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#c8Arrow)}
+    #c8Film .hatch{fill:url(#c8Stripe)}
+    #c8Film .dock{transform-box:fill-box;transform-origin:center}
+    #c8Film .waiting .waitingEdge{stroke-dasharray:.02 .025;marker-end:none}
+    #c8Film .waiting .pairSignal{display:none}
+    #c8Film .waiting .singleSignal{display:inline}
+    #c8Film .singleSignal{display:none}
+    #c8Film .waiting #posB{fill:var(--sub)}
+    #c8Film .waiting #cmpSlot{font-family:inherit;font-size:22px}
+    #c8Film .windowOnly .skip{display:none}
+    #c8Film .windowOnly #cmpSource{font-weight:700}
+    #c8Film #decodedX,#c8Film #originalX{font-size:24px}
+    #c8Film .shot{visibility:hidden}
+    #c8Film #kvOverview{visibility:visible}
+    #c8Film .piece:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+    #c8Film .piece:hover{filter:brightness(1.13)}
+    #c8Film .particle{pointer-events:none}
+    @keyframes c8Chapter{0%{visibility:visible}16.66666667%,100%{visibility:hidden}}
+    @keyframes c8Shorten{0%,8%{transform:scaleX(2);fill:var(--back)}29%,100%{transform:scaleX(1);fill:var(--data)}}
+    @keyframes c8Fade{0%,8%{opacity:0}21%,100%{opacity:1}}
+    @keyframes c8Lift{0%,27%{opacity:0;transform:translateY(10px)}40%,100%{opacity:1;transform:translateY(0)}}
+    @keyframes c8Drop{0%,44%{opacity:0;transform:translateY(-14px)}57%,100%{opacity:1;transform:translateY(0)}}
+    @keyframes c8End{0%,58%{opacity:0}71%,100%{opacity:1}}
+    @keyframes c8Seek{0%,12%{transform:translateX(-400px);opacity:0}18%{opacity:1}35%,100%{transform:translateX(0);opacity:1}}
+    @keyframes c8Ride{0%,6%{transform:translateX(0);opacity:0}10%,26%{opacity:1}30%,100%{transform:translateX(var(--dx,86px));opacity:0}}
+    @keyframes c8Trace{0%,12%{stroke-dashoffset:1}48%,100%{stroke-dashoffset:0}}
+    @keyframes c8LateRide{0%,47%{transform:translateX(0);opacity:0}50%,66%{opacity:1}70%,100%{transform:translateX(var(--dx,86px));opacity:0}}
+    @keyframes c8Carry{0%,6%{transform:translateX(var(--shift));opacity:0}11%{opacity:1}28%{opacity:1;transform:translateX(0)}33%,100%{opacity:0;transform:translateX(0)}}
+    @keyframes c8Route{0%,9%{offset-distance:0%;opacity:0}13%{opacity:1}39%{opacity:1;offset-distance:100%}42%,100%{opacity:0;offset-distance:100%}}
+    @keyframes c8RouteB{0%,29%{offset-distance:0%;opacity:0}32%{opacity:1}56%{opacity:1;offset-distance:100%}59%,100%{opacity:0;offset-distance:100%}}
+    @keyframes c8Dock{0%,28%{transform:translate(var(--sx),-79px) scale(.1);opacity:0}33%{opacity:1}54%,100%{transform:translate(0,0);opacity:1}}
+    @media (prefers-reduced-motion:no-preference){
+      #c8Film:not([data-player]) .shot{animation:c8Chapter 48s step-end var(--phase) infinite}
+      #c8Film .motion{animation-duration:8s;animation-timing-function:cubic-bezier(.22,.71,.25,1);animation-iteration-count:infinite;animation-fill-mode:both}
+      #c8Film .shorten{animation-name:c8Shorten} #c8Film .fade{animation-name:c8Fade}
+      #c8Film .lift{animation-name:c8Lift} #c8Film .drop{animation-name:c8Drop}
+      #c8Film .finish{animation-name:c8End} #c8Film .seek{animation-name:c8Seek}
+      #c8Film .ride{animation-name:c8Ride} #c8Film .lateRide{animation-name:c8LateRide}
+      #c8Film .dock{animation-name:c8Dock} #c8Film .carry{animation-name:c8Carry}
+      #c8Film .route{animation-name:c8Route} #c8Film .routeB{animation-name:c8RouteB} #c8Film .trace{animation-name:c8Trace;stroke-dasharray:1}
+    }
+    #c8Film[data-player] .shot{display:none;visibility:visible}
+    #c8Film[data-player] .shot.current{display:inline}
+    #c8Film[data-player] .motion{animation-play-state:paused;animation-iteration-count:1}
+    @media (prefers-reduced-motion:reduce),print{#c8Film .particle{display:none}}
+    @media print{#c8Film .motion,#c8Film .shot{animation:none!important}#c8Film .shot{visibility:hidden!important}#c8Film #kvOverview{visibility:visible!important;display:inline!important}}
+    @media(forced-colors:active){#c8Film .tile,#c8Film .wire,#c8Film .guide{stroke:CanvasText}#c8Film .paper,#c8Film .tile{fill:Canvas}#c8Film text{fill:CanvasText}}
+  </style>
+  <defs>
+    <marker id="c8Arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L8 5 1 9" fill="none" stroke="var(--back)" stroke-width="1.8"/></marker>
+    <pattern id="c8Stripe" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M-2 2L2 -2M0 7L7 0M5 9L9 5" fill="none" stroke="var(--back)" stroke-width="1.4"/></pattern>
+    <pattern id="c8Ticks" width="20" height="10" patternUnits="userSpaceOnUse"><path d="M.5 0V6" stroke="var(--back)"/></pattern>
+    <g id="c8Track"><path d="M0 0h18m7 0h18m7 0h18m7 0h18m7 0h18m7 0h18" stroke="var(--edge)" stroke-width="5" stroke-linecap="round"/></g>
+    <g id="c8Beat"><rect fill="var(--ink)" y="-2.5" x="-2.5" width="23" height="5" rx="2.5"/></g>
+  </defs>
+  <rect class="paper" width="736" height="424"/>
+  <use xlink:href="#c8Track" x="549" y="29"/>
+  <path d="M40 360H696" class="guide"/>
+  <g class="shot" id="kvOverview" style="--phase:0s">
+    <use xlink:href="#c8Beat" x="549" y="29"/>
+    <text x="40" y="35" class="cap">01 / 06　A3 · 主 KV 每行字节数</text>
+    <text x="40" y="77" class="heading">512 个数不变，变的是每个数占几格</text>
+    <text x="48" y="130" class="bold">改前　BF16</text><text x="688" y="130" text-anchor="end" class="num">1024 B</text>
+    <g class="piece" tabindex="0" data-tip="1024 B · 每个 BF16 占 2 字节，512 个数共 1024 字节。">
+      <title>BF16：512 × 2 = 1024 B</title><rect x="48" y="136" width="640" height="38" fill="transparent"/>
+      <path d="M48 144H684Q688 144 688 148V162Q688 166 684 166H48Z" class="bar"/>
+      <path d="M208 144v22m160 -22v22m160 -22v22" stroke="var(--paper)" stroke-width="2"/>
+    </g>
+    <rect x="48" y="170" width="640" height="10" fill="url(#c8Ticks)"/>
+    <text x="48" y="219" class="bold">改后　C8</text><text x="688" y="219" text-anchor="end" class="num">528 B</text>
+    <g class="motion lift"><rect x="380" y="234" width="308" height="22" class="hatch" opacity=".62"/></g>
+    <g class="piece" tabindex="0" data-tip="512 B · 四组 INT8，保留 512 个通道，每个值只占 1 字节。">
+      <title>量化值：512 × 1 = 512 B</title><rect x="48" y="226" width="320" height="38" fill="transparent"/>
+      <g transform="translate(48 234)"><g class="motion shorten"><rect width="320" height="22" class="data"/><path d="M80 0v22M160 0v22M240 0v22" stroke="var(--paper)" stroke-width="2"/></g></g>
+    </g>
+    <g class="piece motion lift" tabindex="0" data-tip="16 B · 四个 FP32 刻度存放在行尾，分别对应四组数据。">
+      <title>四个刻度：4 × 4 = 16 B</title><rect x="369" y="226" width="28" height="42" fill="transparent"/>
+      <path d="M370 234h5q3 0 3 3v16q0 3 -3 3h-5Z" class="scale"/>
+      <path d="M374 259v59h-19" stroke="var(--scale)" stroke-width="2" fill="none"/>
+      <text x="346" y="324" text-anchor="end" class="bold">行尾再加 16 B 刻度</text>
+    </g>
+    <g class="motion lift"><rect x="48" y="278" width="13" height="13" class="data" rx="2"/><text x="71" y="291">512 B 整数</text></g>
+    <g class="motion drop"><path d="M382 268v8h306v-8" class="guide"/><text x="535" y="312" class="num" text-anchor="middle">省 496 B</text><text x="535" y="338" class="minor" text-anchor="middle">每行少占 48.44%</text></g>
+    <text x="40" y="399" class="bold">省的是主缓存行。查询、索引 K 和草稿缓存仍是 BF16。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvScale" style="--phase:-40s">
+    <use xlink:href="#c8Beat" x="574" y="29"/>
+    <text x="40" y="35" class="cap">02 / 06　写入 · 放大通道 450（示例）</text>
+    <text x="40" y="77" class="heading">整数存不下小数，怎么办？</text>
+    <rect class="tile" x="40" y="116" width="166" height="186" rx="16"/>
+    <text x="123" y="159" text-anchor="middle" class="minor">原值 BF16</text>
+    <text id="originalX" x="123" y="218" text-anchor="middle" class="num">−2.375</text>
+    <text x="123" y="267" text-anchor="middle" class="minor">同一个数</text>
+    <path d="M206 158H330" class="wire"/><text x="268" y="141" class="minor" text-anchor="middle">直接转整数</text>
+    <circle cx="214" cy="158" r="6" class="motion ride particle bar" style="--dx:102px"/>
+    <g class="motion fade"><rect class="tile" x="340" y="120" width="115" height="74" rx="10"/><text id="directX" class="num" x="397" y="166" text-anchor="middle">−2</text><path class="guide" d="M473 158h23"/><text x="512" y="151" class="bold">小数部分丢了</text><text id="errX" x="512" y="178" class="minor">相差 0.375</text></g>
+    <path d="M206 263H330" class="wire"/><text x="268" y="238" class="bold" text-anchor="middle">÷ 0.125</text>
+    <text x="268" y="295" class="minor" text-anchor="middle">再四舍五入</text>
+    <circle cx="214" cy="263" r="6" class="motion ride particle data" style="--dx:102px"/>
+    <g class="motion lift"><rect class="tile" x="340" y="225" width="115" height="77" rx="10"/><path class="data" d="M350 225h95v5h-95z"/><text id="intX" class="num" x="397" y="271" text-anchor="middle">−19</text><text x="397" y="330" class="minor" text-anchor="middle">存整数</text></g>
+    <g class="motion lift"><path d="M455 263H557" class="wire"/><text x="506" y="244" class="bold" text-anchor="middle">× 0.125</text></g>
+    <circle cx="461" cy="263" r="6" class="motion lateRide particle scale"/>
+    <g class="motion drop"><rect x="568" y="225" width="128" height="77" rx="10" class="tile"/><path class="scale" d="M578 225h108v5h-108z"/><text id="decodedX" class="num" x="632" y="271" text-anchor="middle">−2.375</text><text id="readX" x="632" y="330" class="minor" text-anchor="middle">读回原值</text></g>
+    <text id="scaleNote" x="40" y="399" class="bold">刻度 0.125 也要存。若原值是 1.03125，读回约为 1。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvPack" style="--phase:-32s">
+    <use xlink:href="#c8Beat" x="599" y="29"/>
+    <text x="40" y="35" class="cap">03 / 06　打包 · 组号从 0 开始</text>
+    <text x="40" y="77" class="heading">每 128 个数一把尺，四把尺统一放行尾</text>
+    <text x="40" y="117" class="minor">每组 128 B</text><text id="whichGroup" x="696" y="117" class="minor" text-anchor="end">通道 450 属于组 3</text>
+    <g class="piece" tabindex="0" data-tip="组 0 · 通道 0 到 127，刻度位于字节 512 至 515。"><title>组 0：通道 0 至 127</title><rect x="40" y="133" width="145" height="69" rx="8" class="tile"/><rect x="48" y="140" width="129" height="6" rx="3" class="data"/><text x="112" y="180" class="bold" text-anchor="middle">组 0</text></g>
+    <g class="piece" tabindex="0" data-tip="组 1 · 通道 128 到 255，刻度位于字节 516 至 519。"><title>组 1：通道 128 至 255</title><rect x="192" y="133" width="145" height="69" rx="8" class="tile"/><rect x="200" y="140" width="129" height="6" rx="3" class="data"/><text x="264" y="180" class="bold" text-anchor="middle">组 1</text></g>
+    <g class="piece" tabindex="0" data-tip="组 2 · 通道 256 到 383，刻度位于字节 520 至 523。"><title>组 2：通道 256 至 383</title><rect x="344" y="133" width="145" height="69" rx="8" class="tile"/><rect x="352" y="140" width="129" height="6" rx="3" class="data"/><text x="416" y="180" class="bold" text-anchor="middle">组 2</text></g>
+    <g class="piece" tabindex="0" data-tip="组 3 · 通道 384 到 511，含旋转后的 64 维。示例刻度为 0.125。"><title>组 3：通道 384 至 511</title><rect x="496" y="133" width="145" height="69" rx="8" class="tile"/><rect x="504" y="140" width="129" height="6" rx="3" class="data"/><text x="568" y="180" class="bold" text-anchor="middle">组 3</text></g>
+    <g class="particle">
+      <circle r="5" cx="673" cy="141" style="--shift:-561px" class="motion carry scale"/>
+      <circle r="5" cx="673" cy="158" style="--shift:-409px" class="motion carry scale"/>
+      <circle r="5" cx="673" cy="175" style="--shift:-257px" class="motion carry scale"/>
+      <circle r="5" cx="673" cy="192" style="--shift:-105px" class="motion carry scale"/>
+    </g>
+    <path d="M40 213v5h601v-5" class="guide"/><text x="340" y="241" text-anchor="middle" class="minor">连续存放 512 个整数</text>
+    <g id="channelPin"><g class="motion seek"><path d="M573 124v20" stroke="var(--ink)" stroke-width="2"/><circle cx="573" cy="144" r="5" class="ink" stroke="var(--paper)" stroke-width="2"/></g></g>
+    <g class="motion lift"><rect x="650" y="133" width="46" height="69" rx="8" class="scale"/><path d="M650 150h46M650 167h46M650 184h46" stroke="var(--paper)" stroke-width="2"/><path d="M673 203v64H40" class="guide"/><text x="40" y="293" class="minor">放大行尾的 16 B　·　4 个 FP32 刻度（示意，非等比例）</text></g>
+    <g class="motion dock" style="--sx:537px"><rect x="40" y="306" width="154" height="40" rx="7" class="tile"/><rect x="51" y="318" width="6" height="16" class="scale"/><text x="121" y="333" text-anchor="middle">尺 0　1.0</text></g>
+    <g class="motion dock" style="--sx:358px"><rect x="207" y="306" width="154" height="40" rx="7" class="tile"/><rect x="218" y="318" width="6" height="16" class="scale"/><text x="288" y="333" text-anchor="middle">尺 1　0.5</text></g>
+    <g class="motion dock" style="--sx:179px"><rect x="374" y="306" width="154" height="40" rx="7" class="tile"/><rect x="385" y="318" width="6" height="16" class="scale"/><text x="455" y="333" text-anchor="middle">尺 2　0.25</text></g>
+    <g class="motion dock" style="--sx:0px"><rect x="541" y="306" width="155" height="40" rx="7" class="tile"/><rect x="552" y="318" width="6" height="16" class="scale"/><text x="622" y="333" text-anchor="middle" class="bold">尺 3　0.125</text></g>
+    <text id="groupNote" x="40" y="399" class="bold">通道 450 的刻度起点：512 + 3 × 4 = 字节 524。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvSlots" style="--phase:-24s">
+    <use xlink:href="#c8Beat" x="624" y="29"/>
+    <text id="slotCaption" x="40" y="35" class="cap">04 / 06　写入地址 · 第 130 个位置（示例）</text>
+    <text id="slotTitle" x="40" y="77" class="heading">位置 129 正好凑成一对，写入两个池</text>
+    <text x="40" y="119" class="minor">请求里的位置</text>
+    <g text-anchor="middle"><rect x="40" y="140" width="76" height="56" rx="9" class="tile"/><text id="posA" x="78" y="176" class="bold">128</text><g class="motion fade"><rect x="126" y="140" width="76" height="56" rx="9" class="tile"/><path d="M134 140h60v5h-60z" class="data pairSignal"/><text id="posB" x="164" y="176" class="bold">129</text></g></g>
+    <g class="pairSignal">
+      <path class="wire motion trace" pathLength="1" d="M203 168H297"/>
+      <circle r="6" class="particle motion route data" style="offset-path:path('M203 168H295')"/>
+    </g>
+    <path class="wire singleSignal" d="M78 140v-10h171v38h48"/>
+    <g class="motion lift"><rect class="tile" x="306" y="117" width="390" height="99" rx="11"/><rect class="data" x="306" y="133" width="6" height="67" rx="3"/><text x="328" y="149" class="bold">窗口 SWA · 当前位置的向量</text><text id="winAddress" x="328" y="188">第 5 页 × 128 + 1</text><text id="winSlot" x="675" y="190" text-anchor="end" class="num">槽 641</text></g>
+    <path d="M42 206v10h158v-10M121 216v69H297" class="waitingEdge wire motion trace" pathLength="1"/>
+    <circle r="6" class="pairSignal particle motion routeB other" style="offset-path:path('M121 216V285H296')"/>
+    <text id="fullPair" x="130" y="259" class="minor">128 与 129 配对</text>
+    <g class="motion drop"><rect class="tile" x="306" y="235" width="390" height="99" rx="11"/><rect class="other" x="306" y="251" width="6" height="67" rx="3"/><text x="328" y="267" class="bold">压缩 C2 · 两个位置的聚合向量</text><text id="cmpAddress" x="328" y="306">第 3 页 × 64 + 0</text><text id="cmpSlot" x="675" y="308" text-anchor="end" class="num">槽 192</text></g>
+    <text id="slotNote" x="40" y="399" class="bold">两条记录各占 528 B。页表不同，编号和内容也不同。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvRead" style="--phase:-16s">
+    <use xlink:href="#c8Beat" x="649" y="29"/>
+    <text x="40" y="35" class="cap">05 / 06　读回 · 选页与查询</text>
+    <text id="readerTitle" x="40" y="77" class="heading">同一个问题，为什么要查两次？</text>
+    <text x="40" y="117" class="minor">原来：BF16 算子能同时读两个池。C8 算子一次只接收一套页表。</text>
+    <rect x="40" y="187" width="126" height="108" class="tile" rx="12"/><text x="103" y="234" text-anchor="middle" class="num">Q</text><text x="103" y="268" text-anchor="middle">仍是 BF16</text>
+    <path d="M166 241h29v-61h46" class="wire"/><path d="M195 241v61h46" class="wire skip"/>
+    <g class="motion fade"><rect x="249" y="137" width="208" height="85" class="tile" rx="10"/><rect class="data" x="249" y="151" width="6" height="56" rx="3"/><text x="353" y="172" text-anchor="middle" class="bold">① 窗口页表</text><text x="353" y="201" text-anchor="middle" class="minor">最近的 128 个位置</text></g>
+    <g class="motion lift"><rect x="249" y="259" width="208" height="85" class="tile" rx="10"/><rect class="other skip" x="249" y="273" width="6" height="56" rx="3"/><text id="cmpType" x="353" y="294" text-anchor="middle" class="bold">② 压缩页表</text><text id="cmpSource" x="353" y="323" text-anchor="middle" class="minor">索引选中的 C2 记录</text></g>
+    <path class="wire" d="M457 180h38v34h46"/><path class="wire skip" d="M457 302h38v-34h46"/>
+    <circle class="data particle motion route" r="6" style="offset-path:path('M166 241H195V180H239')"/>
+    <circle class="other particle motion routeB skip" r="6" style="offset-path:path('M166 241H195V302H239')"/>
+    <g class="motion drop"><rect x="549" y="178" width="147" height="127" class="tile" rx="12"/><text id="readCount" x="622" y="214" text-anchor="middle" class="bold">各自返回</text><text x="622" y="247" text-anchor="middle">局部输出</text><text x="622" y="278" text-anchor="middle" class="minor">max 和 sum</text></g>
+    <text id="readNote" x="40" y="399" class="bold">只读窗口的层跳过第 ② 次。索引 K 只挑位置，不是主 KV。</text>
+  </g>
+  <g class="shot" visibility="hidden" id="kvMerge" style="--phase:-8s">
+    <use xlink:href="#c8Beat" x="674" y="29"/>
+    <text x="40" y="35" class="cap">06 / 06　合并 · 一维输出示例</text>
+    <text x="40" y="77" class="heading">两路的分量不同，不能直接平均</text>
+    <text x="40" y="118" class="minor">用 max 和 sum 换到同一把尺子，再看各占几份。</text>
+    <g class="motion fade"><rect x="40" y="143" width="12" height="21" class="data" rx="2"/><text x="66" y="161" class="bold">窗口</text><text x="178" y="161">5 × 4 份</text><text x="309" y="161" class="num">= 20</text></g>
+    <g class="motion lift"><rect x="40" y="204" width="12" height="21" class="other" rx="2"/><text x="66" y="222" class="bold">压缩</text><text x="178" y="222">20 × 2 份</text><text x="309" y="222" class="num">= 40</text></g>
+    <g class="motion drop"><rect x="40" y="265" width="12" height="21" class="hatch"/><text x="66" y="283" class="bold">留空 sink</text><text id="sinkMass" x="178" y="283">0 × 2 份</text><text x="309" y="283" class="num">= 0</text></g>
+    <path d="M389 155h25v121h-25" class="guide motion trace" pathLength="1"/>
+    <path d="M389 215h52" class="wire motion trace" pathLength="1"/>
+    <g class="motion finish"><rect class="tile" x="450" y="135" width="246" height="164" rx="14"/><text class="num" x="573" y="177" text-anchor="middle">20 + 40 + 0</text><path class="guide" d="M478 196h190"/><text id="divisor" x="573" y="225" text-anchor="middle">4 + 2 + 2</text><text id="answer" x="573" y="277" text-anchor="middle" class="big">= 7.5</text></g>
+    <text x="40" y="335" class="minor">直接平均会得到 12.5，忽略了两路权重和留空的份额。</text>
+    <text id="mergeNote" x="40" y="399" class="bold">sink 只进分母一次。用 FP32 合并，再转回 BF16 输出。</text>
+  </g>
+</svg>
+        </div>
+        <div id="markHint" role="tooltip" hidden></div>
+        <div class="playback">
+          <div class="scrubber"><input id="seek" type="range" min="0" max="48" value="0" step="0.01" aria-label="动画进度，单位秒"><output id="filmTime" for="seek">00:00 / 00:48</output></div>
+          <div class="controls">
+            <button class="btn primary" type="button" id="playFilm">连续播放</button>
+            <button class="btn" type="button" id="prevFrame">上一幕</button>
+            <button class="btn" type="button" id="nextFrame">下一幕</button>
+            <button class="btn" type="button" id="repeatFrame">重看本幕</button>
+            <select id="filmSpeed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+          </div>
+        </div>
+      </div>
+      <aside id="director" aria-label="本幕讲解和小实验">
+        <article>
+          <div class="lessonKicker">01 / 为什么要改</div>
+          <h2>历史越长，记账越贵</h2>
+          <p>把 KV 想成模型的笔记。原来每个数占 2 字节，现在只占 1 字节，另花 16 字节记下换算方法。</p>
+          <div class="try"><h3>换个单位看节省量</h3>
+            <div id="unit" class="choice"><button data-n="1" aria-pressed="true">一行</button><button data-n="128" aria-pressed="false">一页 · 128 行</button></div>
+            <output id="unitResult">1024 B → 528 B，省 496 B</output>
+            <small>只算主 KV，不是整台设备省了 48.44%。</small>
+          </div>
+          <a class="drill" href="#after">拆开 528 个字节看 ↘</a>
+        </article>
+        <article hidden>
+          <div class="lessonKicker">02 / 为什么不能直接转</div>
+          <h2>整数也能表示小数吗？</h2>
+          <p>如果每一格代表 0.125，存下 −19 格就能找回 −2.375。落在两格之间的数只能取近似值。</p>
+          <div class="try"><h3>换一个输入，比较读回值</h3>
+            <div id="sample" class="choice"><button data-n="-2.375" aria-pressed="true">−2.375</button><button data-n="1.03125" aria-pressed="false">1.03125</button><button data-n="0.25" aria-pressed="false">0.25</button></div>
+            <output id="sampleResult"></output><small>教学示例：固定刻度为 0.125。实际由每组数据决定。</small>
+          </div>
+          <a class="drill" href="#quantLab">试一组真实尺寸的模拟数据 ↘</a>
+        </article>
+        <article hidden>
+          <div class="lessonKicker">03 / 为什么分四组</div>
+          <h2>大数和小数，各用各的尺</h2>
+          <p>一条向量有 512 个数。每 128 个数共用一个刻度，可以减少某处的大数对其他组精度的影响。</p>
+          <div class="try"><h3><label for="channel">拖动通道编号</label><output for="channel" id="channelNumber">450</output></h3>
+            <input id="channel" type="range" min="0" max="511" value="450">
+            <output id="channelResult"></output><small>组号 = 通道编号整除 128。行尾每把尺占 4 B。</small>
+          </div>
+          <a class="drill" data-write="2" href="#write">看打包代码 ↘</a>
+        </article>
+        <article hidden>
+          <div class="lessonKicker">04 / 为什么有两个地址</div>
+          <h2>每个位置都写窗口，配对才写 C2</h2>
+          <p>示例里窗口分到了第 5 页，压缩池分到了第 3 页。两个池保存的向量不同，不能把位置编号直接当成显存地址。</p>
+          <div class="try"><h3>试试前后两个位置</h3>
+            <div id="position" class="choice"><button data-n="128" aria-pressed="false">128</button><button data-n="129" aria-pressed="true">129</button><button data-n="130" aria-pressed="false">130</button><button data-n="131" aria-pressed="false">131</button></div>
+            <output id="slotResult"></output><small>位置从 0 开始。C2 把相邻两个位置聚合成一条记录。</small>
+          </div>
+          <a class="drill" data-write="3" href="#write">看按槽号写入的代码 ↘</a>
+        </article>
+        <article hidden>
+          <div class="lessonKicker">05 / 为什么读取也要改</div>
+          <h2>换了笔记格式，也得换读法</h2>
+          <p>查询 Q 不变。C8 读取器一次只能读一个池。窗口读近期细节，压缩侧只读索引挑中的历史。</p>
+          <div class="try"><h3>切换层类型，看调用次数</h3>
+            <div id="poolKind" class="choice"><button data-n="0" aria-pressed="false">仅窗口</button><button data-n="1" aria-pressed="false">加 C1</button><button data-n="2" aria-pressed="true">加 C2</button></div>
+            <output id="readResult"></output><small>示例：第 130 个位置。C1 每个位置一条，C2 每两个位置一条。</small>
+          </div>
+          <a class="drill" data-read="1" href="#read">对照读取参数 ↘</a>
+        </article>
+        <article hidden>
+          <div class="lessonKicker">06 / 为什么不能相加</div>
+          <h2>先把两路的权重找回来</h2>
+          <p>窗口输出 5，压缩侧输出 20，但两者分量不同。sink 像留空的一票，只增加分母，不增加分子。</p>
+          <div class="try"><h3>如果把 sink 算错了呢？</h3>
+            <div id="sinkCount" class="choice"><button data-n="0" aria-pressed="false">漏算</button><button data-n="1" aria-pressed="true">只算一次</button><button data-n="2" aria-pressed="false">算两次</button></div>
+            <output id="mergeResult"></output><small>只改分母，分子始终等于 60。数值与代码走读第 9 节相同。</small>
+          </div>
+          <a class="drill" href="#combine">试试完整合并公式 ↘</a>
+        </article>
+      </aside>
+    </div>
+    <div class="footnote">
+      <span id="playerStatus" aria-live="polite">点选章节，或连续播放 48 秒</span>
+      <span><a id="openFilm" href="dsv41-a3-c8-flow.svg" target="_blank" rel="noopener">单独看 SVG ↗</a><a href="../design/code_walkthrough.md">新手代码走读 ↗</a></span>
+    </div>
+    <noscript>图解默认自动播放，完整交互请在浏览器启用 JavaScript。<a href="dsv41-a3-c8-flow.svg">打开独立 SVG</a></noscript>
+  </section>
+  <details class="quickTable">
+    <summary>文字版对照 · 改了什么，为什么改，去哪里读代码</summary>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>观察点</th><th>原来的 BF16</th><th>显式打开 C8 后</th><th>对应实现 · 48cc843e34</th></tr></thead>
+      <tbody>
+        <tr><th>入口</th><td>A3 默认 BF16</td><td>显式传入 int8 才切换；auto 不变</td><td><code>_deepseek_v4_kv_cache_dtype</code></td></tr>
+        <tr><th>一行</th><td>512 × 2 = 1024 B</td><td>512 × 1 + 4 × 4 = 528 B</td><td><code>V41_C8.kv_info</code></td></tr>
+        <tr><th>写入</th><td>直接写浮点值</td><td>每 128 维量化一次，四个 FP32 刻度放在行尾</td><td><code>_write_dsv41_c8_rows</code></td></tr>
+        <tr><th>地址</th><td>已分窗口和压缩两池</td><td>位置与配对规则不变，两池的每行各省 496 B</td><td><code>_dsv41_ratio_row_values</code></td></tr>
+        <tr><th>读回</th><td>一个算子可读两路</td><td>窗口读一次，有 C1 或 C2 时再读一次</td><td><code>_forward_dsv41_c8_attention</code></td></tr>
+        <tr><th>合并</th><td>算子内部归一化</td><td>用 max、sum 统一权重，sink 只计一次</td><td><code>_combine_dsv41_c8_sides</code></td></tr>
+        <tr><th>不变</th><td colspan="2">Q、输出、索引 K 和草稿窗口仍用 BF16。没有改权重文件。</td><td><code>_npu_dspark_draft_swa_bytes_per_token</code></td></tr>
+      </tbody>
+    </table></div>
+  </details>
+</div>
 
 <div class="wrap">
   <div class="layout">
     <nav class="toc">
-      <h3>目录</h3>
-      <a href="#intro">0 · 一页看懂 &amp; 名词</a>
-      <a href="#before">1 · 现在是什么样</a>
-      <a href="#after">2 · 要变成什么样</a>
+      <h3>深入阅读</h3>
+      <a href="#movie">↑ 回到六幕动画</a>
+      <a href="#intro">0 · 基础名词</a>
+      <a href="#before">1 · 原来的 BF16</a>
+      <a href="#after">2 · 新的 C8 记录</a>
       <a href="#write">3 · 怎么变（写入）</a>
       <a href="#read">4 · 怎么变（读取）</a>
       <a href="#combine">5 · 两路 attention 合并</a>
@@ -273,24 +667,14 @@ a{color:var(--cyan)}
       <a href="#pitfalls">7 · 新手易错点与风险</a>
       <a href="#quiz">8 · 自测小测</a>
       <a href="#refs">9 · 文件与延伸阅读</a>
-      <div class="tip">建议顺序：先读 0/1/2 建立直觉，再玩 3/4/5 的交互，最后做 8 的自测。本页可离线直接双击打开。</div>
+      <div class="tip">六幕动画讲主线。想看一个真实维度怎么量化，去第 2 节；想对着函数看，去第 3、4 节。</div>
     </nav>
 
     <main>
 <section id="intro">
-  <div class="sec-head"><span class="no">00</span><h2>一页看懂 &amp; 先认识名词</h2></div>
-
-  <div class="panel">
-    <p style="font-size:15px"><b>一句话版本：</b>现在 A3 上 DeepSeek-V4.1 的每个 KV 缓存行是 <b>512 个 BF16 数 = 1024 字节</b>；W4A8C8 要求 C8（8-bit cache），把它变成 <b>一个 528 字节的 INT8 打包记录</b>：512 个 INT8（每 128 个配一个 FP32 scale，共 4 个 scale = 16 字节）→ 512 + 16 = 528 字节。读取时调两次现有 INT8 稀疏注意力算子（SWA 窗口一路 + 压缩 KV 一路），再用 softmax 统计量合并成最终输出。</p>
-    <div class="grid4" style="margin-top:12px">
-      <div class="card"><h4>🎛️ 参数</h4><p><code>--kv-cache-dtype int8</code> 只选 <b>KV cache 存储格式</b>，不管权重。W4A8 权重是另一条线。</p></div>
-      <div class="card"><h4>📦 现在</h4><p>SWA / C1 / C2 主 KV 都是 BF16，1024 B/行；A3 V4.1 传 <code>int8</code> 会被拒绝/覆盖成 bf16。</p></div>
-      <div class="card"><h4>🎯 目标</h4><p>C8 packed INT8 记录：<b>512 int8 + 4 fp32 scale = 528 B</b>；Q 仍 BF16，输出仍 BF16。</p></div>
-      <div class="card"><h4>🔁 变化</h4><p>写入时量化打包；读取时两路 INT8 attention + 合并（含 sink）。复用现有算子，不加新 kernel。</p></div>
-    </div>
-  </div>
-
-  <h3>新手名词表（先混个眼熟，后面都会遇到）</h3>
+  <div class="sec-head"><span class="no">00</span><h2>先分清三件事：存什么、存在哪、读哪条</h2></div>
+  <p>把一层历史想成一本笔记。每个位置的 512 个数是一条窗口记录，页表告诉你这行放在哪一页，索引器决定查哪些压缩记录。C8 只把每行写得更紧凑，不会把 512 个数删成 256 个。</p>
+  <details><summary>遇到陌生名词？展开 12 个术语的解释</summary>
   <div class="grid3">
     <div class="card"><h4>Token / 行 / 页 / slot <span class="tag cyan">存储单位</span></h4><p>模型每处理一个 token，每层要保存一份 KV，叫一“行”。多行按固定大小打包成“页”（page，例如 128 行/页），物理页的编号就是 pool 的页号。写入位置用 <code>loc</code>（行号/slot）表示。</p></div>
     <div class="card"><h4>KV latent（512 维）<span class="tag violet">模型结构</span></h4><p>V4.1 是 MLA 结构：每层每 token 只有一份 512 维向量，<b>同时当 K 和 V 用</b>。其中 <b>448 维 nope + 64 维 rope</b>，不是 1024 个值。</p></div>
@@ -298,7 +682,7 @@ a{color:var(--cyan)}
     <div class="card"><h4>BF16 / INT8 / FP32 scale <span class="tag cyan">数值格式</span></h4><p>BF16 每个数 2 字节；INT8 每个数 1 字节（−127~127 左右）；scale 是“一把尺子”，FP32 占 4 字节。量化 = 存近似值 + 存尺子，读时乘回去。</p></div>
     <div class="card"><h4>每 128 维一组（tile=128） <span class="tag amber">量化粒度</span></h4><p>512 维切成 4 组，每组 128 个数共用一个 FP32 scale：<code>scale = max(|x|)/127</code>，<code>q = round(x/scale)</code>，反量化 <code>q*scale</code>。</p></div>
     <div class="card"><h4>Packed record（528 B）<span class="tag amber">C8 记录</span></h4><p>一行不是独立 tensor 字段，而是 528 个字节的顺序拼接：前 512 字节是 INT8 值，后 16 字节是 4 个 FP32 scale。算子里直接按字节偏移 512 取 scales。</p></div>
-    <div class="card"><h4>SWA（滑动窗口 KV）<span class="tag green">注意力的一路</span></h4><p>每层都有：只看最近 <code>sliding_window</code> 个 token（如 128 个）的原始 KV，保证局部细节。当前一张行 1024 B。</p></div>
+    <div class="card"><h4>SWA（滑动窗口 KV）<span class="tag green">注意力的一路</span></h4><p>每层都有：只看最近 <code>sliding_window</code> 个 token（如 128 个）的原始 KV，保证局部细节。BF16 为 1024 B/行，C8 为 528 B/行。</p></div>
     <div class="card"><h4>C1 / C2（压缩 KV）<span class="tag green">注意力的另一路</span></h4><p>压缩比 ratio=1 或 2：ratio 2 把每 2 个 token 压成 1 行。只在 4 个源层产生并被后续层共享。历史很久的 token 靠它做稀疏 top-k 注意。</p></div>
     <div class="card"><h4>Indexer cache <span class="tag blue">不要混淆</span></h4><p>稀疏注意力要用一个小的“索引模型”先挑出 top-k 位置，它也有自己的 K 缓存（128 维 BF16 = 256 B/行）。<b>本期不改它</b>，和 <code>--kv-cache-dtype</code> 是两件事。</p></div>
     <div class="card"><h4>Attention sink <span class="tag amber">分母里的偏置</span></h4><p>每个 head 有一个可学习的 logit，softmax 分母额外加上 <code>exp(sink)</code>，但不产生 value 贡献。现有 BF16 算子内置处理；新算子无此参数，所以合并时手动加一次。</p></div>
@@ -306,13 +690,13 @@ a{color:var(--cyan)}
     <div class="card"><h4>W4A8 / C8 <span class="tag pink">需求缩写</span></h4><p>W4A8 = 权重 4-bit、激活 8-bit（模型权重量化，已有支持）；C8 = Cache 8-bit（KV cache 存 INT8）。合起来 W4A8C8 = W4A8 权重 + INT8 KV cache。</p></div>
   </div>
 
-  <div class="callout"><b>一个贯穿全文的比喻：</b>BF16 像每个数字都用 16 个比特工工整整写在本子上（512 个数占 1024 字节）；C8 像改成每个数字只写 1 个字节的“缩写”，但每 128 个数字旁边留一个 FP32 的“换算倍数”（尺子）。读的时候，字节值 × 尺子 ≈ 原来的数。为了知道 128 个数的尺子放在哪，约定把 4 把尺子紧接在 512 个字节后面，于是每行固定 528 字节。</div>
+  </details>
 </section>
 
 <section id="before">
-  <div class="sec-head"><span class="no">01</span><h2>现在是什么样：A3 + V4.1 的 BF16 主 KV</h2><span class="sub">Before</span></div>
+  <div class="sec-head"><span class="no">01</span><h2>默认路径：一条 BF16 主 KV 怎么存、怎么读</h2><span class="sub">Before</span></div>
 
-  <h3>1.1 现在有哪几本“KV 账本”</h3>
+  <h3>1.1 默认 BF16 下有哪些池</h3>
   <div class="grid3">
     <div class="card">
       <h4>SWA 窗口池 <span class="tag blue">每层都有</span></h4>
@@ -337,53 +721,31 @@ a{color:var(--cyan)}
       <p>用来算 top-k 的索引 K，头维 128。A3 现状是 BF16 = <b>256 B/行</b>（A5 才是 packed FP4）。</p>
       <div class="gl mono small muted">
         --kv-cache-dtype int8 <b>不控制它</b><br>
-        若 W4A8C8 验收也要求它变 8-bit，<br>需另走 indexer 量化方案（见第 7 节）
+        它只帮忙选择候选，<br>不是 528 B 的主 KV 记录。
       </div>
     </div>
   </div>
 
-  <h3>1.2 现在参数 <code>--kv-cache-dtype int8</code> 为什么用不了</h3>
+  <h3>1.2 为什么旧代码只传 int8 不够？</h3>
   <div class="panel tight">
-    <div class="grid2">
-      <div>
-        <h4>当前数据流（简化）</h4>
-        <div class="pipe">
-          <span class="node">CLI --kv-cache-dtype int8</span><span class="arr">→</span>
-          <span class="node">kv_cache_dtype.py<br>torch.int8</span><span class="arr">→</span>
-          <span class="node">handle_int8_kv_cache_compatibility<br>只允许 DSA 模型</span><span class="arr">→</span>
-          <span class="node" style="border-color:rgba(248,113,113,.6);color:var(--red)">V4.1 不是 DSA → 报错</span>
-        </div>
-        <div class="pipe">
-          <span class="node">同时 overrides.py<br>_deepseek_v4_kv_cache_dtype</span><span class="arr">→</span>
-          <span class="node" style="border-color:rgba(248,113,113,.6);color:var(--red)">device == npu 就强制改成 bfloat16</span>
-        </div>
-      </div>
-      <div>
-        <h4>所以需求要做的两件事</h4>
-        <ol class="small">
-          <li>让参数校验放行 <b>A3 + V4.1</b> 的 <code>int8</code>（A5 不读 INT8 记录，V4 不在本期）；</li>
-          <li>让布局、池、写入、读取整条链路真正支持 528 B C8 记录。</li>
-        </ol>
-      </div>
-    </div>
-    <div class="callout warn"><b>新手提醒：</b>仓库里已有一套 <code>--kv-cache-dtype int8</code> 的实现，但它是给 <b>DSA（DeepSeek Sparse Attention）模型</b>在 A3 上用的：写入用 <code>pack_dsa_quant_kv_cache</code>，读取用 <code>kv_quant_sparse_flash_attention</code>。V4.1 只是没接上去；本方案正是复用这套 INT8 记录与算子，接到 V4.1 的主 KV 池上。</div>
+    <p>旧版在 NPU 上会把这个选项覆盖为 BF16。即使跳过覆盖，旧的 INT8 校验也只放行 DSA 模型。C8 提交 <code>48cc843e34</code> 保留了 V4.1 用户显式选择的 INT8，并让缓存池和注意力后端遵循同一种格式。</p>
+    <p class="small muted">不传参数仍是 BF16。量化主缓存要改两端：写入时补上刻度，读回时让专用算子解释这些字节。</p>
   </div>
-
-  <h3>1.3 现在一次 attention 怎么读 KV</h3>
+  <h3>1.3 BF16 算子如何同时读两路</h3>
   <div class="panel tight">
     <div class="pipe">
       <span class="node">Q BF16 [T,H,512]<br>已做完 q_lora norm + wq_b + RoPE</span><span class="arr">→</span>
       <span class="node on">sparse_flash_mla（BF16）<br>一次调用读 SWA + 压缩两路</span><span class="arr">→</span>
       <span class="node">out BF16 [T,H,512]</span>
     </div>
-    <p class="small muted" style="margin:4px 0 0">当前 A3 的 <code>_forward_low_ratio_attention</code> 把 <code>ori_kv</code>（SWA 池）、<code>cmp_kv</code>（压缩池）、<code>cmp_sparse_indices</code>（压缩 top-k）、窗口 mask 参数（<code>ori_mask_mode=4, ori_win_left=W-1</code>）、<code>sinks</code> 一起交给 BF16 算子，由算子内部算统一 softmax。一次搞定，但 KV 是 BF16、行宽 1024 B。</p>
+    <p class="small muted" style="margin:4px 0 0">A3 默认 BF16 路径的 <code>_forward_low_ratio_attention</code> 把 <code>ori_kv</code>（SWA 池）、<code>cmp_kv</code>（压缩池）、<code>cmp_sparse_indices</code>（压缩 top-k）、窗口 mask 参数（<code>ori_mask_mode=4, ori_win_left=W-1</code>）、<code>sinks</code> 一起交给 BF16 算子，由算子内部算统一 softmax。一次搞定，但 KV 是 BF16、行宽 1024 B。</p>
   </div>
 
-  <h3>1.4 现在的行格式（1024 B）</h3>
+  <h3>1.4 BF16 行格式（1024 B）</h3>
   <div class="panel tight">
     <div class="bars">
       <div class="barrow">
-        <div class="lab"><b>BF16 行（现在）</b>512 个元素</div>
+        <div class="lab"><b>BF16 行（默认）</b>512 个元素</div>
         <div class="rowbar" aria-label="BF16 row">
           <div class="cell bf16" style="flex:128"></div><div class="cell bf16" style="flex:128"></div>
           <div class="cell bf16" style="flex:128"></div><div class="cell bf16" style="flex:128"></div>
@@ -400,14 +762,14 @@ a{color:var(--cyan)}
 </section>
 
 <section id="after">
-  <div class="sec-head"><span class="no">02</span><h2>要变成什么样：C8 INT8 packed 记录</h2><span class="sub">After</span></div>
+  <div class="sec-head"><span class="no">02</span><h2>C8 行格式：整数放前面，刻度放行尾</h2><span class="sub">After</span></div>
 
   <div class="grid2">
     <div class="panel">
       <h3 style="margin-top:0">2.1 一行对比：1024 B → 528 B</h3>
       <div class="bars">
         <div class="barrow">
-          <div class="lab"><b>BF16 行</b>现在</div>
+          <div class="lab"><b>BF16 行</b>默认</div>
           <div class="rowbar">
             <div class="cell bf16" style="flex:128"></div><div class="cell bf16" style="flex:128"></div>
             <div class="cell bf16" style="flex:128"></div><div class="cell bf16" style="flex:128"></div>
@@ -415,7 +777,7 @@ a{color:var(--cyan)}
           <div class="bytes"><b>1024 B</b><br>512 × 2B</div>
         </div>
         <div class="barrow">
-          <div class="lab"><b>C8 INT8 记录</b>目标</div>
+          <div class="lab"><b>C8 INT8 记录</b>显式开启</div>
           <div class="rowbar-wrap">
             <div class="rowbar" style="width:51.56%">
               <div class="cell g0" style="flex:128" title="组0：维度0-127，128×INT8=128B"></div>
@@ -429,13 +791,9 @@ a{color:var(--cyan)}
         </div>
       </div>
       <div class="legend">
-        <span><span class="dot" style="background:rgba(34,211,238,.7)"></span>组0 INT8 128B</span>
-        <span><span class="dot" style="background:rgba(52,211,153,.7)"></span>组1 INT8 128B</span>
-        <span><span class="dot" style="background:rgba(110,168,254,.7)"></span>组2 INT8 128B</span>
-        <span><span class="dot" style="background:rgba(167,139,250,.7)"></span>组3 INT8 128B（含 rope 64 维）</span>
-        <span><span class="dot" style="background:var(--amber)"></span>4 × FP32 scale 16B</span>
+        <span><span class="dot" style="background:var(--mark)"></span>数据 · 4 组 × 128 B</span>
+        <span><span class="dot" style="background:var(--aux)"></span>刻度 · 4 个 × 4 B</span>
       </div>
-      <div class="bytes-line"><span>byte 0</span><span>512 个 INT8 值（0–511）</span><span>byte 511</span><span>scales 512–527</span></div>
       <p class="small muted" style="margin-top:8px">注：上方 C8 条宽度按字节数比例画成约一半；放大后的布局见右侧文字。记录内顺序固定：<code>[0..511] 数据 | [512..527] 4 个 FP32 scale</code>（小端字节序）。</p>
     </div>
 
@@ -478,11 +836,11 @@ a{color:var(--cyan)}
     </div>
   </div>
 
-  <h3>2.4 动手试试：JS 模拟一次 4 组量化（纯教学，和真机公式一致）</h3>
+  <h3 id="quantLab">2.4 动手试试：分组量化后，读回来的数差了多少？</h3>
   <div class="panel tight">
     <div class="ctrls">
       <button class="btn primary" id="qReroll">🎲 换一组示例数据</button>
-      <span class="small muted">点下面的组卡片切换查看；真实设备上由 <code>dynamic_quant</code> 完成同样计算。</span>
+      <span class="small muted">这是模拟数据。切换组或拖动通道，观察误差；设备上的具体舍入由 <code>dynamic_quant</code> 决定。</span>
     </div>
     <div class="qgroups" id="qgroups"></div>
     <div id="qDetail"></div>
@@ -492,7 +850,7 @@ a{color:var(--cyan)}
   <h3>2.5 前后全表对照</h3>
   <div class="tbl-wrap panel tight">
     <table>
-      <thead><tr><th>项目</th><th>现在（A3 V4.1，BF16）</th><th>适配后（A3 V4.1，<code>--kv-cache-dtype int8</code>）</th></tr></thead>
+      <thead><tr><th>项目</th><th>改动前（A3 V4.1，BF16）</th><th>适配后（A3 V4.1，<code>--kv-cache-dtype int8</code>）</th></tr></thead>
       <tbody>
         <tr><td><code>--kv-cache-dtype int8</code></td><td>被拒绝（非 DSA）/在 NPU 被改写成 bfloat16</td><td>显式传 <code>int8</code> 时接受（仅 A3 + V4.1）</td></tr>
         <tr><td>行格式 / 大小</td><td>512 × BF16 = <b>1024 B</b></td><td>512 × INT8 + 4 × FP32 scale = <b>528 B</b>（−48.4%）</td></tr>
@@ -560,7 +918,7 @@ record       = torch.cat([q_bytes, scale_bytes], dim=-1).view(torch.int8)  <span
       </div>
       <div class="wstep" data-step="3" style="display:none">
         <h4><span class="stepno">4</span>固定形状 scatter 写入 PA_ND 页池</h4>
-        <p>池子是 4-D PA_ND：<code>[pages, page_size, 1, 528] int8</code>。用一个 <code>loc</code>（逻辑 slot）找到物理位置：<code>page = loc // page_size</code>，<code>slot = loc % page_size</code>，把 528 字节整行写进去。</p>
+        <p>池子是 4-D PA_ND：<code>[pages, page_size, 1, 528] int8</code>。用一个 <code>loc</code>（物理槽号）找到物理位置：<code>page = loc // page_size</code>，<code>slot = loc % page_size</code>，把 528 字节整行写进去。</p>
         <ul>
           <li><b>非法 / 占位 loc（≤ 0，包括 <code>-1</code> 的 padding）</b>：行值清零，并写到保留的 <b>page 0</b>，不覆盖真实数据；page 0 不承载 live KV。</li>
           <li><b>为什么固定形状、不用布尔索引？</b>NPU 图捕获（NPUGraph）要求每次执行的张量形状和地址稳定：全用 <code>torch.where(valid, ...)</code> + <code>index_copy_</code>/scatter 固定形状运算，捕获后可以重复回放。</li>
@@ -573,16 +931,15 @@ buf2d.index_copy_(0, loc.clamp_min(0).long(), values)</pre>
       <div class="wstep" data-step="4" style="display:none">
         <h4><span class="stepno">5</span>SWA 和 C1/C2 用同一个 writer；其他池不走这里</h4>
         <div class="grid3 small">
-          <div class="card"><h4>SWA <span class="tag green">走 C8</span></h4><p><code>set_swa_buffer</code> 根据 pool 的 layout 判断：<code>V41_C8</code> → 量化打包写入；BF16 → 原来的 <code>_write_dsv41_bf16_rows</code>。</p></div>
+          <div class="card"><h4>SWA <span class="tag green">走 C8</span></h4><p><code>set_swa_buffer</code> 根据 pool 的 layout 判断：<code>V41_C8</code> → 量化打包写入；BF16 → 共用的 <code>_write_dsv41_rows</code>。</p></div>
           <div class="card"><h4>C1 / C2 <span class="tag green">走 C8</span></h4><p><code>set_compress_buffer</code> 同样按 layout 分支；压缩路径的 latent 形状也是 [T,512]，同一个 packer 复用。</p></div>
           <div class="card"><h4>Indexer K / draft <span class="tag red">不走</span></h4><p>Indexer K 池仍是 BF16（另算）；DSpark draft 的 SWA 池固定 V4 BF16，不受 target 的 C8 影响。</p></div>
         </div>
         <pre><span class="cm"># 布局/池的分支（示意）</span>
 if layout is NPUDSV4KVLayout.V41_C8:
-    record = pack_dsv41_c8_rows(kv)          <span class="cm"># dynamic_quant + 拼 528B</span>
-    _write_dsv41_c8_rows(pool_buf, loc, record)
+    pool._write_dsv41_c8_rows(buf=buf, loc=loc, cache=kv)
 elif layout is NPUDSV4KVLayout.V41_BF16:
-    _write_dsv41_bf16_rows(pool_buf, loc, kv) <span class="cm"># 原路径</span></pre>
+    _write_dsv41_rows(buf, loc, kv)</pre>
       </div>
     </div>
   </div>
@@ -630,7 +987,7 @@ elif layout is NPUDSV4KVLayout.V41_BF16:
     <div class="mergebox" id="mergeBox">
       <h4 style="margin:0 0 5px;font-size:13px">合并两路 + attention sink → BF16 输出</h4>
       <div class="eq small mono muted">
-        m = max(max_w, max_c)<br>
+        m = max(所有非空路的最大值, sink)<br>
         ww = sum_w · exp(max_w − m)，wc = sum_c · exp(max_c − m)（空路 sum=0 → 权重 0）<br>
         ws = exp(sink − m)（只加一次）<br>
         out = (out_w·ww + out_c·wc) / (ww + wc + ws) → BF16 [T,H,512]
@@ -643,7 +1000,7 @@ elif layout is NPUDSV4KVLayout.V41_BF16:
         <ul>
           <li><b>窗口索引</b>：复用已有的 <code>_dsv41_window_indices</code>（A5 已经在用）：按每个 token 的 position 算出窗口内位置，固定宽度 W=sliding_window，尾部补 <code>-1</code>。</li>
           <li><b>压缩索引</b>：indexer 之前已把每行 top-k 存进 <code>c{ratio}_topk_indices</code>，尾部同样 <code>-1</code>。</li>
-          <li><b>页表</b>：窗口用 <code>swa_page_table</code>，压缩用 <code>c{ratio}_page_table</code>；<code>loc</code> 是逻辑位置，物理页号靠页表查。</li>
+          <li><b>页表</b>：窗口用 <code>swa_page_table</code>，压缩用 <code>c{ratio}_page_table</code>；读时用逻辑候选编号查页表，写入的 <code>loc</code> 则是物理槽号。</li>
           <li><b>query_rope</b>：因为用 RoPE0 记录，传一个末维为 0 的空张量 <code>[T, H, 0]</code>。</li>
         </ul>
       </div>
@@ -682,14 +1039,16 @@ out_w, max_w, sum_w = kv_quant_sparse_flash_attention(
       <div class="rstep" data-step="3" style="display:none">
         <h4><span class="stepno">4</span>合并 + sink + 死行清零</h4>
         <p>两路各自算出的 out 是“除以各自分母”的结果，不能直接相加；使用返回的 max/sum 把它们还原到共同的数值尺度，并把 attention sink 只加一次（第 5 节有交互计算器）：</p>
-        <pre>m = torch.maximum(max_w, max_c)
+        <pre><span class="cm"># 示意：去掉 max / sum 首维的 1 后，每个位置、每个头做一次</span>
+max_w = torch.where(sum_w &gt; 0, max_w, -torch.inf)
+max_c = torch.where(sum_c &gt; 0, max_c, -torch.inf)
+m = torch.maximum(torch.maximum(max_w, max_c), sink.reshape(1, -1))
 ww = torch.where(sum_w &gt; 0, torch.exp(max_w - m) * sum_w, 0)
 wc = torch.where(sum_c &gt; 0, torch.exp(max_c - m) * sum_c, 0)
-ws = torch.exp(sink.reshape(-1)[None, None, :] - m)  <span class="cm"># 无 sink 则为 0</span>
+ws = torch.exp(sink.reshape(1, -1) - m)
 denom = ww + wc + ws
-out = torch.where(denom &gt; 0,
-                  (out_w.float() * ww[..., None] + out_c.float() * wc[..., None]) / denom[..., None],
-                  0).to(torch.bfloat16)</pre>
+out = ((out_w.float() * ww[..., None] + out_c.float() * wc[..., None])
+       / denom.clamp_min(torch.finfo(torch.float32).tiny)[..., None]).to(torch.bfloat16)</pre>
         <p>最后沿用原逻辑：把 padding/dead 行（<code>out_cache_loc &lt; page_size</code>）结果置 0；如果 <code>attention_q</code> 为了 TP padding 被裁剪过，再 <code>F.pad</code> 回 <code>q</code> 的行数。</p>
       </div>
     </div>
@@ -731,11 +1090,11 @@ out = torch.where(denom &gt; 0,
     <p><b>问题：</b>每路算子返回的 <code>out</code> 已经是“自己这一路 softmax 加权平均”的结果：<br>
     <code>out_s = (Σ_j exp(score_j − max_s) · V_j) / sum_s</code>。两路的 <code>sum_s</code>（分母）通常不相等；直接 <code>(out_w + out_c)/2</code> 或 <code>out_w + out_c</code> 都是错的。正确做法是把两路还原成未归一化的分子，再按共同的最大值 <code>m</code> 归一化：</p>
     <div class="formula-line">
-      m = max(max_w, max_c)<br>
-      w<sub>w</sub> = sum_w · e<sup>max_w − m</sup>， w<sub>c</sub> = sum_c · e<sup>max_c − m</sup>， w<sub>sink</sub> = e<sup>sink − m</sup>（有 sink 时）<br>
+      m = max(所有非空路的最大值, sink)<br>
+      w<sub>w</sub> = sum_w · e<sup>max_w − m</sup>， w<sub>c</sub> = sum_c · e<sup>max_c − m</sup>， w<sub>sink</sub> = e<sup>sink − m</sup>（只计一次）<br>
       out = (out_w · w<sub>w</sub> + out_c · w<sub>c</sub>) / (w<sub>w</sub> + w<sub>c</sub> + w<sub>sink</sub>)
     </div>
-    <p class="small muted">如果只用窗口一路（ratio=0），把压缩路的 <code>w_c</code> 当成 0 即可；有 sink 时仍然按 <code>w<sub>w</sub> + w<sub>sink</sub></code> 作为分母。</p>
+    <p class="small muted">如果只用窗口一路（ratio=0），把压缩路的 <code>w_c</code> 当成 0 即可；仍然按 <code>w<sub>w</sub> + w<sub>sink</sub></code> 作为分母。未传 sink 时，这条路径补的是零 logit，<code>exp(0)=1</code>，不等于去掉它。</p>
   </div>
 
   <div class="panel" style="margin-top:12px">
@@ -750,7 +1109,7 @@ out = torch.where(denom &gt; 0,
         <label class="switch"><input type="checkbox" id="sinkTwice"> ❌ 错误演示：把 sink 在两路各加一次（分母会算两次）</label>
       </div>
       <div>
-        <div class="small muted" style="margin-bottom:4px">合并后总分母里各部分占比：</div>
+        <div class="legend"><span><i class="dot" style="background:var(--mark)"></i>窗口</span><span><i class="dot" style="background:var(--cmp)"></i>压缩</span><span><i class="dot" style="background:var(--aux)"></i>sink</span></div>
         <div class="wbar" id="weightBar"></div>
         <div class="resultbox" id="calcOut"></div>
       </div>
@@ -765,18 +1124,18 @@ out = torch.where(denom &gt; 0,
   <div class="panel tight">
     <div class="pipe">
       <span class="node">--kv-cache-dtype int8</span><span class="arr">→</span>
-      <span class="node">configure_kv_cache_dtype<br>torch.int8</span><span class="arr">→</span>
-      <span class="node">hook 校验<br>（A3 + V4.1 放行）</span><span class="arr">→</span>
+      <span class="node">overrides.py<br>保留显式 int8</span><span class="arr">→</span>
+      <span class="node">hook 校验后<br>转为 torch.int8</span><span class="arr">→</span>
       <span class="node">布局解析<br>V41_C8（528 B）</span><span class="arr">→</span>
       <span class="node">configurator 算容量<br>row_bytes=528</span><span class="arr">→</span>
       <span class="node on">pool 创建 int8 [pages,ps,1,528]<br>写入/读取走 C8 分支</span>
     </div>
     <div class="tbl-wrap">
       <table>
-        <thead><tr><th>场景</th><th>现在</th><th>方案</th></tr></thead>
+        <thead><tr><th>场景</th><th>改动前</th><th>改动后</th></tr></thead>
         <tbody>
           <tr><td>V4.1 + A3 + <code>--kv-cache-dtype int8</code></td><td>报错（不是 DSA）/被改成 bf16</td><td><b>放行</b>，主 KV 用 V41_C8（528 B）</td></tr>
-          <tr><td>V4.1 + A3 + <code>auto</code> / <code>bf16</code></td><td>BF16</td><td><b>保持 BF16</b>（不改变默认行为；是否 auto→int8 待确认）</td></tr>
+          <tr><td>V4.1 + A3 + <code>auto</code> / <code>bf16</code></td><td>BF16</td><td><b>保持 BF16</b>（不改变默认行为）</td></tr>
           <tr><td>V4.1 + A5（arch35）+ <code>int8</code></td><td>被改成 bf16 / 按 A5 布局 FP8+FP4</td><td>明确拒绝 int8（A5 上没有 INT8 读算子，走自己的 FP8/FP4 布局）</td></tr>
           <tr><td>V4（非 4.1）A3 + <code>int8</code></td><td>不在本需求</td><td>本期不支持，明确报错</td></tr>
           <tr><td>DSpark draft worker</td><td>—</td><td><b>自动回落 BF16</b>（draft 不能读 target 的 packed INT8 记录；池固定 V4_BF16 1024 B）</td></tr>
@@ -790,12 +1149,12 @@ out = torch.where(denom &gt; 0,
   <div class="grid3">
     <div class="card">
       <h4>一行 SWA / C1 / C2</h4>
-      <p>现在：<code>512 × 2 = 1024 B</code><br>之后：<code>512 × 1 + 4 × 4 = 528 B</code></p>
-      <div class="small muted">一页示例（page_size=128）：<br>现在 128 × 1024 = 128 KiB<br>之后 128 × 528 = 66 KiB</div>
+      <p>默认：<code>512 × 2 = 1024 B</code><br>C8：<code>512 × 1 + 4 × 4 = 528 B</code></p>
+      <div class="small muted">一页示例（page_size=128）：<br>默认 128 × 1024 = 128 KiB<br>C8 128 × 528 = 66 KiB</div>
     </div>
     <div class="card">
       <h4>C2 压缩池的“每 full token 成本”</h4>
-      <p>ratio=2 时 2 个 token 压成 1 行：<br>现在 1024 / 2 = 512 B/full token；之后 528 / 2 = 264 B/full token。</p>
+      <p>ratio=2 时 2 个 token 压成 1 行：<br>默认 1024 / 2 = 512 B/full token；C8 528 / 2 = 264 B/full token。</p>
       <div class="small muted">页大小：C1 page_size=128，C2 page_size=64（都要是 16 的倍数，满足算子 PA_BSND 约束）。</div>
     </div>
     <div class="card">
@@ -820,12 +1179,12 @@ out = torch.where(denom &gt; 0,
         <tr><td>正常写入</td><td>post-RoPE KV → 分组量化 → 528 B 记录 → 固定形状 scatter；非法 loc 写 page 0 零值</td><td><code>set_swa_buffer</code> / <code>set_compress_buffer</code></td></tr>
         <tr><td>正常读取</td><td>窗口 + 压缩两路 <code>kv_quant_sparse_flash_attention</code> → max/sum 合并（sink 一次）→ BF16</td><td><code>_forward_dsv41_c8_attention</code></td></tr>
         <tr><td>图回放</td><td>每次 replay 前原地刷新 <code>dsv41_win_sparse_indices</code> 等内容，保持地址/形状不变</td><td><code>_refresh_graph_kernel_metadata</code></td></tr>
-        <tr><td>回收 / 迁移</td><td>PD/HiCache 把每页当原始字节搬运：<code>paged_buffer_info()</code> 返回 <code>pa_nd</code>，<code>page_bytes = page_size × 528</code>；draft 与 target 行宽不同时走 <code>DRAFT_SWA</code> sidecar</td><td>现有字节传输框架</td></tr>
-        <tr><td>兼容 / 失败</td><td>旧 BF16 缓存的 host/磁盘数据与 C8 不兼容，需清空；不支持的组合启动时报明确错误（不做静默回退）</td><td>kv hook / config</td></tr>
+        <tr><td>回收 / 迁移</td><td>PD/HiCache 把每页当原始字节搬运：<code>paged_buffer_info()</code> 返回 <code>pa_nd</code>，<code>page_bytes = kernel_page_size × 528</code>；draft 与 target 行宽不同时走 <code>DRAFT_SWA</code> sidecar</td><td>接口分析，未做 C8 端到端验证</td></tr>
+        <tr><td>兼容 / 失败</td><td>旧 BF16 缓存与 C8 不兼容，应按布局隔离；不支持的组合启动时报明确错误（不做静默回退）</td><td>kv hook / config</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="callout warn"><b>一个隐藏的坑：<code>store_dtype</code></b> A3 NPU 的 V4.1 池以前默认 store_dtype 是 bf16（A5 虽然存 FP8 但 server args 里也强制标成 bf16），所以 <code>paged_buffer_info</code>/<code>create_buffer</code> 里有“只要不是 bf16 就回退到 base（GPU）布局”的判断。改成 int8 后这个判断会走错分支，必须改为由 layout/PA_ND 角色决定。</div>
+  <div class="callout warn"><b>一个隐藏的坑：<code>store_dtype</code></b> 旧逻辑看到非 BF16 类型就回退到父类布局。C8 也是非 BF16，这样会算错页面信息。因此申请内存和导出页表信息都改为看实际布局，不能只看数据类型。</div>
 
   <h3>6.4 需要改哪些文件（按模块，不是散落补丁）</h3>
   <div class="tbl-wrap panel tight">
@@ -833,7 +1192,7 @@ out = torch.where(denom &gt; 0,
       <thead><tr><th>文件</th><th>改动</th><th>为什么</th></tr></thead>
       <tbody>
         <tr><td><code>dsv4/dsv4_kv_layout.py</code></td><td>新增 <code>V41_C8</code> layout（528/int8）+ 布局解析函数</td><td>行格式只由 layout 定义一处，池和 configurator 共用，避免几何漂移</td></tr>
-        <tr><td><code>dsv4/dsv4_memory_pool.py</code></td><td>C8 pool buffer；<code>pack_dsv41_c8_rows</code>；固定形状 scatter；<code>set_swa_buffer</code>/<code>set_compress_buffer</code> 分支；修 <code>paged_buffer_info</code>/<code>create_buffer</code></td><td>存储与写入协议归池所有</td></tr>
+        <tr><td><code>dsv4/dsv4_memory_pool.py</code></td><td>C8 pool buffer；<code>_write_dsv41_c8_rows</code>；固定形状 scatter；<code>set_swa_buffer</code>/<code>set_compress_buffer</code> 分支；修 <code>paged_buffer_info</code>/<code>create_buffer</code></td><td>存储与写入协议归池所有</td></tr>
         <tr><td><code>attention/ascend_dsv4_backend.py</code></td><td>C8 分支：两路调用 + 合并 helper + window 索引 metadata/replay 刷新 + 跳过 SMLA metadata</td><td>attention 调度与运行时元数据归 backend 所有</td></tr>
         <tr><td><code>arg_groups/overrides.py</code>、<code>kv_cache_hook.py</code>、<code>fields/model.py</code></td><td>放行 V4.1 A3 的 int8；拒绝不支持组合；帮助文本</td><td>参数入口/能力校验</td></tr>
         <tr><td><code>pool_configurator.py</code>、<code>dsv4_pool_configurator.py</code></td><td>布局解析 row bytes；拆分 <code>_npu_low_ratio_bf16</code> 的多重含义；DSpark target/draft 分开计价</td><td>容量预算准确</td></tr>
@@ -845,12 +1204,12 @@ out = torch.where(denom &gt; 0,
 </section>
 
 <section id="pitfalls">
-  <div class="sec-head"><span class="no">07</span><h2>新手易错点、风险与待确认</h2></div>
+  <div class="sec-head"><span class="no">07</span><h2>易错点与实测边界</h2></div>
   <div class="grid2">
     <div class="card">
       <h4>🧠 概念易混</h4>
       <ul class="small">
-        <li><b>W4A8C8 是三件事</b>：W4 权重、A8 激活、C8 KV cache。只有 C8 是这次新加的参数 <code>--kv-cache-dtype int8</code>。</li>
+        <li><b>W4A8C8 是三件事</b>：W4 权重、A8 激活、C8 KV cache。C8 由现有参数显式开启： <code>--kv-cache-dtype int8</code>。</li>
         <li><b>512 维不是 1024 个数</b>：512 个值，BF16 每值 2B 才 1024 B；C8 每值 1B 才 512 B。</li>
         <li><b>528 ≠ 512 + 64</b>：528 = 512 字节数据 + 4 × 4 字节 scale；rope 64 维是 512 的一部分，已旋转、也一起量化。</li>
         <li><b>RoPE0 不是没有 RoPE</b>：它是算子记录格式（无单独 BF16 rope 尾巴）；V4.1 仍有 64 维 rope，但在量化前已算完。</li>
@@ -864,7 +1223,7 @@ out = torch.where(denom &gt; 0,
         <li><b><code>actual_seq_lengths_query</code> 无前导 0</b>：传 <code>cu_seqlens[1:]</code>；decode 是 <code>[1..B]</code>，verify 是 <code>[w, 2w, ...]</code>。</li>
         <li><b>sink 只能加一次</b>：两路都加 = 分母出现两次 <code>exp(sink)</code>，结果错（第 5 节可拖动体会）。</li>
         <li><b>空选择不是报错</b>：全 <code>-1</code> 的行算子返回 out/max/sum 全 0；合并时用 <code>sum &gt; 0</code> 判断权重为 0，防 0×∞。</li>
-        <li><b>page 0 保留</b>：非法/占位 loc（≤0）写 page 0 零值；真实数据 slot &gt; 0；dead 行输出最后要 mask 0。</li>
+        <li><b>page 0 保留</b>：非法/占位 loc（≤0）写 page 0 零值；写入器检查槽号 &gt; 0，上游还要排除整个保留页；无效行的输出最终清零。</li>
         <li><b>图捕获要固定形状</b>：不能每步用变长切片/布尔索引新建张量；打包/scatter/合并都走固定形状运算，窗口索引 buffer 原地刷新。</li>
         <li><b>verify 因果性</b>：算子不做 mask，靠索引自带因果；prefill 的 top-k 由 indexer <code>mask_mode=3</code> 保证，但 DSpark verify/compact 要实测确认，必要时先过滤未来压缩位置。</li>
         <li><b>draft 是 BF16</b>：target C8 不会让 draft 也 C8；配置器计价要分开 528 与 1024。</li>
@@ -873,12 +1232,12 @@ out = torch.where(denom &gt; 0,
     </div>
   </div>
 
-  <h3>7.1 方案里的主要风险 / 待确认</h3>
+  <h3>7.1 把动画和实测分开看</h3>
   <div class="grid2">
-    <div class="card"><h4>🎯 精度（最大风险）<span class="tag red">先验证</span></h4><p>全 512 维（包含 64 维 rope）都走 per-128-tile INT8。A5 对应路径是更细粒度的 FP8/FP4；A3 只能按 128 一组。若 GPQA/GSM8K 退化超阈值：备选是用同一算子的 <b>RoPE64 656 B 记录</b>——nope 448 量化、rope 64 留 BF16（query 拆 nope+rope、K 记录多 128 B）；代价是 656 B/行（仍比 1024 B 小 36%）和切片/拼接开销。</p></div>
-    <div class="card"><h4>⚡ 性能 <span class="tag amber">要实测</span></h4><p>BF16 是单次融合算子；C8 要两次算子调用（窗口 K 较小可能效率低）+ 外部 combine（exp/max/乘加）。省了 KV 搬运带宽，但多了调用和逐元素开销；需 A3 实测 TPOT/TTFT。若瓶颈明显，后续可另做融合优化（如融合两路/打包）。</p></div>
-    <div class="card"><h4>🔀 合并与因果 <span class="tag amber">对照验证</span></h4><p>sink 语义、空路处理、verify 场景 top-k 因果性需用参考实现/真机对照 BF16 基线验证；输入/边界、死行 mask、TP padding 裁剪都要测。</p></div>
-    <div class="card"><h4>❓ 需求口径待确认 <span class="tag violet">问清楚</span></h4><p>① <code>auto</code> 是否要在 A3 V4.1 自动选 int8，还是必须显式传？② indexer cache 是否也要求 8-bit？③ DSpark draft KV 是否接受保持 BF16？④ PD/HiCache 是否与 C8 一起上线、旧缓存清理策略？</p></div>
+    <div class="card"><h4>单行少 48.44%，不等于整机省一半</h4><p>1017 的实际配置还要给索引和草稿保留 BF16。每个完整 token 的可变缓存预算从 34022.4 B 降到 18894.4 B，降幅约 44.46%。<a href="../design/memory_budget.md">核对计算过程</a></p></div>
+    <div class="card"><h4>刻度能保留小数，但不能消除舍入</h4><p>2026-12-19 的 EvalScope 对照中，AIME 2026 和 GPQA Diamond 分别低 0.83、3.03 个百分点。非零温度下的这轮结果不能单独归因于量化。<a href="../validation/evalscope_accuracy_2026-12-19.md">查看测量条件和逐题差异</a></p></div>
+    <div class="card"><h4>更省空间，不保证一定更快</h4><p>有压缩侧时，旧路径一次计算，新路径需要两次读取和一次合并。本轮没有测量正式稳态吞吐。<a href="../validation/a3_e2e_result_2026-12-19.md">查看图回放和长上下文验证</a></p></div>
+    <div class="card"><h4>草稿仍用 BF16</h4><p>主模型跳过 BF16 的元数据表，草稿仍会调用相关算子。实机精度对照两边都使用相同的预热补丁，补丁不在纯 C8 提交内。<a href="../analysis/hccl_aicpu_507018.md">启动问题对照</a></p></div>
   </div>
 </section>
 
@@ -893,14 +1252,15 @@ out = torch.where(denom &gt; 0,
     <div class="card">
       <h4>📄 文档</h4>
       <ul class="small">
-        <li><a href="../FE/A3DSV4.1KVCacheINT8适配设计方案/README.md">设计文档：A3 DeepSeek-V4.1 --kv-cache-dtype int8（W4A8C8）适配设计方案</a></li>
-        <li><a href="dsv41-kv-structure-viz.html">图解：DeepSeek-V4.1 SWA / C1·C2 / indexer K·scale</a></li>
-        <li><a href="dsv41-fullpage-transfer-viz.html">图解：一个 full page 如何从 device 搬到 host（HiCache/PD）</a></li>
-        <li><a href="sglang-deepseek-v4.1.md">学习笔记：DeepSeek-V4.1（SGLang 实现视角）</a></li>
+        <li><a href="../README.md">设计文档：A3 DeepSeek-V4.1 --kv-cache-dtype int8（W4A8C8）适配设计方案</a></li>
+        <li><a href="../design/code_walkthrough.md">新手代码走读：跟着一个 token 读完 C8</a></li>
+        <li><a href="../../DeepSeekV4.1HiCacheL2独立设计方案/learn/dsv41-kv-structure-viz.html">图解：DeepSeek-V4.1 SWA / C1·C2 / indexer K·scale（A5 示例）</a></li>
+        <li><a href="../../DeepSeekV4.1HiCacheL2独立设计方案/learn/dsv41-fullpage-transfer-viz.html">图解：一个 full page 如何从 device 搬到 host（HiCache/PD）</a></li>
+        <li><a href="../../../learn/sglang-deepseek-v4.1.md">学习笔记：DeepSeek-V4.1（SGLang 实现视角）</a></li>
       </ul>
     </div>
     <div class="card">
-      <h4>🔎 关键代码位置（基线 main 025d7e90dd，行号会漂移）</h4>
+      <h4>🔎 关键代码位置（功能提交 48cc843e34）</h4>
       <ul class="small">
         <li><code>python/sglang/srt/hardware_backend/npu/dsv4/dsv4_kv_layout.py</code> — 布局/行宽定义</li>
         <li><code>python/sglang/srt/hardware_backend/npu/dsv4/dsv4_memory_pool.py</code> — pool、写入、scatter</li>
@@ -912,7 +1272,7 @@ out = torch.where(denom &gt; 0,
       </ul>
     </div>
   </div>
-  <div class="callout"><b>提醒：</b>本页是学习/讲解材料，当前仓库还<b>没有实施</b>这些改动；具体验收数字（精度、耗时）需要按设计文档第 5/6 节的 A3 实机 gate 测出来，不能只凭本页推断。</div>
+  <div class="callout"><b>版本说明：</b>本页讲解 <code>48cc843e34</code> 的主 KV 适配。数值实验是教学示例，实机结果请以<a href="../validation/evalscope_accuracy_2026-12-19.md">全量报告</a>为准。<a href="#movie">回到动画 ↑</a></div>
 </section>
 
     </main>
@@ -920,7 +1280,7 @@ out = torch.where(denom &gt; 0,
 </div>
 
 <footer>
-  <div class="wrap">A3 DeepSeek-V4.1 KV Cache INT8（W4A8C8）新手学习页 · 单文件离线可打开 · 配套设计文档在 <code>sglang-docs/FE/A3DSV4.1KVCacheINT8适配设计方案/README.md</code></div>
+  <div class="wrap">DeepSeek-V4.1 · A3 主 KV Cache INT8　<a href="#movie">回看动画</a>　<a href="../README.md">方案总览</a>　<a href="../design/code_walkthrough.md">代码走读</a></div>
 </footer>
 
 <script>
@@ -985,9 +1345,15 @@ out = torch.where(denom &gt; 0,
     box.innerHTML = '';
     const tags = ['cyan', 'green', 'amber', 'violet'];
     qData.forEach((qg) => {
-      const div = document.createElement('div');
+      const div = document.createElement('button');
+      div.type = 'button';
+      div.setAttribute('aria-pressed', String(qg.g === qSelected));
       div.className = 'qgroup' + (qg.g === qSelected ? ' sel' : '');
-      div.onclick = () => { qSelected = qg.g; renderQuant(); };
+      div.onclick = () => {
+        qSelected = qg.g;
+        renderQuant();
+        box.children[qSelected].focus({preventScroll:true});
+      };
       div.innerHTML =
         '<div class="gt"><span>组 ' + qg.g + '（维度 ' + (qg.g * 128) + '–' + (qg.g * 128 + 127) + '）</span>' +
         '<span class="tag ' + tags[qg.g] + '">× ' + qg.scale.toFixed(4) + '</span></div>' +
@@ -997,35 +1363,56 @@ out = torch.where(denom &gt; 0,
       box.appendChild(div);
     });
     const qg = qData[qSelected];
-    const n = 48;
-    const vals = qg.arr.slice(0, n);
-    const deq = qg.deq.slice(0, n);
-    let maxAbs = 1e-9, maxIdx = 0;
-    for (let i = 0; i < vals.length; i++) {
-      if (Math.abs(vals[i]) > maxAbs) { maxAbs = Math.abs(vals[i]); maxIdx = i; }
+    const n = 48, W = 760, H = 158;
+    const values = qg.arr.slice(0,n), restored = qg.deq.slice(0,n);
+    const maxAbs = Math.max(1e-9, ...values.map(Math.abs), ...restored.map(Math.abs));
+    const stepX = (W - 28) / (n - 1), chartX = i => 14 + i * stepX;
+    const chartY = v => H/2 - (H/2 - 12) * v / maxAbs;
+    const points = series => series.map((v, i) => `${chartX(i).toFixed(2)},${chartY(v).toFixed(2)}`).join(' ');
+    const base = qg.g * 128;
+    const detail = $('qDetail');
+    detail.innerHTML = `
+      <div class="legend"><span><i class="dot" style="background:var(--mark)"></i>量化前 · 实线</span><span><i class="dot" style="background:var(--aux)"></i>读回值 · 虚线</span><span>本组前 48 个模拟值，单位相同</span></div>
+      <div class="qchart">
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="第 ${qg.g} 组量化前与读回的模拟值，对照表在下方">
+          <path d="M14 79H746" stroke="var(--muted)" opacity=".4"/>
+          <polyline points="${points(values)}" fill="none" stroke="var(--mark)" stroke-width="2" stroke-linejoin="round"/>
+          <polyline points="${points(restored)}" fill="none" stroke="var(--aux)" stroke-width="2" stroke-dasharray="5 5" stroke-linejoin="round"/>
+          <g id="qCursor"><path d="M0 5V153" stroke="var(--muted)"/><circle id="qDot" r="5" fill="var(--aux)" stroke="var(--panel)" stroke-width="2"/></g>
+        </svg>
+        <div id="qFloat" hidden></div>
+      </div>
+      <div class="calc-row"><label for="qPoint">查看通道</label><input type="range" id="qPoint" min="0" max="47" step="1"><output id="qPointNum" for="qPoint"></output></div>
+      <div class="formula-line" id="qPointText"></div>
+      <div class="qstats"><span>整组 128 个数的刻度 <b>${qg.scale.toFixed(6)}</b></span><span>最大误差 <b>${qg.maxErr.toFixed(4)}</b></span><span>平均误差 <b>${qg.meanErr.toFixed(4)}</b></span></div>
+      ${qg.g===2 ? '<p class="callout warn">这一组人为放入了离群值 45。刻度变粗，旁边的小数也跟着变得不精确。试着切换到其他组，比较误差。</p>' : ''}
+      <details><summary>查看这 48 个通道的数值</summary><div class="tbl-wrap"><table><thead><tr><th>通道</th><th>量化前（模拟）</th><th>INT8</th><th>读回值</th><th>绝对误差</th></tr></thead><tbody>${values.map((x,i)=>`<tr><td>${base+i}</td><td>${x.toFixed(5)}</td><td>${qg.q[i]}</td><td>${restored[i].toFixed(5)}</td><td>${Math.abs(restored[i]-x).toFixed(5)}</td></tr>`).join('')}</tbody></table></div></details>`;
+    const range = $('qPoint'), chart = detail.querySelector('.qchart svg'), label = $('qFloat');
+    function readPoint(i, showTip) {
+      const prior = values[i], value = restored[i];
+      range.value = i;
+      range.setAttribute('aria-valuetext', '通道 ' + (base+i));
+      $('qPointNum').textContent = base+i;
+      $('qCursor').setAttribute('transform', `translate(${chartX(i)} 0)`);
+      $('qDot').setAttribute('cy', chartY(value));
+      $('qPointText').textContent = `通道 ${base+i}：${prior.toFixed(5)} → 存 ${qg.q[i]} → 乘回刻度得到 ${value.toFixed(5)}，绝对误差 ${Math.abs(prior-value).toFixed(5)}`;
+      label.textContent = `${base+i} 号 · 原值 ${prior.toFixed(4)} / 读回 ${value.toFixed(4)}`;
+      label.hidden = !showTip;
+      if (showTip) {
+        const x = chart.getBoundingClientRect().width * chartX(i) / W;
+        label.style.left = Math.max(6, Math.min(chart.clientWidth - label.offsetWidth, x - label.offsetWidth/2)) + 'px';
+        label.style.top = value > 0 ? '66%' : '5%';
+      }
     }
-    const W = 760, H = 150, padL = 8, padR = 8, padT = 10, padB = 14;
-    const midY = padT + (H - padT - padB) / 2;
-    const yScale = ((H - padT - padB) / 2) / maxAbs;
-    const xStep = (W - padL - padR) / (n - 1);
-    const pts = (arr) => arr.map((v, i) => (padL + i * xStep).toFixed(1) + ',' + (midY - v * yScale).toFixed(1)).join(' ');
-    const dots = vals.map((v, i) => '<circle cx="' + (padL + i * xStep).toFixed(1) + '" cy="' + (midY - deq[i] * yScale).toFixed(1) + '" r="2.1" fill="#22d3ee"/>').join('');
-    const svg =
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="原始值与量化反量化值对比">' +
-      '<line x1="' + padL + '" y1="' + midY + '" x2="' + (W - padR) + '" y2="' + midY + '" stroke="rgba(148,163,184,.35)" stroke-dasharray="4 4"/>' +
-      '<polyline points="' + pts(vals) + '" fill="none" stroke="#6ea8fe" stroke-width="1.8" opacity=".9"/>' +
-      '<polyline points="' + pts(deq) + '" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3"/>' +
-      dots + '</svg>';
-    const sampleX = vals[maxIdx], sampleQ = qg.q[maxIdx], sampleD = deq[maxIdx];
-    const detail =
-      '<div class="qchart">' + svg + '</div>' +
-      '<div class="legend"><span><span class="dot" style="background:var(--blue)"></span>原始 BF16 值（前 48 个）</span>' +
-      '<span><span class="dot" style="background:var(--cyan)"></span>反量化值 q × scale</span></div>' +
-      '<div class="qstats"><span>反量化公式：<b>latent = q × scale</b></span><span>本组 scale = <b>' + qg.scale.toFixed(6) + '</b></span>' +
-      '<span>最大绝对误差 <b>' + qg.maxErr.toFixed(4) + '</b></span><span>平均绝对误差 <b>' + qg.meanErr.toFixed(4) + '</b></span></div>' +
-      '<div class="formula-line">举本组最大绝对值样本 x[' + maxIdx + ']：x = <b>' + sampleX.toFixed(4) + '</b> → q = round(x / scale) = <b>' + sampleQ + '</b> → 反量化 = ' + sampleQ + ' × ' + qg.scale.toFixed(6) + ' = <b>' + sampleD.toFixed(4) + '</b>（误差 ' + Math.abs(sampleX - sampleD).toFixed(4) + '）</div>' +
-      (qg.g === 2 ? '<div class="callout warn small" style="margin-top:6px">组 2 有一个人为的离群值 45，把整组的 amax 拉大 → scale 变大 → 其他普通值量化步长变粗、误差变大。这就是分组 scale 和高精度（FP32）scale 的意义，也是为什么需要做精度验收。</div>' : '');
-    $('qDetail').innerHTML = detail;
+    function locate(e) {
+      const x = new DOMPoint(e.clientX, e.clientY).matrixTransform(chart.getScreenCTM().inverse()).x;
+      readPoint(Math.max(0,Math.min(n-1,Math.round((x - 14)/stepX))),true);
+    }
+    chart.onpointermove = chart.onpointerdown = locate;
+    range.onfocus = range.oninput = () => readPoint(+range.value, true);
+    chart.onpointerleave = range.onblur = () => { label.hidden=true; };
+    const errors = values.map((x,i)=>Math.abs(x-restored[i]));
+    readPoint(errors.indexOf(Math.max(...errors)),false);
   }
   makeQuantData(qSeed);
   renderQuant();
@@ -1164,10 +1551,7 @@ out = torch.where(denom &gt; 0,
       if ($(id)) $(id).textContent = val.toFixed(1);
     }
     const activeW = sw > 0, activeC = sc > 0;
-    let m = 0;
-    if (activeW && activeC) m = Math.max(mw, mc);
-    else if (activeW) m = mw;
-    else if (activeC) m = mc;
+    const m = Math.max(sk, activeW ? mw : -Infinity, activeC ? mc : -Infinity);
     const ww = activeW ? sw * Math.exp(mw - m) : 0;
     const wc = activeC ? sc * Math.exp(mc - m) : 0;
     const twice = $('sinkTwice') && $('sinkTwice').checked;
@@ -1176,22 +1560,25 @@ out = torch.where(denom &gt; 0,
     const pct = (x) => denom > 0 ? (100 * x / denom) : 0;
     const bar = $('weightBar');
     if (bar) {
-      const ps = [['ww', ww, '#22d3ee', '窗口 ' + pct(ww).toFixed(1) + '%'],
-                  ['wc', wc, '#34d399', '压缩 ' + pct(wc).toFixed(1) + '%'],
-                  ['ws', ws, '#fbbf24', 'sink ' + pct(ws).toFixed(1) + '%']];
-      bar.innerHTML = ps.map(([cls, val, col, label]) => {
-        const p = pct(val);
-        if (p < 0.05) return '';
-        return '<div class="' + cls + '" style="width:' + p.toFixed(2) + '%;background:' + col + '" title="' + label + '">' + (p > 9 ? label : '') + '</div>';
-      }).join('');
+      const parts = [['ww', ww, '窗口'], ['wc', wc, '压缩'], ['ws', ws, 'sink']];
+      bar.replaceChildren();
+      for (const [cls, value, label] of parts) {
+        if (!value) continue;
+        const mark = document.createElement('div');
+        mark.className = cls;
+        mark.style.width = pct(value) + '%';
+        mark.title = label + ' ' + pct(value).toFixed(1) + '%';
+        bar.appendChild(mark);
+      }
     }
     const out = $('calcOut');
     if (out) {
       let html = '';
-      html += 'm = max(max_w, max_c) = <b>' + m.toFixed(2) + '</b><br>';
+      html += 'm = max(所有非空路的最大值, sink) = <b>' + m.toFixed(2) + '</b><br>';
       html += 'w_w = sum_w × exp(max_w − m) = ' + sw.toFixed(1) + ' × exp(' + (mw - m).toFixed(2) + ') = <b>' + ww.toFixed(3) + '</b>（' + pct(ww).toFixed(1) + '%）<br>';
       html += 'w_c = sum_c × exp(max_c − m) = ' + sc.toFixed(1) + ' × exp(' + (mc - m).toFixed(2) + ') = <b>' + wc.toFixed(3) + '</b>（' + pct(wc).toFixed(1) + '%）<br>';
       html += 'w_sink = ' + (twice ? '<span class="bad">2 × </span>' : '') + 'exp(' + sk.toFixed(1) + ' − ' + m.toFixed(2) + ') = <b>' + ws.toFixed(3) + '</b>（' + pct(ws).toFixed(1) + '%）<br>';
+      html += '若窗口输出 5、压缩输出 20，合并得到 <b>' + ((5 * ww + 20 * wc) / denom).toFixed(3) + '</b>。<br>';
       html += '总分母 = <b>' + denom.toFixed(3) + '</b>；out = (out_w × ' + pct(ww).toFixed(1) + '% + out_c × ' + pct(wc).toFixed(1) + '%)<br>';
       html += 'sink 不产出 value，只占分母 → 窗口+压缩实际只占 <b>' + (100 - pct(ws)).toFixed(1) + '%</b>。<br>';
       if (twice) html += '<span class="bad">⚠ 错误：sink 被加了两次，分母虚增，窗口/压缩输出被额外缩小！</span>';
@@ -1222,7 +1609,7 @@ out = torch.where(denom &gt; 0,
       why: 'V4.1 的 512 维 latent 整体量化为 512 个 INT8 字节，每 128 维一组 → 4 个 FP32 scale = 4×4=16 字节，总共 512+16=528 B。若还单独留 64 维 BF16 rope，就是 DSA 的 656 B RoPE64 记录，不是 V4.1 默认的 528 B。'
     },
     {
-      q: '为什么读取一次 attention 要调用两次 kv_quant_sparse_flash_attention？',
+      q: '有压缩侧的层为什么要调用两次 kv_quant_sparse_flash_attention？',
       opts: ['因为模型有两个 attention 层', '因为 SWA 窗口 KV 和压缩 C1/C2 KV 存在不同池、用不同页表和不同索引，而单次算子只接收一套 packed_kv/block_table/sparse_indices', '因为一次只能处理 256 维', '因为 Q 是 BF16 而 KV 是 INT8'],
       ans: 1,
       why: '算子接口一次只接受一份 packed_kv、一份 block_table 和一组 sparse_indices。V4.1 每层 attention 同时看两类历史：窗口池的显式窗口索引，和压缩池的 top-k 索引。所以拆成两路调用，再用返回的 max/sum 合并。ratio=0 的纯 SWA 层没有压缩池，只调一次。'
@@ -1300,6 +1687,218 @@ out = torch.where(denom &gt; 0,
       box.appendChild(qDiv);
     });
   })();
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const get = id => document.getElementById(id);
+  const film = get('c8Film');
+  const shots = Array.from(film.querySelectorAll('.shot'));
+  const tabs = Array.from(document.querySelectorAll('.chapterTabs button'));
+  const cards = Array.from(get('director').querySelectorAll('article'));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const step = 8, duration = step * shots.length;
+  const clock = sec => '00:' + String(Math.floor(sec)).padStart(2, '0');
+  let active = -1, at = 0, playing = false, continuous = false, animations = [], raf, last;
+  film.setAttribute('data-player', '');
+  function theme(isDark) {
+    const name = isDark ? 'dark' : 'light';
+    document.documentElement.dataset.theme = name;
+    film.dataset.theme = name;
+    get('theme').textContent = isDark ? '浅色模式' : '深色模式';
+  }
+  theme(dark.matches);
+  get('theme').onclick = () => theme(film.dataset.theme !== 'dark');
+
+  const hint = get('markHint');
+  const hideTip = () => { hint.hidden = true; };
+  function showTip(event) {
+    const el = event.currentTarget;
+    const box = el.getBoundingClientRect();
+    const frame = get('screen').getBoundingClientRect();
+    hint.textContent = el.dataset.tip;
+    hint.hidden = false;
+    const x = (event.clientX || box.x + box.width / 2) - frame.x;
+    hint.style.left = Math.max(8, Math.min(frame.width - hint.offsetWidth - 8, x - hint.offsetWidth / 2)) + 'px';
+    hint.style.top = Math.max(4, box.top - frame.top - hint.offsetHeight - 9) + 'px';
+  }
+  film.querySelectorAll('[data-tip]').forEach(mark => {
+    mark.setAttribute('aria-label', mark.dataset.tip);
+    mark.addEventListener('pointermove', showTip);
+    mark.addEventListener('focus', showTip);
+    mark.addEventListener('pointerleave', hideTip);
+    mark.addEventListener('blur', hideTip);
+  });
+
+  window.addEventListener('resize', () => {
+    hideTip();
+    if (get('qFloat')) get('qFloat').hidden = true;
+  });
+  function draw(time) {
+    at = Math.max(0, Math.min(duration, time));
+    const index = Math.min(shots.length - 1, Math.floor(at / step));
+    if (index !== active) {
+      active = index;
+      hideTip();
+      shots.forEach((shot, i) => {
+        shot.classList.toggle('current', i === active);
+        shot.setAttribute('aria-hidden', i !== active);
+        cards[i].hidden = i !== active;
+        tabs[i].setAttribute('aria-pressed', i === active);
+      });
+      get('prevFrame').disabled = active === 0;
+      get('nextFrame').disabled = active === shots.length - 1;
+      film.setAttribute('aria-label', shots[active].querySelector('.heading').textContent);
+      animations = reduced.matches ? [] : shots[active].getAnimations({subtree: true});
+    }
+    const elapsed = (at - step * active) * 1000;
+    for (const animation of animations) animation.currentTime = elapsed;
+    get('seek').value = at;
+    get('filmTime').textContent = clock(at) + ' / ' + clock(duration);
+    get('seek').setAttribute('aria-valuetext', `第 ${active + 1} 幕，${Math.floor(at)} 秒`);
+  }
+  function pause(note) {
+    cancelAnimationFrame(raf);
+    playing = false;
+    get('playFilm').classList.remove('playing');
+    get('playFilm').textContent = at >= duration - 0.02 ? '从头播放' : '连续播放';
+    get('playerStatus').textContent = note || '已暂停 · 点击章节或拖动进度条继续探索';
+  }
+  function tick(now) {
+    if (!playing) return;
+    const end = continuous ? duration : step * (active + 1) - 0.01;
+    const t = at + Math.max(0, now - last) * Number(get('filmSpeed').value) / 1000;
+    last = now;
+    draw(Math.min(t, end));
+    if (t < end) raf = requestAnimationFrame(tick);
+    else pause(continuous ? '播放结束 · 可以选一幕重看，或往下看实现' : '本幕结束 · 试试旁边的小实验，或选下一幕');
+  }
+  function play(all) {
+    cancelAnimationFrame(raf);
+    if (all && at >= duration - 0.02) draw(0);
+    continuous = all;
+    playing = true;
+    last = performance.now();
+    get('playFilm').textContent = '暂停';
+    get('playFilm').classList.add('playing');
+    get('playerStatus').textContent = all ? '连续播放中 · 改动实验参数时会自动暂停' : '本幕演示中 · 播完会停下，方便你看清变化';
+    raf = requestAnimationFrame(tick);
+  }
+  function go(index) {
+    pause();
+    index = Math.min(shots.length - 1, Math.max(index, 0));
+    draw(index * step);
+    if (reduced.matches) { draw(index * step + 6); pause('已减少动态效果 · 可按章节逐步查看'); }
+    else play(false);
+  }
+  function toggle() {
+    if (playing) { pause(); return; }
+    if (active === 0 && at >= step - 0.02) draw(0);
+    play(true);
+  }
+  tabs.forEach((tab, i) => { tab.onclick = () => go(i); });
+  get('playFilm').onclick = toggle;
+  get('prevFrame').onclick = () => go(active - 1);
+  get('nextFrame').onclick = () => go(active + 1);
+  get('repeatFrame').onclick = () => go(active);
+  get('seek').oninput = e => { draw(Number(e.target.value)); pause(); };
+  get('player').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { hideTip(); pause(); return; }
+    if (e.altKey || e.metaKey || e.ctrlKey || e.target.matches('input,select')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault(); go(active + (e.key === 'ArrowRight' ? 1 : -1));
+      if (e.target.closest('.chapterTabs')) tabs[active].focus();
+    } else if (e.key === ' ' && e.target === get('player')) { e.preventDefault(); toggle(); }
+  });
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) film.getAnimations({subtree:true}).forEach(a => a.cancel());
+    const i = active;
+    active = -1;
+    go(i);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
+  new IntersectionObserver(([entry]) => { if (!entry.isIntersecting && playing) pause('已暂停 · 返回后可继续播放'); }).observe(get('player'));
+
+  document.querySelectorAll('.try>output').forEach(el => el.setAttribute('aria-live','polite'));
+  // Experiments hold the completed scene rather than racing its timeline.
+  function hold() {
+    draw(active * step + 6.4);
+    pause('已定格 · 对照图中的变化，或点“重看本幕”');
+  }
+  function choices(id, update) {
+    const buttons = Array.from(get(id).querySelectorAll('button'));
+    for (const button of buttons) button.onclick = () => {
+      hold();
+      buttons.forEach(b => b.setAttribute('aria-pressed', b === button));
+      update(Number(button.dataset.n));
+    };
+    update(Number(buttons.find(b => b.getAttribute('aria-pressed') === 'true').dataset.n));
+  }
+  const set = (id, value) => { get(id).textContent = value; };
+  choices('unit', n => {
+    const bytes = size => n === 1 ? size + ' B' : n * size / 1024 + ' KiB';
+    set('unitResult', `${bytes(1024)} → ${bytes(528)}，省 ${bytes(496)}`);
+  });
+  choices('sample', x => {
+    const direct = Math.trunc(x), q = Math.round(x / 0.125), decoded = q * 0.125;
+    set('originalX', x); set('directX', direct); set('errX', '相差 ' + Math.abs(x - direct));
+    set('intX', q); set('decodedX', decoded); set('readX', decoded === x ? '读回原值' : '读回近似值');
+    set('sampleResult', `直接转：${direct}　按刻度：${decoded}`);
+    set('scaleNote', `原值 ${x} → 存 ${q} 格 → 读回 ${decoded}，误差 ${Math.abs(x - decoded)}。`);
+  });
+  function pointAt(d) {
+    const g = Math.floor(d / 128), start = 512 + 4 * g;
+    set('channelNumber', d); set('channelResult', `组 ${g} · 刻度在字节 ${start}–${start+3}`);
+    set('whichGroup', `通道 ${d} 属于组 ${g}`);
+    set('groupNote', `通道 ${d} 的刻度起点：512 + ${g} × 4 = 字节 ${start}。`);
+    get('channelPin').setAttribute('transform', `translate(${48 + g * 152 + (d % 128) * 128 / 127 - 573} 0)`);
+    get('kvPack').querySelectorAll('.piece,.dock').forEach((el,i) => el.classList.toggle('isSelected', i % 4 === g));
+  }
+  get('channel').oninput = e => { hold(); pointAt(Number(e.target.value)); };
+  pointAt(450);
+  choices('position', p => {
+    const done = p % 2 === 1, pair = p - p % 2, offset = p % 128;
+    const slot = 5 * 128 + offset, full = 3 * 128 + offset;
+    set('slotTitle', done ? `位置 ${p} 正好凑成一对，写入两个池` : `位置 ${p} 先写窗口，C2 等待下一个位置`);
+    set('slotCaption', `04 / 06　写入地址 · 第 ${p+1} 个位置（示例）`);
+    set('posA', pair); set('posB', done ? p : '?');
+    set('fullPair', done ? `${pair} 与 ${p} 配对` : `等待位置 ${p+1}`);
+    set('winAddress', `第 5 页 × 128 + ${offset}`); set('winSlot', `槽 ${slot}`);
+    set('cmpAddress', done ? `第 3 页 × 64 + ${Math.floor(offset/2)}` : '只保留中间状态');
+    set('cmpSlot', done ? `槽 ${Math.floor(full/2)}` : '未写入');
+    get('kvSlots').classList.toggle('waiting', !done);
+    set('slotResult', done ? `完整槽 ${full} 整除 2 → C2 槽 ${Math.floor(full/2)}` : `本步只新增一条窗口记录，写在槽 ${slot}`);
+    set('slotNote', done ? '两条记录各占 528 B。页表不同，编号和内容也不同。' : 'C2 未配对的状态不是 528 B 主记录，不要提前写入。');
+  });
+  choices('poolKind', r => {
+    get('kvRead').classList.toggle('windowOnly', r === 0);
+    set('readerTitle', r ? '同一个问题，为什么要查两次？' : '没有压缩池，这一层只读一次');
+    set('readResult', r ? `读 2 次 · C${r} 已有 ${130 / r} 条聚合记录` : '读 1 次 · 无需压缩页表');
+    set('cmpType',r ? '② 压缩页表' : '无压缩侧');
+    set('readNote',r ? '只读窗口的层跳过第 ② 次。索引 K 只挑位置，不是主 KV。' : '只读一次窗口，仍要让 sink 在总分母里占一份。');
+    set('cmpSource', r ? `索引选中的 C${r} 记录` : '本层跳过');
+    set('readCount', r ? '各自返回' : '窗口返回');
+  });
+  choices('sinkCount', n => {
+    const z = 6 + n * 2, value = (60 / z).toFixed(1).replace(/\.0$/, '');
+    set('sinkMass', `0 × ${n*2} 份`); set('divisor', `4 + 2 + ${n*2}`); set('answer', '= ' + value);
+    set('mergeResult', `${n === 1 ? '正确' : '错误示范'}：60 ÷ ${z} = ${value}`);
+    set('mergeNote', ['漏掉 sink，分母太小，输出被放大。','sink 只进分母一次。用 FP32 合并，再转回 BF16 输出。','sink 算了两次，分母过大，输出被压小。'][n]);
+  });
+  document.querySelectorAll('.drill').forEach(a => a.onclick = () => {
+    pause();
+    if (a.dataset.write) get('wStepBtns').children[Number(a.dataset.write)].click();
+    if (a.dataset.read) {
+      const r = +get('poolKind').querySelector('[aria-pressed="true"]').dataset.n;
+      get('ratioSel').querySelector(`[data-r="${r ? 1 : 0}"]`).click();
+      get('rStepBtns').children[Number(a.dataset.read)].click();
+    }
+  });
+  draw(reduced.matches ? 6.4 : 0);
+  if (reduced.matches) pause('已减少动态效果 · 点章节逐幕查看');
+  else play(true);
 })();
 </script>
 </body>

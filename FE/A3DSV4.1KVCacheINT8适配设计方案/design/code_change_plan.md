@@ -2,7 +2,7 @@
 
 [返回总览](../README.md) · [改动前的调用链](../analysis/code_map.md) · [方案设计](c8_kv_cache.md) · [验收与单测](../validation/acceptance_plan.md)
 
-功能分支 `dsv41-a3-c8-kv-cache` 只交付 `48cc843e34`。下面按依赖关系说明实现步骤，不是多个待合并的 PR。
+本文按实测首版 `48cc843e34` 说明开发步骤、函数名和回归用例。2026-12-21 的[交付版本](../README.md#交付与实测版本)已变基到 `3cee4aad0c`，将窗口和压缩池的写入统一到 `_write_dsv41_kv`，并把草稿 KV 计价留在 NPU 规划器。
 
 第一次读源码，建议先看[新手代码走读](code_walkthrough.md)。它用同一个跨页请求讲解 `loc`、`view`、`index_copy_` 和两路 softmax，再回到本文按文件核对改动。
 

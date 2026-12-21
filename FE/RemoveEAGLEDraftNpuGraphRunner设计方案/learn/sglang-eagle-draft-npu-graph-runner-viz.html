@@ -302,7 +302,7 @@ render(){
       <div class="span3">${abox('sib', 'dash')}</div>
     </div>
     <div class="info" id="archInfo" aria-live="polite" style="flex:1;min-width:320px;position:sticky;top:10px"></div></div>
-    <div class="warn">和 <a href="sglang-cudagraph-viz.html">CUDA graph 那页</a>一样的分层：<b>Runner 管"录什么、怎么喂数据"，Backend 管"怎么录、怎么放"</b>。
+    <div class="warn">和 <a href="../../../learn/sglang-cudagraph-viz.html">CUDA graph 那页</a>一样的分层：<b>Runner 管"录什么、怎么喂数据"，Backend 管"怎么录、怎么放"</b>。
     EAGLEDraftNpuGraphRunner 不是第三种 runner，而是 EAGLEDraftCudaGraphRunner 在昇腾上的薄子类——真正的 EAGLE 逻辑全在父类，它只补 NPU 和 CUDA 录制机制的三点差异。点方框看说明。</div>`;
 },
 after(){
@@ -436,7 +436,7 @@ render(){
     <tr><td>整文件 + 查表项</td><td>删 <code>eagle_draft_npu_graph_runner.py</code>，<code>eagle_worker_v2.py:465</code> 的表少一项</td></tr>
   </table>
   <p>删完之后第 ③ 页的图变成：<code>EAGLEDraftCudaGraphRunner</code> 不再有 NPU 子类，直接配 <code>NPUCudaGraphBackend</code>；draft-extend 的姊妹类（<code>EAGLEDraftExtendNpuGraphRunner</code> 等）按同款手术排队。</p>
-  <div class="warn">细节和风险清单在 docs 仓的设计文档里：<a href="../FE/RemoveEAGLEDraftNpuGraphRunner设计方案/remove_eagle_draft_npu_graph_runner_design.md">FE/RemoveEAGLEDraftNpuGraphRunner设计方案</a>。读完这一页再去看那份文档，术语应该都对得上。</div>
+  <div class="warn">细节和风险清单在 docs 仓的设计文档里：<a href="../remove_eagle_draft_npu_graph_runner_design.md">FE/RemoveEAGLEDraftNpuGraphRunner设计方案</a>。读完这一页再去看那份文档，术语应该都对得上。</div>
   <h3>代码入口速查</h3>
   <table class="cmp">
     <tr><th>是什么</th><th>位置</th></tr>

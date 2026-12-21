@@ -814,7 +814,7 @@ host_pool_group, cache_controller =
       <div>
         <h4>V4.1 低压缩比路径的页几何尚未闭环（G1）</h4>
         <p>KV 的 <code>item_bytes</code> 用 <code>shape[1] * element_size</code> 计算，少乘行宽；indexer 的 host 行是 2-D，而 AIV 传输需要 5-D PA_ND 视图；ratio-1 的 indexer 还只展开 64 个槽（<code>S=128</code>）。详见
-        <a href="../FE/DeepSeekV4.1HiCacheL2独立设计方案/analysis/gap_analysis.md">gap_analysis.md</a>。</p>
+        <a href="../analysis/gap_analysis.md">gap_analysis.md</a>。</p>
       </div>
     </div>
   </div>
@@ -862,7 +862,7 @@ transfer_kv_per_layer_kv_split_pf_lf(
       <div class="geo-card bad">
         <h4>✗ 低压缩比 indexer 的当前代码</h4>
         <div class="mono">host row: [full_pages, byte_len]  (2-D)<br>推 native_page_size = shape[1] = 字节数<br>ratio-1 只展开 K=64，而 S=128</div>
-        <p style="margin:8px 0 0;font-size:12px;color:var(--muted)">需要用 I 个 native page 组成一个 full page 的 run；见 <a href="../FE/DeepSeekV4.1HiCacheL2独立设计方案/design/code_change_plan.md">code_change_plan.md</a>。</p>
+        <p style="margin:8px 0 0;font-size:12px;color:var(--muted)">需要用 I 个 native page 组成一个 full page 的 run；见 <a href="../design/code_change_plan.md">code_change_plan.md</a>。</p>
       </div>
     </div>
   </div>
@@ -951,7 +951,7 @@ transfer_kv_per_layer_kv_split_pf_lf(
     <div>
       <div style="color:var(--text);font-weight:700;margin-bottom:6px">SGLang HiCache L2 · 可视化教学</div>
       <div>基于 <span class="mono">sglang@dsv41-a5 (9898f7ce9a)</span> 代码分析；示意数字用于讲解，不替代实测。</div>
-      <div style="margin-top:8px">配套设计文档：<a href="../FE/DeepSeekV4.1HiCacheL2独立设计方案/README.md">DeepSeekV4.1HiCacheL2独立设计方案</a></div>
+      <div style="margin-top:8px">配套设计文档：<a href="../README.md">DeepSeekV4.1HiCacheL2独立设计方案</a></div>
     </div>
     <div class="refs">
       <span>arg_groups/fields/memory.py</span>
