@@ -39,6 +39,7 @@
 
 | 文档 | 回答的问题 |
 | --- | --- |
+| [新手代码走读：跟着位置 129 读完 C8](design/code_walkthrough.md) | 从命令行到一条注意力输出，逐行解释关键 Python 和 PyTorch 写法。含 4 个可独立运行的 CPU 实验、单测走读和自测题 |
 | [主 KV 记录与注意力设计](design/c8_kv_cache.md) | 528 B 如何排布？如何量化、写入、按页读取、合并 softmax、处理 sink 和回放？ |
 | [显存预算与生命周期](design/memory_budget.md) | 为什么单行节省和总预算节省不同？共享源层、草稿池、预留页怎样计价？ |
 | [开发步骤与代码改动清单](design/code_change_plan.md) | 哪些文件真的发生了变化？在哪些函数做决策？如何检查交付边界？ |
@@ -55,6 +56,6 @@
 
 ## 建议阅读顺序
 
-- **第一次接触 KV Cache**：先看[离线交互学习页](../../learn/dsv41-a3-c8-kv-cache-viz.html)和[窗口、压缩池与索引示例](../../learn/dsv41-kv-structure-viz.html)，再读[需求分析](analysis/gap_analysis.md)与[技术设计](design/c8_kv_cache.md)。
+- **第一次接触 KV Cache**：先看[离线交互学习页](../../learn/dsv41-a3-c8-kv-cache-viz.html)和[窗口、压缩池与索引示例](../../learn/dsv41-kv-structure-viz.html)，再跟着[新手代码走读](design/code_walkthrough.md)在 CPU 上算出一条记录的地址、字节和注意力结果。
 - **准备评审或移植**：对照[原有调用链](analysis/code_map.md)和[实际代码改动](design/code_change_plan.md)，重点复核[容量公式](design/memory_budget.md)及[尚未验收的组合](validation/acceptance_plan.md)。
 - **准备验收**：从[全量精度报告](validation/evalscope_accuracy_2026-12-19.md)查看原始证据，按[复现指南](validation/reproduction.md)固定版本。启动异常先看[排障记录](analysis/hccl_aicpu_507018.md)。
