@@ -1,0 +1,111 @@
+# mHC 模块的依赖与被依赖关系
+
+这份文档用于向其他模块的同事说明：**mHC PR 依赖谁、谁依赖 mHC、各模块需要接哪一行接口**。
+
+- 基准分支：`randgun/dsv41-perf-1202 @ fd5cd0a24d`
+- 当前迁移分支：`sglang-npu-dsv41-mhc @ perf/npu-dsv41-mhc`（基于 `origin/main @ a231680c80`）
+
+## 1. 一句话结论
+
+**代码依赖的主方向是「其他模块 → mHC」**：
+
+- mHC 模块定义共享契约 `mxfp8_handoff.py`（`take` / `stage` / `fallback_scale_alg` / `handoff_sf_bytes` / `Mxfp8Handoff`）以及 `npu_*_handoff_of` 能力探测；
+- fused QKV、native WQKV、DeepGEMM-Ascend MegaMoE 等模块在消费端 **import mHC 的 helper**，调用 `take(...)` 决定是否跳过自己的 `npu_dynamic_mx_quant`；
+- mHC 生产者侧（`_post_fusion` → `mega_mhc_boundary` → `stage(normalized, handoff)`）不 import 这些模块，只通过 duck-typed 能力属性判断 destination 是否存在。
+
+因此：
+
+- **mHC 的 handoff 框架 PR 可以独立先合入 main**；消费者未合入时，`npu_*_handoff_of()` 返回 `None`，`_post_fusion` 不挂 handoff，所有消费路径自动走原量化 fallback，行为不变。
+- 其他模块的 PR 合入时依赖本 PR 的 helper，在消费端接上 `take()` 即可；**它们依赖我们，不是我们等它们**。
+
+唯一的反向代码依赖是 `#181` 的 `fence_before_attn_post`：它调用 prefill workspace 模块的 `wait_prefill_workspace_fence()`。该 hunk 未迁入 mHC worktree，留给 workspace/MoE 的 PR 处理。
+
+```
+       外部运行依赖（包 / 算子库）
+   deep_gemm / sgl_kernel_npu / tile_kernels / tilelang
+                         │
+                         ▼
+┌────────────────────────────────────────────────────────────┐
+│ mHC 模块（本 PR）                                           │
+│  producer: _post_fusion → deep_gemm.mega_mhc → stage()      │
+│  contract: mxfp8_handoff.py (take / fallback_scale_alg ...) │
+│  probes:   npu_mega_moe_handoff_of / npu_attention_handoff_of│
+└────────────────────────────────────────────────────────────┘
+          ▲                                  ▲
+          │ import take() 等                  │ 提供 capability 属性
+          │                                  │ (duck-typed)
+┌─────────┴─────────┐  ┌──────────────┐  ┌───┴─────────────────┐
+│ fused QKV /       │  │ native WQKV  │  │ DeepGEMM-Ascend     │
+│ v41f_qkv_lora     │  │ reuse        │  │ MegaMoE provider    │
+└───────────────────┘  └──────────────┘  └─────────────────────┘
+
+反向边（已从本次迁移排除）：
+mHC platform_stage.fence_before_attn_post ──> prefill workspace.wait_prefill_workspace_fence()
+```
+
+## 2. mHC 依赖什么（我们需要别人/环境提供）
+
+### 2.1 外部运行库与算子（不阻塞迁入 main，运行时缺失自动回退或由开关控制）
+
+| 依赖 | 使用位置 | 缺失/不满足时行为 |
+| --- | --- | --- |
+| `deep_gemm`（DeepGEMM-Ascend，`mega_mhc` / `get_num_sms`） | `_can_use_mega_mhc` NPU 分支；`mhc_mega_boundary` | `_can_use_mega_mhc` 返回 `False`，退回 `_model_ops.mhc.post` / 普通 combine |
+| `deep_gemm.mega_mhc` 的 `y_fp8`/`y_gemm_sf`/`y_routed_sf` 形参 | `mxfp8_handoff.has_mega_mhc_fp8_output()` 签名探测 | probe 返回 `False` → `handoff_enabled()` False → 不挂 handoff |
+| `sgl_kernel_npu.operators.hyper_conn.mhc_pre_dpskv4` / `mhc_post_dpskv4` | `dsv4_mhc.py::pre_with_stats` / `post` | 现有 main 已有依赖，不变 |
+| `sgl_kernel_npu.operators.utils.cann.detect_cann_version` | `dsv4_mhc.py::_mhc_pre_impl` | 异常返回 `"auto"`；可用 `SGLANG_MHC_IMPL` 覆盖 |
+| `tile_kernels` / `tilelang` / `tilelang.ascend` | `dsv41_tile_kernels.get_tile_kernels_op`；`prefill_mhc_premix_kernel`；`mhc_sinkhorn_fwd` | expand/tail 缺包回退 Triton；premix/sinkhorn 仅在对应 env 门命中时 import，开启前需确保 A5 镜像有包 |
+| `torch_npu` / arch35 (`is_npu_arch35()`) | TileKernels loader、DSpark draft mega_mhc、native handoff | arch 不满足时返回 None/不启用 |
+
+### 2.2 mHC 对其它模块暴露的 capability（duck-typed，无 import）
+
+mHC 只在运行时探测属性；其它模块合入时需要保留/提供这些名字或能力，handoff 才会激活：
+
+| mHC 探测的属性 | 期望由谁提供 | 探测位置 |
+| --- | --- | --- |
+| `self_attn.use_v41f_qkv_lora` | fused decode QKV-LoRA 模块 | `deepseek_v4_mhc.py::npu_attention_handoff_of` |
+| `self_attn._npu_wqkv_native_mxfp8_mode()`（可调用且返回非 None） | native WQKV reuse 模块 | 同上 |
+| `moe.experts.dispatcher.moe_ascend_ops_config.fused_op_provider == "deepgemm"` | DeepGEMM-Ascend MegaMoE provider | `mxfp8_handoff._stages_through_the_buffer` |
+| `moe.experts.dispatcher._mega_moe_symm_buffer`（`.x` fp8 / `.x_sf` int16） | DeepGEMM-Ascend MegaMoE provider | `mxfp8_handoff.mega_moe_destination` |
+| `get_attn_backend().use_dsv41_flashmla` / `backend.tail_forward_metadata` / `_dsv41_late_layer_start` | NPU attention backend（已存在/对应 PR） | `npu_attention_handoff_of` |
+
+注意：第 2.2 节是**隐式接口契约**。如果某个模块改字段名，handoff 会静默失效退回 fallback（不会错算，但会丢优化收益）。模块 PR 合入时若改名，需要同步改 `npu_attention_handoff_of` / `mxfp8_handoff.py` 中的探测，最好把对应能力做成显式方法而不是继续新增 `getattr`。
+
+### 2.3 已确认的真反向依赖（本次未迁）
+
+| mHC 侧代码 | 调用谁 | 说明 |
+| --- | --- | --- |
+| `deepseek_v4_platform_stage.py::fence_before_attn_post`（`#181`） | `deepgemm_prefill.py::wait_prefill_workspace_fence()` | Mega-mHC 在 attention post 阶段写 EP buffer，需要 workspace fence 在当层提前等待；该 hunk 属 prefill workspace/MoE 模块，未迁入本 worktree。等 MegaMoE provider 合入时，连同 `_stage_tile` 的 handoff 消费一起落 |
+
+### 2.4 主线自身前提（已满足）
+
+- 主线 `#53221` 重构后，NPU mHC 入口是 `platforms/npu.py::get_dsv4_model_ops()` → `hardware_backend/npu/dsv4/dsv4_mhc.py::{pre_with_stats, post}`；`#138`/`#186` 中原本写在 `deepseek_v4_mhc.py::_npu_combine_premix` 的逻辑已适配到 `pre_with_stats`。
+- 主线 `#53057` 已包含 `#1511` 的 CANN V2 pre-mix 改动，不在迁移范围。
+
+## 3. 谁依赖 mHC（其他模块需要做什么）
+
+这些模块都在 `randgun/dsv41-perf-1202` 里有消费端改动；目前 main 没有它们，所以本次只迁了生产者/契约，消费端需要它们的 owner 在合入时把下面几处 `take()` 带过去（接口由我们的 PR 提供，**他们的 PR 依赖我们的 PR**）：
+
+| 消费模块（1202 分支文件） | 需要的改动（1202 位置） | 调用接口 |
+| --- | --- | --- |
+| **fused decode QKV**：`deepseek_v4.py::_forward_prepare_v41f_qkv_lora` | `staged = take(x, routed=False)`，命中直接用 `staged.x_fp8, staged.sf`（1202 `:2149-2151`）；fallback `npu_dynamic_mx_quant` 用 `fallback_scale_alg()`（`:2172-2174`） | `take(x, routed=False)` |
+| **native WQKV prefill**：`deepseek_v4.py::_shared_native_prefill_mx_input`、`_mxfp8_shared_input_quant` | `take(x, routed=True)` + `handoff_sf_bytes(staged).reshape(...,2)`（1202 `:3008-3013`、`:355-361`）；fallback 用 `fallback_scale_alg()`；同时暴露 `_npu_wqkv_native_mxfp8_mode()` 能力 | `take(x, routed=True)` |
+| **DeepGEMM-Ascend MegaMoE**：`moe/deepgemm_prefill.py::_stage_tile` | `staged = take(x, buffer=sym_buffer, routed=True)`，命中跳过 quantize 与两次 `copy_`（1202 `:250-267`）；fallback `npu_dynamic_mx_quant(scale_alg=fallback_scale_alg())`；同时提供 `fused_op_provider="deepgemm"` 与 `_mega_moe_symm_buffer` 能力 | `take(x, buffer=sym_buffer, routed=True)` + `fallback_scale_alg()` |
+| **DSpark draft FFN / packed boundaries** | DSpark draft 的 FFN 走同一 MegaMoE provider，因此同样依赖上面的 `_stage_tile` 消费；`_packed_mhc_boundaries`（1202 `deepseek_v4_dspark.py:1244-1254`）还需 packed QKV 模块提供 `_can_fuse_swa` / `_V41fQKVIndexCache` 等能力，随该模块一起迁 | `npu_mega_moe_handoff_of` / `attention_destination` |
+
+接入原则（给消费端 owner）：
+
+1. **只在 `take()` 命中时跳过量化/拷贝**；返回 `None` 一律走原路径，不能假设 handoff 一定存在。
+2. fallback 的 `npu_dynamic_mx_quant` 必须传 `scale_alg=fallback_scale_alg()`（值为 `SCALE_ALG_CEIL = 1`），否则 hit/miss 两条路径的 E8M0 指数可能不同，数值会随路径变化。
+3. 消费端不要复制/重新 view `rows`：tag 挂在原 tensor 对象上，view/copy 后 `take()` 会 miss（这是有意设计，防止读到未写入的 buffer）。
+4. 如果模块改了 `_npu_wqkv_native_mxfp8_mode` / `use_v41f_qkv_lora` / `_mega_moe_symm_buffer` / `fused_op_provider` 的命名，需同步更新 mHC 侧探测。
+
+## 4. 迁移状态与 PR 顺序建议
+
+| 状态 | 组件 | 说明 |
+| --- | --- | --- |
+| ✅ 已迁入 worktree，可独立先合 | TileKernels expand/tail、NPU `mega_mhc` 本体、prefill FP32 reuse + TileLang premix、decode fused Sinkhorn、DSpark draft `forward_with_mhc_state`、**MXFP8 handoff 生产者 + 契约 `mxfp8_handoff.py` + capability 探测** | 没有消费者时全部自动 fallback |
+| ⏳ 待对应模块 PR 合入并接消费端 | fused decode QKV、native WQKV prefill、DeepGEMM-Ascend MegaMoE provider、DSpark packed QKV | 它们的 PR 依赖本 PR；合入时按 §3 接入 `take()` |
+| ⏳ 随 workspace/MoE 模块 | `fence_before_attn_post` + `wait_prefill_workspace_fence` | 唯一 mHC→其它模块反向依赖 |
+| ✅ 已在 main，无需提 | `#1511` / `#53057` CANN V2 pre-mix | — |
+
+**PR 依赖顺序建议**：先合 mHC handoff 框架/生产者（本 PR 或拆出的 PR），再合 fused QKV / native WQKV / DeepGEMM MegaMoE / DSpark packed 的 PR（它们引用我们的 `mxfp8_handoff`）。如果下游模块 PR 先合，不要复制 `mxfp8_handoff.py`，应从本 PR rebase 或等本 PR 合并后 import。

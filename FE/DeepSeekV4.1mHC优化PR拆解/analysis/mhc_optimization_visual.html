@@ -1,0 +1,1774 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-mode="opt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSeek V4.1 mHC 优化全景对比</title>
+<style>
+  :root, :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0f16;
+    --surface: #131720;
+    --surface-2: #181d28;
+    --surface-3: #1e2533;
+    --surface-4: #252e3f;
+    --line: #2b3445;
+    --line-soft: #222a38;
+    --text: #e9edf5;
+    --muted: #96a2b6;
+    --dim: #6c788b;
+    --blue: #338ced;
+    --orange: #e76624;
+    --aqua: #00a888;
+    --yellow: #d28e05;
+    --magenta: #e24d8b;
+    --green: #0aac23;
+    --red: #eb6263;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .35);
+    --before-bg: rgba(150, 162, 182, .07);
+    --after-bg: color-mix(in srgb, var(--cat, var(--blue)) 13%, transparent);
+    --after-line: color-mix(in srgb, var(--cat, var(--blue)) 55%, transparent);
+    --card-bg: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0) 42%), var(--surface);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f2f5fa;
+    --surface: #ffffff;
+    --surface-2: #f6f8fc;
+    --surface-3: #edf1f8;
+    --surface-4: #e2e9f3;
+    --line: #d5deea;
+    --line-soft: #e6ecf4;
+    --text: #151a23;
+    --muted: #59667a;
+    --dim: #8793a6;
+    --blue: #257de0;
+    --orange: #f47230;
+    --aqua: #00b894;
+    --yellow: #f2a600;
+    --magenta: #ee7fac;
+    --green: #008a17;
+    --red: #ec4647;
+    --shadow: 0 18px 48px rgba(28, 45, 72, .10);
+    --before-bg: rgba(60, 75, 98, .06);
+    --card-bg: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 42%), var(--surface);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 520px at 12% -10%, color-mix(in srgb, var(--blue) 13%, transparent), transparent 62%),
+      radial-gradient(900px 480px at 92% 0%, color-mix(in srgb, var(--magenta) 9%, transparent), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  code, .mono { font-family: var(--mono); }
+  code {
+    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--surface-4) 75%, transparent);
+    border: 1px solid var(--line-soft);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .app { max-width: 1500px; margin: 0 auto; padding: 28px 24px 64px; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 30px 32px 26px;
+    background:
+      radial-gradient(700px 220px at 8% 0%, color-mix(in srgb, var(--blue) 12%, transparent), transparent 70%),
+      var(--card-bg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background-image: linear-gradient(var(--line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+    background-size: 42px 42px;
+    opacity: .22;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,.7), transparent 80%);
+    pointer-events: none;
+  }
+  .hero > * { position: relative; z-index: 1; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--blue);
+    border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
+    background: color-mix(in srgb, var(--blue) 10%, transparent);
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+  }
+  .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+  h1 { margin: 0 0 10px; font-size: clamp(26px, 3.2vw, 40px); letter-spacing: -.4px; line-height: 1.2; }
+  h1 em { font-style: normal; color: var(--blue); }
+  .lede { margin: 0; max-width: 920px; color: var(--muted); font-size: 15px; }
+  .lede b { color: var(--text); font-weight: 600; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .meta-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--muted); font-size: 12px;
+  }
+  .meta-chip b { color: var(--text); font-weight: 600; }
+  .hero-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .segmented {
+    display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px;
+    background: var(--surface-3); border: 1px solid var(--line);
+  }
+  .segmented button {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+    padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    transition: background .18s, color .18s;
+  }
+  .segmented button.active { background: var(--blue); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--blue) 35%, transparent); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+    padding: 8px 13px; border-radius: 11px; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: border-color .18s, background .18s, transform .18s;
+  }
+  .btn:hover { border-color: color-mix(in srgb, var(--blue) 55%, var(--line)); background: var(--surface-3); }
+  .btn:active { transform: translateY(1px); }
+  .btn.active { border-color: var(--orange); color: var(--orange); background: color-mix(in srgb, var(--orange) 10%, var(--surface-2)); }
+  .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+  .stat {
+    border: 1px solid var(--line-soft); background: var(--surface-2); border-radius: 13px; padding: 10px 13px;
+  }
+  .stat .num { font-size: 22px; font-weight: 700; letter-spacing: -.5px; line-height: 1.15; }
+  .stat .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  /* ---------- sections ---------- */
+  section { margin-top: 22px; }
+  .panel {
+    border: 1px solid var(--line); border-radius: 20px; background: var(--card-bg);
+    padding: 22px 24px 24px; box-shadow: var(--shadow);
+  }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 4px; }
+  .sec-no {
+    font-family: var(--mono); font-size: 11px; color: var(--blue);
+    border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
+    background: color-mix(in srgb, var(--blue) 8%, transparent);
+    padding: 2px 8px; border-radius: 6px;
+  }
+  h2 { margin: 0; font-size: 20px; letter-spacing: -.2px; }
+  .sec-sub { color: var(--muted); font-size: 13px; margin: 4px 0 16px; max-width: 1000px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 14px; color: var(--muted); font-size: 12px; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 9px; height: 9px; border-radius: 3px; background: var(--cat, var(--blue)); }
+  .kind-pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+    color: var(--cat, var(--blue)); background: color-mix(in srgb, var(--cat, var(--blue)) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cat, var(--blue)) 35%, transparent);
+  }
+  .kind-pill.code { --cat: var(--green); }
+
+  /* ---------- flow ---------- */
+  .flow-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+  @media (max-width: 1150px) { .flow-layout { grid-template-columns: 1fr; } }
+  .flow-canvas {
+    border: 1px solid var(--line-soft); background: color-mix(in srgb, var(--surface-2) 78%, transparent);
+    border-radius: 16px; padding: 16px; overflow-x: auto;
+  }
+  .flow-inner { min-width: 920px; }
+  .flow-caption {
+    display: flex; align-items: flex-start; gap: 9px; margin-bottom: 12px; padding: 9px 12px;
+    border-radius: 11px; border: 1px dashed var(--line); background: var(--surface); color: var(--muted); font-size: 12.5px;
+  }
+  .flow-caption b { color: var(--text); font-weight: 600; }
+  .caption-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; background: var(--blue); box-shadow: 0 0 12px var(--blue); }
+  html[data-mode="base"] .caption-dot { background: var(--muted); box-shadow: none; }
+  .row {
+    display: flex; align-items: stretch; justify-content: center; gap: 0; flex-wrap: nowrap;
+  }
+  .row.entry-row { padding: 2px 0; }
+  .flow-link {
+    position: relative; flex: 0 0 26px; align-self: center; height: 2px; background: var(--line);
+  }
+  .flow-link::after {
+    content: ""; position: absolute; right: -1px; top: 50%; transform: translateY(-50%);
+    border-left: 6px solid var(--line); border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+  }
+  .flow-link .pulse {
+    position: absolute; top: 50%; left: 0; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
+    background: var(--blue); box-shadow: 0 0 8px var(--blue);
+    animation: flow-x 2.2s linear infinite;
+  }
+  html[data-mode="opt"] .flow-link .pulse { background: var(--blue); animation-duration: 1.35s; }
+  html[data-mode="base"] .flow-link .pulse { background: var(--muted); box-shadow: none; animation-duration: 2.4s; }
+  @keyframes flow-x {
+    0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 6px); opacity: 0; }
+  }
+  .flow-link.v {
+    flex: 0 0 auto; width: 2px; height: 24px; margin: 0 auto; align-self: center;
+    background: var(--line); position: relative;
+  }
+  .flow-link.v::after {
+    right: auto; left: 50%; top: auto; bottom: -1px; transform: translateX(-50%);
+    border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid var(--line); border-bottom: 0;
+  }
+  .flow-link.v .pulse { left: 50%; top: 0; margin: 0 0 0 -3px; animation: flow-y 2s linear infinite; }
+  @keyframes flow-y {
+    0% { top: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: calc(100% - 6px); opacity: 0; }
+  }
+  .node {
+    display: flex; flex-direction: column; gap: 5px; min-width: 126px;
+    border: 1px solid var(--line); background: var(--surface); border-radius: 13px;
+    padding: 10px 12px; text-align: left; position: relative;
+    transition: border-color .18s, transform .18s, box-shadow .18s;
+  }
+  .node .node-kicker { font-family: var(--mono); font-size: 9.5px; color: var(--dim); letter-spacing: .2px; }
+  .node .node-name { font-weight: 700; font-size: 13.5px; }
+  .node .node-desc { font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .node .node-common { font-size: 11.5px; color: var(--dim); }
+  .node.neutral { background: color-mix(in srgb, var(--surface-2) 85%, transparent); border-style: dashed; min-width: 130px; }
+  .node.entry { min-width: 118px; align-items: center; text-align: center; }
+  .node.clickable { cursor: pointer; }
+  .node.clickable:hover { border-color: color-mix(in srgb, var(--cat, var(--blue)) 55%, var(--line)); }
+  .stage-card {
+    --cat: var(--blue);
+    flex: 1 1 0; min-width: 152px; display: flex; flex-direction: column; gap: 6px;
+    border: 1px solid var(--line); background: var(--surface); border-radius: 14px;
+    padding: 10px 11px 9px; text-align: left; cursor: pointer; position: relative;
+    transition: border-color .18s, box-shadow .18s, transform .18s;
+  }
+  .stage-card:hover { border-color: color-mix(in srgb, var(--cat) 55%, var(--line)); }
+  .stage-card.selected {
+    border-color: var(--cat);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cat) 22%, transparent), 0 12px 30px color-mix(in srgb, var(--cat) 10%, transparent);
+  }
+  .stage-card.selected::before {
+    content: ""; position: absolute; inset: -1px; border-radius: 14px; pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--cat) 50%, transparent);
+  }
+  .stage-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+  .stage-kicker { font-family: var(--mono); font-size: 9.5px; color: var(--dim); line-height: 1.35; }
+  .stage-name { font-weight: 700; font-size: 13px; line-height: 1.3; }
+  .stage-desc { font-size: 10.5px; color: var(--muted); line-height: 1.4; min-height: 29px; }
+  .line {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+    padding: 5px 7px; border-radius: 8px; border-left: 2px solid transparent;
+    font-size: 11px; line-height: 1.4; transition: opacity .2s, background .2s, border-color .2s;
+  }
+  .line .line-tag { font-size: 9px; color: var(--dim); font-family: var(--mono); flex: none; }
+  .line.before { background: var(--before-bg); color: var(--muted); border-left-color: var(--line); }
+  .line.after { background: var(--after-bg); color: var(--text); border-left-color: var(--after-line); }
+  .line .arrow { color: var(--dim); font-size: 10px; }
+  .line .pill {
+    display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 5px;
+    background: color-mix(in srgb, var(--surface-4) 80%, transparent);
+    border: 1px solid var(--line-soft); font-family: var(--mono); font-size: 10px; color: var(--text);
+    white-space: nowrap;
+  }
+  .line .pill.hot { border-color: color-mix(in srgb, var(--cat) 45%, var(--line)); color: var(--text); }
+  .line .cond { font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
+  html[data-mode="base"] .line.after { opacity: .28; filter: saturate(.25); }
+  html[data-mode="base"] .line.before { opacity: 1; }
+  html[data-mode="opt"] .line.before { opacity: .42; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--dim) 70%, transparent); }
+  html[data-mode="opt"] .line.after { opacity: 1; }
+  .stage-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: auto; font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
+  .stage-foot .sha { color: var(--muted); }
+  .layer-shell {
+    border: 1px solid var(--line); border-radius: 16px; padding: 12px 13px 10px; margin: 12px 0;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--surface-3) 62%, transparent), transparent 70%),
+      color-mix(in srgb, var(--surface-2) 60%, transparent);
+    position: relative;
+  }
+  .layer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 0 2px; }
+  .layer-title { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .layer-title .badge { color: var(--text); background: var(--surface-4); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  .layer-note { font-size: 10.5px; color: var(--dim); }
+  .layer-row { display: flex; align-items: stretch; gap: 0; }
+  .layer-row .flow-link { flex-basis: 18px; }
+  .loop-note {
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 9px;
+    color: var(--dim); font-size: 10.5px; font-family: var(--mono);
+  }
+  .loop-note .loop-glyph {
+    display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%;
+    border: 1px dashed var(--line); color: var(--muted); font-size: 11px;
+  }
+  .dspark-lane {
+    margin-top: 12px; border: 1px dashed var(--line); border-radius: 14px; padding: 10px 12px;
+    display: flex; align-items: stretch; gap: 0; background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  }
+  .dspark-lane .stage-card { border-style: dashed; min-width: 0; }
+  .side-note {
+    display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 118px; flex: none;
+    padding-right: 10px; border-right: 1px dashed var(--line-soft); margin-right: 12px;
+  }
+  .side-note .sn-title { font-weight: 700; font-size: 12px; }
+  .side-note .sn-sub { font-size: 10px; color: var(--muted); line-height: 1.4; }
+  .inspector {
+    border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+    padding: 15px 16px 16px; position: sticky; top: 16px; min-height: 320px;
+  }
+  .insp-section { margin-bottom: 12px; }
+  .insp-section:last-child { margin-bottom: 0; }
+  .insp-label { font-family: var(--mono); font-size: 9.5px; color: var(--dim); letter-spacing: .4px; text-transform: uppercase; margin-bottom: 5px; }
+  .insp-title { font-size: 16px; font-weight: 700; margin: 0 0 3px; }
+  .insp-sub { color: var(--muted); font-size: 12px; margin: 0; }
+  .insp-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 10px;
+    padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+  }
+  .chip.strong { color: var(--text); border-color: color-mix(in srgb, var(--blue) 35%, var(--line)); }
+  .insp-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .insp-list li {
+    font-size: 12px; color: var(--muted); line-height: 1.5; padding: 6px 8px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--line-soft);
+  }
+  .insp-list li b { color: var(--text); font-weight: 600; }
+  .insp-list.after li { border-left: 2px solid var(--cat, var(--blue)); }
+  .insp-list.before li { opacity: .82; }
+  .insp-note {
+    font-size: 11.5px; color: var(--muted); line-height: 1.55; padding: 8px 10px; border-radius: 9px;
+    border: 1px dashed var(--line); background: color-mix(in srgb, var(--yellow) 6%, var(--surface-2));
+  }
+  .insp-note b { color: var(--text); }
+  .insp-ref { font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.7; }
+  .insp-ref span { display: block; }
+  .insp-empty { color: var(--muted); font-size: 12.5px; }
+  .insp-empty .hint {
+    display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 10px;
+    border: 1px dashed var(--line); margin-bottom: 9px; color: var(--text); font-weight: 600;
+  }
+
+  /* ---------- cards ---------- */
+  .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .filter-chip {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; cursor: pointer; font-weight: 600;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .filter-chip.active { color: #fff; background: var(--blue); border-color: var(--blue); }
+  .filter-count { color: var(--dim); font-size: 11.5px; margin-left: 2px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 980px) { .cards-grid { grid-template-columns: 1fr; } }
+  .card {
+    --cat: var(--blue);
+    display: flex; flex-direction: column; gap: 10px;
+    border: 1px solid var(--line); border-radius: 15px; background: var(--surface);
+    padding: 14px 15px 13px; cursor: pointer; position: relative; text-align: left;
+    transition: border-color .18s, transform .18s, box-shadow .18s;
+  }
+  .card:hover { border-color: color-mix(in srgb, var(--cat) 55%, var(--line)); transform: translateY(-1px); }
+  .card.selected {
+    border-color: var(--cat);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cat) 20%, transparent), 0 14px 34px color-mix(in srgb, var(--cat) 10%, transparent);
+  }
+  .card.hidden { display: none; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .card-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .card-idx {
+    font-family: var(--mono); font-size: 10.5px; color: var(--cat); border: 1px solid color-mix(in srgb, var(--cat) 40%, transparent);
+    background: color-mix(in srgb, var(--cat) 10%, transparent); border-radius: 7px; padding: 2px 6px; flex: none;
+  }
+  .card-title { font-size: 14.5px; font-weight: 700; margin: 0; line-height: 1.3; }
+  .card-sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+  .cmp { border-radius: 10px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px; }
+  .cmp.before { background: var(--before-bg); border: 1px solid var(--line-soft); }
+  .cmp.after { background: var(--after-bg); border: 1px solid var(--after-line); }
+  .cmp-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
+  .cmp.after .cmp-label { color: color-mix(in srgb, var(--cat) 80%, var(--text)); }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .chain .op {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 6px;
+    font-family: var(--mono); font-size: 10.5px; line-height: 1.35; border: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--surface-3) 75%, transparent); color: var(--text); white-space: nowrap;
+  }
+  .cmp.before .op { color: var(--muted); background: transparent; }
+  .chain .op.hot { border-color: color-mix(in srgb, var(--cat) 45%, var(--line)); }
+  .chain .op .mini { font-size: 9px; color: var(--dim); }
+  .chain .sep { color: var(--dim); font-size: 10px; }
+  .card-body { display: flex; flex-direction: column; gap: 6px; }
+  .card-note { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+  .card-note b { color: var(--text); }
+  .card-foot { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: auto; }
+  .mini-chip {
+    font-family: var(--mono); font-size: 9.5px; color: var(--dim); padding: 2px 5px; border-radius: 5px;
+    border: 1px solid var(--line-soft); background: var(--surface-2);
+  }
+  .mini-chip.warn { color: var(--yellow); border-color: color-mix(in srgb, var(--yellow) 35%, var(--line-soft)); }
+  .mini-chip.ok { color: var(--aqua); border-color: color-mix(in srgb, var(--aqua) 35%, var(--line-soft)); }
+  .mini-chip.ext { color: var(--red); border-color: color-mix(in srgb, var(--red) 35%, var(--line-soft)); }
+
+  /* ---------- timeline ---------- */
+  .timeline { overflow-x: auto; padding-bottom: 4px; }
+  .tl-track { min-width: 1080px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; position: relative; padding-top: 4px; }
+  .tl-col { position: relative; padding-top: 26px; }
+  .tl-col::before {
+    content: ""; position: absolute; top: 10px; left: 0; right: 0; height: 2px; background: var(--line);
+  }
+  .tl-col:first-child::before { left: 12px; }
+  .tl-col:last-child::before { right: calc(100% - 12px); }
+  .tl-date {
+    position: absolute; top: 0; left: 0; font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px;
+  }
+  .tl-date::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); margin-right: 5px; vertical-align: 1px;
+  }
+  .tl-events { display: flex; flex-direction: column; gap: 6px; }
+  .tl-event {
+    --cat: var(--blue);
+    display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer;
+    border: 1px solid var(--line-soft); border-left: 3px solid var(--cat); background: var(--surface-2);
+    border-radius: 9px; padding: 6px 8px; transition: border-color .15s, background .15s, transform .15s;
+  }
+  .tl-event:hover { background: var(--surface-3); border-color: color-mix(in srgb, var(--cat) 45%, var(--line)); transform: translateY(-1px); }
+  .tl-event.selected { border-color: var(--cat); box-shadow: 0 0 0 1px color-mix(in srgb, var(--cat) 35%, transparent); }
+  .tl-ev-title { font-size: 11.5px; font-weight: 600; line-height: 1.35; color: var(--text); }
+  .tl-ev-sub { font-family: var(--mono); font-size: 9.5px; color: var(--dim); line-height: 1.35; }
+  .tl-ev-empty { color: var(--dim); font-size: 10.5px; padding: 4px 2px; }
+
+  /* ---------- PR map ---------- */
+  .pr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1100px) { .pr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .pr-grid, .stat-row { grid-template-columns: 1fr; } }
+  .pr-card {
+    --cat: var(--blue);
+    border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2);
+    padding: 10px 11px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .pr-card.optional { border-style: dashed; opacity: .9; }
+  .pr-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .pr-id { font-family: var(--mono); font-size: 10.5px; color: var(--cat); font-weight: 700; }
+  .pr-title { font-size: 12px; font-weight: 600; line-height: 1.4; }
+  .pr-meta { font-family: var(--mono); font-size: 9.5px; color: var(--dim); line-height: 1.5; }
+  .pr-dep { font-size: 10.5px; color: var(--muted); }
+  .pr-dep b { color: var(--text); font-weight: 600; }
+  .footer-note { margin-top: 18px; color: var(--dim); font-size: 11.5px; line-height: 1.7; }
+  .footer-note b { color: var(--muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+
+  /* ---------- SVG animation ---------- */
+  .svg-shell {
+    border: 1px solid var(--line-soft); background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+    border-radius: 16px; padding: 12px 12px 10px; overflow-x: auto;
+  }
+  .svg-wrap { min-width: 1060px; }
+  #mhcAnim { display: block; width: 100%; height: auto; }
+  #mhcAnim text { font-family: ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .sv-col-title { fill: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .7px; text-anchor: middle; }
+  .sv-scope rect { fill: var(--surface-2); stroke: var(--line-soft); stroke-width: 1; }
+  .sv-scope text { font-size: 8.6px; text-anchor: middle; font-weight: 600; }
+  .sv-scope.global rect { stroke: color-mix(in srgb, var(--orange) 45%, var(--line-soft)); fill: color-mix(in srgb, var(--orange) 7%, var(--surface-2)); }
+  .sv-scope.global text { fill: var(--orange); }
+  .sv-scope.layer rect { stroke: color-mix(in srgb, var(--blue) 38%, var(--line-soft)); fill: color-mix(in srgb, var(--blue) 7%, var(--surface-2)); }
+  .sv-scope.layer text { fill: color-mix(in srgb, var(--blue) 85%, var(--text)); }
+  .scope-note {
+    margin-top: 12px; padding: 9px 12px; border-radius: 10px; border: 1px dashed var(--line);
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent); color: var(--muted);
+    font-size: 11.5px; line-height: 1.65;
+  }
+  .scope-note b { color: var(--text); font-weight: 600; }
+  .scope-note .dot-global { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); margin-right: 4px; vertical-align: 0; }
+  .scope-note .dot-layer { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); margin-right: 4px; vertical-align: 0; }
+  .sv-col-sub { fill: var(--dim); font-size: 9px; text-anchor: middle; }
+  .sv-lane-bg { fill: var(--surface-2); fill-opacity: .72; stroke: var(--line-soft); stroke-width: 1; }
+  .sv-lane-label { fill: var(--text); font-size: 14px; font-weight: 700; text-anchor: middle; }
+  .sv-lane-sub { fill: var(--muted); font-size: 9.5px; text-anchor: middle; }
+  .sv-lane-opt .sv-lane-label { fill: var(--blue); }
+  .sv-flow-line {
+    stroke: var(--line); stroke-width: 1.4; stroke-dasharray: 4 8; opacity: .6;
+    animation: svDash 2.4s linear infinite;
+  }
+  @keyframes svDash { to { stroke-dashoffset: -24; } }
+  .sv-sep { stroke: var(--line-soft); stroke-width: 1; stroke-dasharray: 3 7; }
+  .sv-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; transition: stroke .18s, fill .18s, filter .18s; }
+  .sv-node .sv-title { fill: var(--text); font-size: 11.5px; font-weight: 600; text-anchor: middle; }
+  .sv-node .sv-sub { fill: var(--muted); font-size: 9px; text-anchor: middle; }
+  .sv-node .sv-tiny { fill: var(--dim); font-size: 8.5px; text-anchor: middle; }
+  .sv-node.active .sv-box {
+    stroke: var(--cat, var(--blue));
+    fill: color-mix(in srgb, var(--cat, var(--blue)) 14%, var(--surface));
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--cat, var(--blue)) 45%, transparent));
+  }
+  .sv-node.active .sv-title { fill: var(--text); }
+  .sv-node.sv-quant .sv-box { stroke: color-mix(in srgb, var(--red) 42%, var(--line)); }
+  .sv-node.sv-quant .sv-title, .sv-node.sv-quant .sv-sub { fill: color-mix(in srgb, var(--red) 70%, var(--muted)); }
+  .sv-node.sv-quant.active .sv-box {
+    stroke: var(--red);
+    fill: color-mix(in srgb, var(--red) 13%, var(--surface));
+    filter: drop-shadow(0 0 9px color-mix(in srgb, var(--red) 42%, transparent));
+  }
+  .sv-node.sv-skip { opacity: .5; transition: opacity .2s; }
+  .sv-node.sv-skip.skip-flash { opacity: .9; }
+  .sv-node.sv-skip .sv-box { fill: var(--surface-2); stroke-dasharray: 4 4; }
+  .sv-node.sv-skip .sv-title, .sv-node.sv-skip .sv-sub { fill: var(--dim); }
+  .sv-skip-strike { stroke: var(--red); stroke-width: 1.4; opacity: .65; }
+  .sv-node.sv-skip.skip-flash .sv-box {
+    animation: svSkipFlash 1s ease;
+  }
+  @keyframes svSkipFlash {
+    0% { stroke: var(--red); fill: color-mix(in srgb, var(--red) 22%, var(--surface)); }
+    100% { stroke: color-mix(in srgb, var(--red) 30%, var(--line)); fill: var(--surface-2); }
+  }
+  .sv-chip rect { fill: color-mix(in srgb, var(--blue) 9%, var(--surface)); stroke: color-mix(in srgb, var(--blue) 36%, var(--line)); stroke-width: 1; }
+  .sv-chip text { fill: var(--text); font-size: 8.6px; text-anchor: middle; font-family: var(--mono); }
+  #o-mega.active .sv-chip { animation: svChip .7s ease both; animation-delay: var(--d, 0s); }
+  @keyframes svChip {
+    0%, 100% { opacity: 1; }
+    45% { opacity: .38; }
+  }
+  .sv-burst {
+    fill: color-mix(in srgb, var(--blue) 16%, transparent);
+    stroke: color-mix(in srgb, var(--blue) 55%, transparent); stroke-width: 1.5;
+    opacity: 0; transform-box: view-box; transform-origin: 738px 410px;
+  }
+  #o-mega.active .sv-burst { animation: svBurst 1.1s ease-out; }
+  @keyframes svBurst {
+    0% { opacity: .8; transform: scale(.62); }
+    100% { opacity: 0; transform: scale(1.42); }
+  }
+  .sv-node.active .sv-handoff-box { stroke: var(--magenta); }
+  .sv-token { pointer-events: none; }
+  .sv-token .halo { opacity: .22; }
+  .sv-token .core { stroke: var(--surface); stroke-width: 2; }
+  .sv-token-base .halo, .sv-token-base .core { fill: #aab5c7; }
+  .sv-token-opt .halo, .sv-token-opt .core { fill: var(--blue); }
+  .sv-token-opt .halo { opacity: .3; filter: drop-shadow(0 0 7px var(--blue)); }
+  .svg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 12px; }
+  .svg-controls .btn { padding: 6px 12px; font-size: 12.5px; }
+  .svg-controls input[type="range"] { flex: 1 1 220px; accent-color: var(--blue); min-width: 120px; }
+  .svg-time { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 92px; text-align: right; }
+  .svg-phases { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+  .svg-phases-label { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-right: 2px; }
+  .phase-chip {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+    border-radius: 999px; padding: 3px 9px; font-size: 11px; cursor: pointer; font-weight: 600;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .phase-chip:hover { border-color: color-mix(in srgb, var(--blue) 50%, var(--line)); color: var(--text); }
+  .phase-chip.active { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 50%, var(--line)); background: color-mix(in srgb, var(--blue) 9%, var(--surface-2)); }
+  .svg-status { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  @media (max-width: 760px) { .svg-status { grid-template-columns: 1fr; } }
+  .status-line {
+    display: flex; align-items: center; gap: 8px; min-height: 42px;
+    padding: 8px 10px; border: 1px solid var(--line-soft); background: var(--surface-2); border-radius: 10px;
+    font-size: 12px; color: var(--text); line-height: 1.45;
+  }
+  .status-tag {
+    flex: none; font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .status-tag.opt { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); background: color-mix(in srgb, var(--blue) 8%, transparent); }
+  .status-line .status-text { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="eyebrow"><span class="dot"></span> DeepSeek V4.1 · Ascend NPU · 对标 DeepInfer</div>
+    <h1>mHC 优化全景：从分散算子到 <em>大融合 + handoff</em></h1>
+    <p class="lede">一个 token 穿过 embedding、N 层 Attention / MoE 与 LM head 时，mHC 的 <b>expand</b>、<b>mix stats</b>、<b>combine</b>、<b>post</b>、<b>tail</b> 分别在哪些位置被算子替换、融合，或省掉一次独立量化。切换 <b>基线链路 / 优化链路</b>，点击任意阶段或卡片查看代码位置、开关与约束。</p>
+    <div class="meta-row">
+      <span class="meta-chip">分析分支 <b>randgun/dsv41-perf-1202 @ fd5cd0a24d</b></span>
+      <span class="meta-chip">共同基线 <b>fdb172c408</b></span>
+      <span class="meta-chip">主线对照 <b>origin/main @ 7ee124b527</b></span>
+      <span class="meta-chip">静态分析 · <b>2026-12-19</b> · 未实测</span>
+    </div>
+    <div class="hero-bottom">
+      <div class="toolbar">
+        <div class="segmented" id="modeSwitch" role="group" aria-label="切换基线或优化链路">
+          <button type="button" data-mode="base">基线链路</button>
+          <button type="button" data-mode="opt" class="active">优化链路</button>
+        </div>
+        <button type="button" class="btn" id="tourBtn" aria-pressed="false">▶ 自动演示</button>
+        <button type="button" class="btn" id="themeBtn" aria-label="切换明暗主题">☾ 暗色</button>
+      </div>
+      <div class="legend" aria-label="图例">
+        <span class="legend-item"><span class="swatch" style="--cat:var(--blue)"></span>mega_mhc / handoff 相关</span>
+        <span class="legend-item"><span class="swatch" style="--cat:var(--orange)"></span>TileKernels 替换</span>
+        <span class="legend-item"><span class="swatch" style="--cat:var(--aqua)"></span>mix stats / Sinkhorn</span>
+        <span class="legend-item"><span class="swatch" style="--cat:var(--yellow)"></span>TileLang combine</span>
+        <span class="legend-item"><span class="swatch" style="--cat:var(--green)"></span>代码 / 调度配套</span>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="num">5</div><div class="lbl">表格优化分组（mega_mhc / expand / mix stats / combine / tail）</div></div>
+      <div class="stat"><div class="num">6<span style="color:var(--dim);font-size:14px"> + 2</span></div><div class="lbl">建议拆分 PR：6 个核心 + 2 个可选（handoff 扩展 / DSpark packed）</div></div>
+      <div class="stat"><div class="num">5</div><div class="lbl">新增文件：TileKernels loader、FP32 reuse、TileLang premix、MXFP8 handoff、decode diagnostics</div></div>
+      <div class="stat"><div class="num">2</div><div class="lbl">专用测试：decode sinkhorn（950 NPUGraph）、MXFP8 handoff（CPU/fake）</div></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="flowSection">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <h2>一个 token 的 mHC 执行路径</h2>
+      </div>
+      <p class="sec-sub">每张阶段卡片同时显示「基线」与「优化后」两行：切换顶部模式时，当前链路高亮、另一条变淡。脉冲点沿连接线移动，表示每一步的算子/阶段；合并后的步骤更少、单步更重。</p>
+      <div class="flow-layout">
+        <div class="flow-canvas">
+          <div class="flow-caption">
+            <span class="caption-dot"></span>
+            <span id="flowCaption"></span>
+          </div>
+          <div class="flow-inner">
+            <!-- entry -->
+            <div class="row entry-row">
+              <div class="node neutral entry" style="--cat:var(--blue)">
+                <span class="node-kicker">ENTRY</span>
+                <span class="node-name">embed_tokens</span>
+                <span class="node-common">[T, H]</span>
+              </div>
+              <div class="flow-link"><span class="pulse"></span></div>
+              <button type="button" class="stage-card clickable" data-stage="expand" style="--cat:var(--orange);min-width:230px" onclick="selectDetail('expand')">
+                <span class="stage-top">
+                  <span><span class="stage-kicker">ENTRY · [T,H] → [T,4,H]</span><br><span class="stage-name">expand</span></span>
+                  <span class="kind-pill" style="--cat:var(--orange)">算子替换</span>
+                </span>
+                <span class="line before"><span class="line-tag">BASE</span><span class="pill">triton hc_broadcast</span></span>
+                <span class="line after"><span class="line-tag">OPT</span><span class="pill hot">TileKernels expand_to_mhc_fwd</span><span class="cond">rows ≥ 2048</span></span>
+                <span class="stage-foot"><span>#48</span><span>·</span><span class="sha">800bf01c97 + be21288f2d</span></span>
+              </button>
+              <div class="flow-link"><span class="pulse"></span></div>
+              <div class="node neutral" style="--cat:var(--blue);min-width:128px">
+                <span class="node-kicker">RESIDUAL</span>
+                <span class="node-name">R [T, 4, H]</span>
+                <span class="node-common">4 流残差</span>
+              </div>
+            </div>
+
+            <div class="flow-link v"><span class="pulse"></span></div>
+
+            <!-- layer -->
+            <div class="layer-shell">
+              <div class="layer-head">
+                <span class="layer-title"><span class="badge">× N 层</span> DeepseekV4DecoderLayer（layer 0 … N-1）</span>
+                <span class="layer-note">mega_mhc 作用于两个层间/层内边界；首层与 closed seam 走普通 pre-mix</span>
+              </div>
+              <div class="layer-row">
+                <button type="button" class="stage-card clickable" data-stage="mix" style="--cat:var(--aqua)" onclick="selectDetail('mix')">
+                  <span class="stage-top">
+                    <span><span class="stage-kicker">STEP 1 · pre-attn / pre-FFN</span><br><span class="stage-name">mix stats + combine</span></span>
+                    <span class="kind-pill" style="--cat:var(--aqua)">算子融合</span>
+                  </span>
+                  <span class="stage-desc">4 流残差 → (pre, post, comb) + 归一化后的子层输入</span>
+                  <span class="line before"><span class="line-tag">BASE</span><span class="pill">mix_stats</span><span class="arrow">→</span><span class="pill">combine</span><span class="arrow">→</span><span class="pill">RMSNorm</span></span>
+                  <span class="line after"><span class="line-tag">OPT</span><span class="pill hot">mhc_pre_dpskv4</span><span class="cond">上一 pre + 三元组 + norm 一次</span></span>
+                  <span class="line after" style="margin-top:-2px"><span class="line-tag">＋</span><span class="pill hot">FP32 reuse</span><span class="cond">prefill rows≥8192</span><span class="pill hot">mhc_sinkhorn_fwd</span><span class="cond">decode</span></span>
+                  <span class="stage-foot"><span>#51</span><span>#138</span><span>#181</span><span>#186</span></span>
+                </button>
+                <div class="flow-link"><span class="pulse"></span></div>
+                <div class="node neutral" style="--cat:var(--blue)">
+                  <span class="node-kicker">STEP 2 · SUBLAYER</span>
+                  <span class="node-name">Attention</span>
+                  <span class="node-desc">MQA / FlashMLA / RoPE / KV</span>
+                  <span class="node-common">mHC 路径未改</span>
+                </div>
+                <div class="flow-link"><span class="pulse"></span></div>
+                <button type="button" class="stage-card clickable" data-stage="mega-a" style="--cat:var(--blue)" onclick="selectDetail('mega')">
+                  <span class="stage-top">
+                    <span><span class="stage-kicker">STEP 3 · ATTN → FFN BOUNDARY</span><br><span class="stage-name">mega_mhc · A</span></span>
+                    <span class="kind-pill" style="--cat:var(--blue)">大融合</span>
+                  </span>
+                  <span class="stage-desc">post + 下一子层 mix stats / Sinkhorn + combine + norm</span>
+                  <span class="line before"><span class="line-tag">BASE</span><span class="pill">post</span><span class="arrow">→</span><span class="pill">mix_stats</span><span class="arrow">→</span><span class="pill">Sinkhorn</span><span class="arrow">→</span><span class="pill">combine</span><span class="arrow">→</span><span class="pill">norm</span></span>
+                  <span class="line after"><span class="line-tag">OPT</span><span class="pill hot">deep_gemm.mega_mhc</span><span class="cond">1 次 launch</span></span>
+                  <span class="line after" style="margin-top:-2px"><span class="line-tag">＋</span><span class="pill hot">MXFP8 handoff</span><span class="cond">→ FFN EP buffer rows</span></span>
+                  <span class="stage-foot"><span>#51</span><span>#139</span><span class="sha">5104196243 · a0ee875f12</span></span>
+                </button>
+                <div class="flow-link"><span class="pulse"></span></div>
+                <div class="node neutral" style="--cat:var(--blue)">
+                  <span class="node-kicker">STEP 4 · SUBLAYER</span>
+                  <span class="node-name">MoE / FFN</span>
+                  <span class="node-desc">routed + shared experts</span>
+                  <span class="node-common">handoff 写入 EP 缓冲</span>
+                </div>
+                <div class="flow-link"><span class="pulse"></span></div>
+                <button type="button" class="stage-card clickable" data-stage="mega-b" style="--cat:var(--blue)" onclick="selectDetail('mega')">
+                  <span class="stage-top">
+                    <span><span class="stage-kicker">STEP 5 · MOE → NEXT LAYER</span><br><span class="stage-name">mega_mhc · B</span></span>
+                    <span class="kind-pill" style="--cat:var(--blue)">大融合</span>
+                  </span>
+                  <span class="stage-desc">post + 下一层 attention mix / combine / norm</span>
+                  <span class="line before"><span class="line-tag">BASE</span><span class="pill">post</span><span class="arrow">→</span><span class="pill">mix_stats</span><span class="arrow">→</span><span class="pill">Sinkhorn</span><span class="arrow">→</span><span class="pill">combine</span><span class="arrow">→</span><span class="pill">norm</span></span>
+                  <span class="line after"><span class="line-tag">OPT</span><span class="pill hot">deep_gemm.mega_mhc</span><span class="cond">1 次 launch</span></span>
+                  <span class="line after" style="margin-top:-2px"><span class="line-tag">＋</span><span class="pill hot">MXFP8 handoff</span><span class="cond">→ next Attention scratch</span></span>
+                  <span class="stage-foot"><span>#51</span><span>#139</span><span>#176</span><span class="sha">d1bbcb80bb</span></span>
+                </button>
+              </div>
+              <div class="loop-note"><span class="loop-glyph">↺</span> 下一层 attention 输入 / 最后一层后进入 tail</div>
+            </div>
+
+            <div class="flow-link v"><span class="pulse"></span></div>
+
+            <!-- exit -->
+            <div class="row entry-row">
+              <button type="button" class="stage-card clickable" data-stage="tail" style="--cat:var(--orange);min-width:250px" onclick="selectDetail('tail')">
+                <span class="stage-top">
+                  <span><span class="stage-kicker">EXIT · [T,4,H] → [T,H]</span><br><span class="stage-name">tail mHC</span></span>
+                  <span class="kind-pill" style="--cat:var(--orange)">算子替换</span>
+                </span>
+                <span class="line before"><span class="line-tag">BASE</span><span class="pill">triton mhc_combine</span></span>
+                <span class="line after"><span class="line-tag">OPT</span><span class="pill hot">TileKernels mhc_pre_apply_mix_fwd</span></span>
+                <span class="stage-foot"><span>#44</span><span class="sha">394d2b93d4</span></span>
+              </button>
+              <div class="flow-link"><span class="pulse"></span></div>
+              <div class="node neutral entry" style="--cat:var(--blue)">
+                <span class="node-kicker">OUTPUT</span>
+                <span class="node-name">LM Head</span>
+                <span class="node-common">logits</span>
+              </div>
+            </div>
+
+            <!-- dspark -->
+            <div class="dspark-lane">
+              <div class="side-note">
+                <span class="sn-title" style="color:var(--green)">DSpark draft 分支</span>
+                <span class="sn-sub">可选 · 多 stage 草稿前向</span>
+              </div>
+              <button type="button" class="stage-card clickable" data-stage="dspark" style="--cat:var(--green);flex:1" onclick="selectDetail('code')">
+                <span class="stage-top">
+                  <span><span class="stage-kicker">DSpark draft · stage 0..K</span><br><span class="stage-name">forward_with_mhc_state + mega_mhc boundaries</span></span>
+                  <span class="kind-pill code" style="--cat:var(--green)">代码重构 + 算子复用</span>
+                </span>
+                <span class="line before"><span class="line-tag">BASE</span><span class="pill">每 stage 顺序执行 combine → attn → mix_stats → post → ffn → mix_stats → post</span></span>
+                <span class="line after"><span class="line-tag">OPT</span><span class="pill hot">HcState + cached boundaries</span><span class="arrow">→</span><span class="pill hot">run_attn_post / run_moe_post</span><span class="arrow">→</span><span class="pill hot">mega_mhc</span><span class="cond">SGLANG_NPU_DSPARK_MEGA_MHC</span></span>
+                <span class="stage-foot"><span>#149</span><span>#155</span><span>#186</span><span class="sha">69172d4d2f · bc628e6688 · 7984c82f6b</span></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <aside class="inspector" id="inspector" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section class="panel" id="svgAnimSection">
+      <div class="sec-head">
+        <span class="sec-no">02</span>
+        <h2>SVG 动画：层间边界从 5 步到 1 次 mega_mhc</h2>
+      </div>
+      <p class="sec-sub">上轨是基线：<code>post → mix_stats → Sinkhorn → combine → norm</code>，下一子层再单独做 <code>npu_dynamic_mx_quant</code>；下轨是优化：五个子步骤收拢进一次 <code>deep_gemm.mega_mhc</code>，由 <code>MXFP8 handoff</code> 直接产出下一子层输入并跳过独立量化。两个光点同时出发，下轨更早到达 LM head。<b>范围：中间三列为每层（×N 层）执行；缩进两端的 <code>expand</code> 与 <code>tail</code> 每次 forward 只执行一次。</b></p>
+      <div class="svg-shell">
+        <div class="svg-wrap">
+          <svg id="mhcAnim" viewBox="0 0 1240 560" role="img" aria-label="mHC 基线链路与优化链路 SVG 动画对比">
+            <!-- scope labels -->
+            <g class="sv-scope global">
+              <rect x="119" y="4" width="110" height="17" rx="8.5"/>
+              <text x="174" y="16">每次 forward 1 次</text>
+            </g>
+            <g class="sv-scope layer">
+              <rect x="286" y="4" width="122" height="17" rx="8.5"/>
+              <text x="347" y="16">每层执行（入口/回退）</text>
+            </g>
+            <g class="sv-scope layer">
+              <rect x="484" y="4" width="58" height="17" rx="8.5"/>
+              <text x="513" y="16">每层执行</text>
+            </g>
+            <g class="sv-scope layer">
+              <rect x="730" y="4" width="118" height="17" rx="8.5"/>
+              <text x="789" y="16">每层执行 · 最多 2 次</text>
+            </g>
+            <g class="sv-scope global">
+              <rect x="1052" y="4" width="110" height="17" rx="8.5"/>
+              <text x="1107" y="16">每次 forward 1 次</text>
+            </g>
+            <!-- column headers -->
+            <text x="174" y="38" class="sv-col-title">EXPAND</text>
+            <text x="174" y="54" class="sv-col-sub">[T,H] → [T,4,H]</text>
+            <text x="347" y="38" class="sv-col-title">MIX STATS + COMBINE</text>
+            <text x="347" y="54" class="sv-col-sub">4 流残差 → 子层输入</text>
+            <text x="513" y="38" class="sv-col-title">ATTENTION / MoE</text>
+            <text x="513" y="54" class="sv-col-sub">子层计算（未改）</text>
+            <text x="789" y="38" class="sv-col-title">BOUNDARY · 层间 / 层内混合</text>
+            <text x="789" y="54" class="sv-col-sub">基线 6 步 · 优化 1 次 launch + handoff</text>
+            <text x="1107" y="38" class="sv-col-title">TAIL → LM HEAD</text>
+            <text x="1107" y="54" class="sv-col-sub">LM head 前收流</text>
+
+            <!-- separators -->
+            <line x1="246" y1="64" x2="246" y2="532" class="sv-sep"/>
+            <line x1="448" y1="64" x2="448" y2="532" class="sv-sep"/>
+            <line x1="578" y1="64" x2="578" y2="532" class="sv-sep"/>
+            <line x1="1000" y1="64" x2="1000" y2="532" class="sv-sep"/>
+
+            <!-- lanes -->
+            <rect x="96" y="76" width="1124" height="208" rx="18" class="sv-lane-bg"/>
+            <rect x="96" y="316" width="1124" height="208" rx="18" class="sv-lane-bg sv-lane-opt"/>
+            <rect x="14" y="76" width="70" height="208" rx="14" fill="var(--surface-2)" stroke="var(--line-soft)"/>
+            <text x="49" y="168" class="sv-lane-label">基线</text>
+            <text x="49" y="188" class="sv-lane-sub">分步执行</text>
+            <text x="49" y="203" class="sv-lane-sub">+ 独立量化</text>
+            <rect x="14" y="316" width="70" height="208" rx="14" fill="var(--surface-2)" stroke="var(--line-soft)"/>
+            <text x="49" y="408" class="sv-lane-label">优化</text>
+            <text x="49" y="428" class="sv-lane-sub">融合 +</text>
+            <text x="49" y="443" class="sv-lane-sub">handoff</text>
+
+            <line x1="100" y1="180" x2="1218" y2="180" class="sv-flow-line"/>
+            <line x1="100" y1="420" x2="1218" y2="420" class="sv-flow-line"/>
+
+            <!-- ============ baseline lane ============ -->
+            <g id="b-expand" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="108" y="136" width="132" height="88" rx="12" class="sv-box"/>
+              <text x="174" y="172" class="sv-title">hc_broadcast</text>
+              <text x="174" y="191" class="sv-sub">Triton · 旧路径</text>
+            </g>
+            <g id="b-mix1" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="252" y="107" width="190" height="42" rx="10" class="sv-box"/>
+              <text x="347" y="133" class="sv-title">mix_stats</text>
+            </g>
+            <line x1="347" y1="150" x2="347" y2="157" stroke="var(--line)" stroke-width="1.5"/>
+            <g id="b-mix2" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="252" y="158" width="190" height="42" rx="10" class="sv-box"/>
+              <text x="347" y="184" class="sv-title">combine</text>
+            </g>
+            <line x1="347" y1="201" x2="347" y2="208" stroke="var(--line)" stroke-width="1.5"/>
+            <g id="b-mix3" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="252" y="209" width="190" height="42" rx="10" class="sv-box"/>
+              <text x="347" y="235" class="sv-title">RMSNorm</text>
+            </g>
+            <g id="b-attn" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="454" y="139" width="118" height="82" rx="12" class="sv-box"/>
+              <text x="513" y="172" class="sv-title">Attention</text>
+              <text x="513" y="190" class="sv-title">MoE</text>
+            </g>
+            <g id="b-post" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="592" y="136" width="60" height="88" rx="10" class="sv-box"/>
+              <text x="622" y="184" class="sv-title" style="font-size:9.4px">post</text>
+            </g>
+            <g id="b-mixs" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="658" y="136" width="60" height="88" rx="10" class="sv-box"/>
+              <text x="688" y="184" class="sv-title" style="font-size:9.2px">mix_stats</text>
+            </g>
+            <g id="b-sink" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="724" y="136" width="60" height="88" rx="10" class="sv-box"/>
+              <text x="754" y="184" class="sv-title" style="font-size:9.2px">Sinkhorn</text>
+            </g>
+            <g id="b-comb" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="790" y="136" width="60" height="88" rx="10" class="sv-box"/>
+              <text x="820" y="184" class="sv-title" style="font-size:9.2px">combine</text>
+            </g>
+            <g id="b-norm" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="856" y="136" width="60" height="88" rx="10" class="sv-box"/>
+              <text x="886" y="184" class="sv-title" style="font-size:9.4px">norm</text>
+            </g>
+            <g id="b-quant" class="sv-node sv-node-base sv-quant" style="--cat:var(--red)">
+              <rect x="922" y="136" width="60" height="88" rx="10" class="sv-box"/>
+              <text x="952" y="175" class="sv-sub" style="font-size:8.2px">npu_dynamic</text>
+              <text x="952" y="189" class="sv-sub" style="font-size:8.2px">mx_quant</text>
+            </g>
+            <g id="b-tail" class="sv-node sv-node-base" style="--cat:var(--muted)">
+              <rect x="1006" y="136" width="202" height="88" rx="12" class="sv-box"/>
+              <text x="1107" y="172" class="sv-title">mhc_combine</text>
+              <text x="1107" y="191" class="sv-sub">Triton · 旧路径</text>
+            </g>
+
+            <!-- ============ optimized lane ============ -->
+            <g id="o-expand" class="sv-node sv-node-opt" style="--cat:var(--orange)">
+              <rect x="108" y="376" width="132" height="88" rx="12" class="sv-box"/>
+              <text x="174" y="412" class="sv-title" style="font-size:10.5px">expand_to_mhc_fwd</text>
+              <text x="174" y="431" class="sv-sub">TileKernels · rows≥2048</text>
+            </g>
+            <g id="o-mix" class="sv-node sv-node-opt" style="--cat:var(--aqua)">
+              <rect x="252" y="360" width="190" height="120" rx="12" class="sv-box"/>
+              <text x="347" y="387" class="sv-title">mhc_pre_dpskv4</text>
+              <text x="347" y="405" class="sv-sub">上一 pre + 三元组 + norm</text>
+              <text x="347" y="426" class="sv-tiny">FP32 reuse + premix · prefill</text>
+              <text x="347" y="443" class="sv-tiny">mhc_sinkhorn_fwd · decode</text>
+            </g>
+            <g id="o-attn" class="sv-node sv-node-opt" style="--cat:var(--muted)">
+              <rect x="454" y="379" width="118" height="82" rx="12" class="sv-box"/>
+              <text x="513" y="412" class="sv-title">Attention</text>
+              <text x="513" y="430" class="sv-title">MoE</text>
+            </g>
+            <g id="o-mega" class="sv-node sv-node-opt" style="--cat:var(--blue)">
+              <rect x="592" y="344" width="292" height="132" rx="14" class="sv-box"/>
+              <circle class="sv-burst" cx="738" cy="410" r="52"/>
+              <text x="738" y="372" class="sv-title" style="font-size:12.5px">deep_gemm.mega_mhc</text>
+              <text x="738" y="389" class="sv-sub">post + mix + Sinkhorn + combine + norm</text>
+              <g class="sv-chip" style="--d:.05s"><rect x="602" y="400" width="50" height="24" rx="6"/><text x="627" y="416">post</text></g>
+              <g class="sv-chip" style="--d:.18s"><rect x="658" y="400" width="50" height="24" rx="6"/><text x="683" y="416">mix</text></g>
+              <g class="sv-chip" style="--d:.31s"><rect x="714" y="400" width="50" height="24" rx="6"/><text x="739" y="416">Sinkh.</text></g>
+              <g class="sv-chip" style="--d:.44s"><rect x="770" y="400" width="50" height="24" rx="6"/><text x="795" y="416">combine</text></g>
+              <g class="sv-chip" style="--d:.57s"><rect x="826" y="400" width="50" height="24" rx="6"/><text x="851" y="416">norm</text></g>
+              <text x="738" y="448" class="sv-sub">1 次 launch</text>
+            </g>
+            <g id="o-handoff" class="sv-node sv-node-opt" style="--cat:var(--magenta)">
+              <rect x="896" y="364" width="88" height="92" rx="12" class="sv-box sv-handoff-box"/>
+              <text x="940" y="398" class="sv-title">MXFP8</text>
+              <text x="940" y="414" class="sv-title">handoff</text>
+              <text x="940" y="434" class="sv-sub">→ next input</text>
+            </g>
+            <g id="o-quant" class="sv-node sv-node-opt sv-skip" style="--cat:var(--red)">
+              <rect x="592" y="488" width="292" height="28" rx="8" class="sv-box"/>
+              <text x="738" y="504" class="sv-sub" style="font-size:9.2px">SKIP · npu_dynamic_mx_quant</text>
+              <line x1="648" y1="501" x2="828" y2="501" class="sv-skip-strike"/>
+            </g>
+            <g id="o-tail" class="sv-node sv-node-opt" style="--cat:var(--orange)">
+              <rect x="1006" y="379" width="202" height="82" rx="12" class="sv-box"/>
+              <text x="1107" y="414" class="sv-title" style="font-size:10.5px">mhc_pre_apply_mix_fwd</text>
+              <text x="1107" y="433" class="sv-sub">TileKernels · LM head 前</text>
+            </g>
+
+            <!-- tokens -->
+            <g id="tokenBase" class="sv-token sv-token-base" transform="translate(104,180)">
+              <circle class="halo" r="14"/>
+              <circle class="core" r="6"/>
+            </g>
+            <g id="tokenOpt" class="sv-token sv-token-opt" transform="translate(104,420)">
+              <circle class="halo" r="15"/>
+              <circle class="core" r="6.5"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="svg-controls">
+        <button type="button" class="btn" id="svgPlayBtn">⏸ 暂停</button>
+        <button type="button" class="btn" id="svgReplayBtn">↺ 重播</button>
+        <button type="button" class="btn" id="svgSpeedBtn">1×</button>
+        <input type="range" id="svgSeek" min="0" max="14" step="0.02" value="0" aria-label="SVG 动画时间进度">
+        <span class="svg-time" id="svgTime">0.0s / 14.0s</span>
+      </div>
+      <div class="svg-phases" role="group" aria-label="跳到指定阶段">
+        <span class="svg-phases-label">跳到：</span>
+        <button type="button" class="phase-chip" data-t="0.85">expand</button>
+        <button type="button" class="phase-chip" data-t="1.7">mix stats</button>
+        <button type="button" class="phase-chip" data-t="3.7">mega_mhc</button>
+        <button type="button" class="phase-chip" data-t="4.9">handoff</button>
+        <button type="button" class="phase-chip" data-t="5.9">tail</button>
+      </div>
+      <div class="svg-status">
+        <div class="status-line"><span class="status-tag base">基线</span><span class="status-text" id="baseStatus">准备出发</span></div>
+        <div class="status-line"><span class="status-tag opt">优化</span><span class="status-text" id="optStatus">准备出发</span></div>
+      </div>
+      <div class="scope-note">
+        <span class="dot-global"></span><b>每次 forward 1 次（全局）：</b><code>expand</code> 在 embedding 之后、层循环之前执行（PP 下只在首 rank）；<code>tail</code> 在层循环之后、LM head 之前执行（PP 下只在末 rank）。图捕获/replay 下仍是每次 forward 重建或回放一次。<br>
+        <span class="dot-layer"></span><b>每层执行（×N 层）：</b>每层有 <code>attn_hc</code> 与 <code>ffn_hc</code> 两个 hyper-connection，包含 Attention/MoE 子层与「post → 下一子层 pre」边界。<code>mega_mhc</code> 每层最多 2 次：层内 boundary A（Attention post → FFN pre）和跨层 boundary B（MoE post → 下一层 Attention pre）。<b>最后一层</b>（<code>next=None</code>）以及<b>下一层为 Engram</b> 的层（<code>bind_next</code> 不绑定 next）没有 boundary B，只剩 boundary A / 普通 post，最后交给全局 <code>tail</code>。<br>
+        <b>关于 <code>mix stats + combine</code> 列：</b>独立调用 <code>mhc_pre_dpskv4</code> / FP32 reuse / <code>mhc_sinkhorn_fwd</code> 只在「没有前一个融合边界」时发生：模型入口第一个子层、closed seam（如 Engram 之后）、或 mega_mhc 未命中/回退路径。正常融合时，前一个 <code>mega_mhc</code> 已经把下一个子层的 combine/norm 结果作为 <code>HcNormed</code> 返回，<code>mhc.combine()</code> 命中 shortcut 直接复用，不再单独发 pre-mix kernel。动画为了展示两种实现都画了该列，实际只按上述条件触发。<br>
+        <b>DSpark draft：</b>草稿模型按 draft stage 逐 stage 执行同一套 <code>forward_with_mhc_state</code> / boundaries，不在 target 的层循环里。
+      </div>
+    </section>
+
+    <section class="panel" id="cardsSection">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <h2>六组优化：基线 vs 优化后</h2>
+      </div>
+      <p class="sec-sub">前五张对应分派表里的五行；第六张收集「不算新算子、但决定何时走哪条路」的配套代码改动。点击卡片会在上方高亮对应阶段，并在右侧展开细节。</p>
+      <div class="filter-row" role="group" aria-label="筛选优化类型">
+        <button type="button" class="filter-chip active" data-filter="all">全部 <span class="filter-count">6</span></button>
+        <button type="button" class="filter-chip" data-filter="op">算子优化 <span class="filter-count">5</span></button>
+        <button type="button" class="filter-chip" data-filter="code">代码 / 调度 <span class="filter-count">3</span></button>
+        <button type="button" class="filter-chip" data-filter="pending">待 A/B <span class="filter-count">1</span></button>
+      </div>
+      <div class="cards-grid" id="cardsGrid">
+        <article class="card" role="button" tabindex="0" data-detail="expand" data-kind="op" style="--cat:var(--orange)">
+          <div class="card-head">
+            <div>
+              <div class="card-title-wrap"><span class="card-idx">01</span><h3 class="card-title">expand</h3></div>
+              <div class="card-sub">[T,H] → [T,4,H] · 输入展开</div>
+            </div>
+            <div class="card-tags"><span class="kind-pill" style="--cat:var(--orange)">算子替换</span></div>
+          </div>
+          <div class="cmp before">
+            <div class="cmp-label"><span>基线</span><span>Triton</span></div>
+            <div class="chain"><span class="op">hc_broadcast(hidden_states, hc_mult)</span></div>
+          </div>
+          <div class="cmp after">
+            <div class="cmp-label"><span>优化后</span><span>TileKernels</span></div>
+            <div class="chain"><span class="op hot">expand_to_mhc_fwd</span><span class="sep">·</span><span class="op">rows ≥ 2048</span><span class="sep">·</span><span class="op">fallback hc_broadcast</span></div>
+          </div>
+          <div class="card-note"><b>门控：</b>NPU + <code>hc_pre_from_prev_sublayer</code> + <code>hc_mult==4</code> + bf16 + <code>hidden%128==0</code>；<code>get_tile_kernels_op</code> 还要求 <code>is_npu_arch35()</code> 且 tile_kernels/tilelang 存在。小批量回退 Triton。</div>
+          <div class="card-foot"><span class="mini-chip">#48</span><span class="mini-chip">800bf01c97 + be21288f2d</span><span class="mini-chip ext">无单测</span></div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" data-detail="mix" data-kind="op code" style="--cat:var(--aqua)">
+          <div class="card-head">
+            <div>
+              <div class="card-title-wrap"><span class="card-idx">02</span><h3 class="card-title">mix stats</h3></div>
+              <div class="card-sub">4 流残差 → (pre, post, comb) · combine 折叠上一 pre</div>
+            </div>
+            <div class="card-tags"><span class="kind-pill" style="--cat:var(--aqua)">融合 + 分支</span></div>
+          </div>
+          <div class="cmp before">
+            <div class="cmp-label"><span>基线</span><span>多步 torch / Triton</span></div>
+            <div class="chain"><span class="op">mix_stats</span><span class="sep">→</span><span class="op">Sinkhorn</span><span class="sep">→</span><span class="op">combine</span><span class="sep">→</span><span class="op">RMSNorm</span></div>
+          </div>
+          <div class="cmp after">
+            <div class="cmp-label"><span>优化后</span><span>按路径分派</span></div>
+            <div class="chain"><span class="op hot">mhc_pre_dpskv4（默认）</span><span class="sep">·</span><span class="op">FP32 reuse + premix</span><span class="sep">·</span><span class="op">mhc_sinkhorn_fwd</span></div>
+          </div>
+          <div class="card-note"><b>门控：</b>默认走 <code>mhc_pre_dpskv4</code>；<code>impl</code> 由 CANN 版本（9.2 → recipes，其余 → <code>torch_native</code>）或 <code>SGLANG_MHC_IMPL</code> 选。prefill <code>rows≥8192</code> 且 <code>SGLANG_NPU_PREFILL_MHC_REUSE_FP32</code> 时走 <code>mhc_pre_reuse_fp32</code>；decode 且 <code>SGLANG_NPU_DSV41_DECODE_FUSED_SINKHORN</code> 时换 <code>TileKernels mhc_sinkhorn_fwd</code>。</div>
+          <div class="card-foot"><span class="mini-chip">#51 #138 #181 #186</span><span class="mini-chip ok">decode sinkhorn 有 950 测试</span><span class="mini-chip warn">prefill 路径无单测</span></div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" data-detail="combine" data-kind="op" data-pending="true" style="--cat:var(--yellow)">
+          <div class="card-head">
+            <div>
+              <div class="card-title-wrap"><span class="card-idx">03</span><h3 class="card-title">combine</h3></div>
+              <div class="card-sub">用上一子层 pre 收 4 流成 1 流，再 RMSNorm</div>
+            </div>
+            <div class="card-tags"><span class="kind-pill" style="--cat:var(--yellow)">算子替换</span></div>
+          </div>
+          <div class="cmp before">
+            <div class="cmp-label"><span>基线</span><span>Triton + norm</span></div>
+            <div class="chain"><span class="op">mhc_combine</span><span class="sep">→</span><span class="op">RMSNorm</span></div>
+          </div>
+          <div class="cmp after">
+            <div class="cmp-label"><span>优化后</span><span>TileLang</span></div>
+            <div class="chain"><span class="op hot">fused_mhc_premix</span><span class="sep">·</span><span class="op">4 流加权加法树</span><span class="sep">→</span><span class="op">调用方 RMSNorm</span></div>
+          </div>
+          <div class="card-note"><b>说明：</b>只在 FP32 reuse 路径、输入为 <code>(T,4,5120)</code> bf16 时启用；加法顺序匹配 CANN ReduceSum 树（<code>(a+c)+(b+d)</code>）。<b>RMSNorm 仍在外层</b>，因此表格里的疑问「是否比 <code>mhc_pre_dpskv4+norm</code> 快」需要 A5 同条件 A/B。</div>
+          <div class="card-foot"><span class="mini-chip">#138</span><span class="mini-chip">6e258a4cca</span><span class="mini-chip warn">待 A/B 验证</span><span class="mini-chip ext">无单测</span></div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" data-detail="mega" data-kind="op code" style="--cat:var(--blue)">
+          <div class="card-head">
+            <div>
+              <div class="card-title-wrap"><span class="card-idx">04</span><h3 class="card-title">mega_mhc + MXFP8 handoff</h3></div>
+              <div class="card-sub">post + mix + Sinkhorn + combine + norm 大融合，直接产出下一子层 MXFP8</div>
+            </div>
+            <div class="card-tags"><span class="kind-pill" style="--cat:var(--blue)">大融合</span></div>
+          </div>
+          <div class="cmp before">
+            <div class="cmp-label"><span>基线</span><span>5 步 + 下一层独立量化</span></div>
+            <div class="chain"><span class="op">post</span><span class="sep">→</span><span class="op">mix_stats</span><span class="sep">→</span><span class="op">Sinkhorn</span><span class="sep">→</span><span class="op">combine</span><span class="sep">→</span><span class="op">norm</span><span class="sep">·</span><span class="op">npu_dynamic_mx_quant</span><span class="sep">+</span><span class="op">copy_</span></div>
+          </div>
+          <div class="cmp after">
+            <div class="cmp-label"><span>优化后</span><span>1 次 mega_mhc launch</span></div>
+            <div class="chain"><span class="op hot">deep_gemm.mega_mhc</span><span class="sep">+</span><span class="op hot">MXFP8 handoff</span><span class="sep">→</span><span class="op">MegaMoE EP rows</span><span class="sep">/</span><span class="op">fused QKV scratch</span><span class="sep">/</span><span class="op">native QKV</span></div>
+          </div>
+          <div class="card-note"><b>门控：</b>NPU + <code>mult==4 && hidden==5120</code> + 非 batch-invariant + <code>deep_gemm.get_num_sms()==32</code>（<b>不检查</b> <code>SGLANG_OPT_DSV41_MEGA_MHC_PREFILL</code>）。handoff 由 <code>SGLANG_OPT_NPU_MHC_MXFP8_HANDOFF</code>（默认 True）和 DeepGEMM-Ascend 签名探测控制；<code>stage()/take()</code> 校验 rows 身份与行数，miss 则回退 <code>npu_dynamic_mx_quant(scale_alg=CEIL)</code>。</div>
+          <div class="card-foot"><span class="mini-chip">#51 #139 #176 #149 #155 #186</span><span class="mini-chip ok">handoff 单测</span><span class="mini-chip ext">依赖 deepgemm_prefill / v41f_qkv_lora</span></div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" data-detail="tail" data-kind="op" style="--cat:var(--orange)">
+          <div class="card-head">
+            <div>
+              <div class="card-title-wrap"><span class="card-idx">05</span><h3 class="card-title">tail</h3></div>
+              <div class="card-sub">LM head 前 [T,4,H] → [T,H]，每 forward 一次</div>
+            </div>
+            <div class="card-tags"><span class="kind-pill" style="--cat:var(--orange)">算子替换</span></div>
+          </div>
+          <div class="cmp before">
+            <div class="cmp-label"><span>基线</span><span>Triton</span></div>
+            <div class="chain"><span class="op">mhc_combine(pre_hc_head, last_pre, hc_mult, dtype)</span></div>
+          </div>
+          <div class="cmp after">
+            <div class="cmp-label"><span>优化后</span><span>TileKernels</span></div>
+            <div class="chain"><span class="op hot">mhc_pre_apply_mix_fwd(streams, mix, out)</span></div>
+          </div>
+          <div class="card-note"><b>门控：</b>NPU + <code>hc_mult==4</code> + bf16 + contiguous，<b>无 rows 下限</b>；<code>get_tile_kernels_op</code> 仍要求 arch35 与包存在，否则回退 <code>mhc_combine</code>。<code>mix</code> 由 <code>last_pre.reshape(T,4).float()</code> 生成。</div>
+          <div class="card-foot"><span class="mini-chip">#44</span><span class="mini-chip">394d2b93d4</span><span class="mini-chip ext">无单测</span></div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" data-detail="code" data-kind="code" style="--cat:var(--green)">
+          <div class="card-head">
+            <div>
+              <div class="card-title-wrap"><span class="card-idx">06</span><h3 class="card-title">配套代码 / 调度优化</h3></div>
+              <div class="card-sub">DSpark boundaries、entry premix、阈值/门控、tail graph 状态、fence</div>
+            </div>
+            <div class="card-tags"><span class="kind-pill code" style="--cat:var(--green)">代码优化</span></div>
+          </div>
+          <div class="cmp before">
+            <div class="cmp-label"><span>基线</span><span>每 stage 手写四步</span></div>
+            <div class="chain"><span class="op">draft stage: combine → attn → mix_stats → post → ffn → mix_stats → post</span><span class="sep">·</span><span class="op">entry 每次新建 identity pre</span></div>
+          </div>
+          <div class="cmp after">
+            <div class="cmp-label"><span>优化后</span><span>HcState + 边界缓存 + 融合复用</span></div>
+            <div class="chain"><span class="op hot">forward_with_mhc_state</span><span class="sep">→</span><span class="op hot">_draft_mhc_boundaries</span><span class="sep">→</span><span class="op hot">mega_mhc</span><span class="sep">·</span><span class="op hot">_entry_premix bucket cache</span></div>
+          </div>
+          <div class="card-note"><b>还包含：</b>prefill reuse 阈值 <code>16384 → 8192</code>；handoff 写 EP buffer 前把 <code>wait_prefill_workspace_fence()</code> 前移到 attention post 之后；NPU tail graph 可携带 <code>HcNormed</code>/<code>stats</code>（<code>SGLANG_NPU_DECODER_TAIL_GRAPH_PRESERVE_MHC_STATE</code>）；<code>decode_pre_impl</code> 与 <code>_packed_mhc_boundaries</code> 把 DSpark entry/packed QKV 接到同一套 mHC 状态。</div>
+          <div class="card-foot"><span class="mini-chip">#149 #155 #176 #181 #186</span><span class="mini-chip warn">部分依赖其他模块 PR</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" id="timelineSection">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <h2>攻关时间线：哪些提交做了哪类优化</h2>
+      </div>
+      <p class="sec-sub">按提交日期排列（2026-11-28 → 12-09）。颜色对应优化分类；点击事件会跳回对应卡片与流程阶段。灰色是已作为 <code>#53057</code> 在 main 的 <code>#1511</code>。</p>
+      <div class="timeline">
+        <div class="tl-track">
+          <div class="tl-col">
+            <span class="tl-date">11-28</span>
+            <div class="tl-events">
+              <button type="button" class="tl-event" data-detail="mix" style="--cat:var(--dim)">
+                <span class="tl-ev-title">#1511 CANN V2 pre-mix 回移</span>
+                <span class="tl-ev-sub">94d31dfb01 · 已在 main (#53057)</span>
+              </button>
+            </div>
+          </div>
+          <div class="tl-col">
+            <span class="tl-date">12-03</span>
+            <div class="tl-events">
+              <button type="button" class="tl-event" data-detail="mega" style="--cat:var(--blue)">
+                <span class="tl-ev-title">#51 mega_mhc on NPU</span>
+                <span class="tl-ev-sub">5104196243 · _can_use_mega_mhc + _mhc_pre_impl</span>
+              </button>
+              <button type="button" class="tl-event" data-detail="expand" style="--cat:var(--orange)">
+                <span class="tl-ev-title">#48 expand → TileKernels</span>
+                <span class="tl-ev-sub">800bf01c97 · dsv41_tile_kernels.py</span>
+              </button>
+              <button type="button" class="tl-event" data-detail="tail" style="--cat:var(--orange)">
+                <span class="tl-ev-title">#44 tail → TileKernels</span>
+                <span class="tl-ev-sub">394d2b93d4 · mhc_pre_apply_mix_fwd</span>
+              </button>
+            </div>
+          </div>
+          <div class="tl-col">
+            <span class="tl-date">12-05</span>
+            <div class="tl-events">
+              <button type="button" class="tl-event" data-detail="expand" style="--cat:var(--orange)">
+                <span class="tl-ev-title">expand 阈值 2048</span>
+                <span class="tl-ev-sub">be21288f2d · >0 → >=2048</span>
+              </button>
+            </div>
+          </div>
+          <div class="tl-col">
+            <span class="tl-date">12-07</span>
+            <div class="tl-events">
+              <button type="button" class="tl-event" data-detail="mix" style="--cat:var(--aqua)">
+                <span class="tl-ev-title">#138 prefill 批次优化</span>
+                <span class="tl-ev-sub">6e258a4cca · FP32 reuse + TileLang premix</span>
+              </button>
+              <button type="button" class="tl-event" data-detail="mega" style="--cat:var(--magenta)">
+                <span class="tl-ev-title">#139 Mega-mHC MXFP8 handoff</span>
+                <span class="tl-ev-sub">a0ee875f12 · mxfp8_handoff.py</span>
+              </button>
+              <button type="button" class="tl-event" data-detail="code" style="--cat:var(--green)">
+                <span class="tl-ev-title">#149 DSpark draft boundaries</span>
+                <span class="tl-ev-sub">69172d4d2f · forward_with_mhc_state</span>
+              </button>
+            </div>
+          </div>
+          <div class="tl-col">
+            <span class="tl-date">12-08</span>
+            <div class="tl-events">
+              <button type="button" class="tl-event" data-detail="code" style="--cat:var(--green)">
+                <span class="tl-ev-title">#155 draft FFN 接 handoff</span>
+                <span class="tl-ev-sub">bc628e6688 · npu_mega_moe_handoff_of</span>
+              </button>
+            </div>
+          </div>
+          <div class="tl-col">
+            <span class="tl-date">12-09</span>
+            <div class="tl-events">
+              <button type="button" class="tl-event" data-detail="mix" style="--cat:var(--aqua)">
+                <span class="tl-ev-title">#181 阈值 8192 + handoff fence</span>
+                <span class="tl-ev-sub">cae2fbfe6a · blocked moe 子集</span>
+              </button>
+              <button type="button" class="tl-event" data-detail="mega" style="--cat:var(--magenta)">
+                <span class="tl-ev-title">#176 native WQKV handoff</span>
+                <span class="tl-ev-sub">d1bbcb80bb · native_attention_destination</span>
+              </button>
+              <button type="button" class="tl-event" data-detail="mix" style="--cat:var(--aqua)">
+                <span class="tl-ev-title">#186 decode Sinkhorn + packed</span>
+                <span class="tl-ev-sub">7984c82f6b · mhc_sinkhorn_fwd + _entry_premix</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="prSection">
+      <div class="sec-head">
+        <span class="sec-no">05</span>
+        <h2>拆成 PR 的落点</h2>
+      </div>
+      <p class="sec-sub">详细 hunk 级边界、验证矩阵与主线适配见 <a href="../design/pr_split_plan.md" style="color:var(--blue)">design/pr_split_plan.md</a>。实线卡片是核心 PR，虚线是可选项；依赖箭头见文字。</p>
+      <div class="pr-grid">
+        <div class="pr-card" style="--cat:var(--orange)">
+          <div class="pr-top"><span class="pr-id">PR-1</span><span class="mini-chip ok">独立</span></div>
+          <div class="pr-title">TileKernels mHC expand / tail</div>
+          <div class="pr-meta">#48 + be21288f2d + #44 · dsv41_tile_kernels.py + deepseek_v4.py 两处</div>
+          <div class="pr-dep"><b>依赖：</b>无</div>
+        </div>
+        <div class="pr-card" style="--cat:var(--blue)">
+          <div class="pr-top"><span class="pr-id">PR-2</span><span class="mini-chip warn">许多 PR 的前置</span></div>
+          <div class="pr-title">NPU Mega-mHC boundary + impl 选择</div>
+          <div class="pr-meta">#51 · mhc_mega.py + _can_use_mega_mhc/_post_fusion + _mhc_pre_impl</div>
+          <div class="pr-dep"><b>依赖：</b>无（main 已有 mhc_mega.py）</div>
+        </div>
+        <div class="pr-card" style="--cat:var(--aqua)">
+          <div class="pr-top"><span class="pr-id">PR-3</span><span class="mini-chip">依赖 PR-2</span></div>
+          <div class="pr-title">prefill FP32 reuse + TileLang premix</div>
+          <div class="pr-meta">#138 mHC 子集 + #181 阈值 · 2 个新文件 + 8_192 门</div>
+          <div class="pr-dep"><b>落 main：</b>改写到 <code>dsv4_mhc.pre_with_stats</code></div>
+        </div>
+        <div class="pr-card" style="--cat:var(--aqua)">
+          <div class="pr-top"><span class="pr-id">PR-4</span><span class="mini-chip">依赖 PR-3</span></div>
+          <div class="pr-title">decode fused Sinkhorn + DSpark entry</div>
+          <div class="pr-meta">#186 子集 · mhc_sinkhorn_fwd + decode_pre_impl + 测试</div>
+          <div class="pr-dep"><b>运行依赖：</b>TileKernels（Ascend 950）</div>
+        </div>
+        <div class="pr-card" style="--cat:var(--magenta)">
+          <div class="pr-top"><span class="pr-id">PR-5</span><span class="mini-chip warn">外部依赖</span></div>
+          <div class="pr-title">Mega-mHC MXFP8 handoff 核心</div>
+          <div class="pr-meta">#139 · mxfp8_handoff.py + _post_fusion 挂点 + MegaMoE/fused QKV consumer</div>
+          <div class="pr-dep"><b>依赖：</b>PR-2 + deepgemm_prefill / v41f_qkv_lora（不在 main）</div>
+        </div>
+        <div class="pr-card" style="--cat:var(--green)">
+          <div class="pr-top"><span class="pr-id">PR-7</span><span class="mini-chip">依赖 PR-2</span></div>
+          <div class="pr-title">DSpark draft Mega-mHC boundaries</div>
+          <div class="pr-meta">#149 · forward_with_mhc_state + _draft_mhc_boundaries</div>
+          <div class="pr-dep"><b>依赖：</b>PR-2；packed 扩展（PR-8）另依赖 PR-4/5</div>
+        </div>
+        <div class="pr-card optional" style="--cat:var(--magenta)">
+          <div class="pr-top"><span class="pr-id">PR-6</span><span class="mini-chip">可选</span></div>
+          <div class="pr-title">handoff → native WQKV / prefill</div>
+          <div class="pr-meta">#176 子集 · native_attention_destination + _shared_native_prefill_mx_input</div>
+          <div class="pr-dep"><b>依赖：</b>PR-5 + native WQKV reuse（不在 main）</div>
+        </div>
+        <div class="pr-card optional" style="--cat:var(--green)">
+          <div class="pr-top"><span class="pr-id">PR-8</span><span class="mini-chip">可选 · 最后</span></div>
+          <div class="pr-title">DSpark packed boundaries + handoff</div>
+          <div class="pr-meta">#155 + #186 dspark 子集 · _packed_mhc_boundaries + _entry_premix</div>
+          <div class="pr-dep"><b>依赖：</b>PR-4 + PR-5 + PR-7</div>
+        </div>
+      </div>
+      <div class="footer-note">
+        <b>已确认不重复提：</b><code>94d31dfb01</code>（#1511）已在 main 的 <code>e67f5cc746</code>（#53057）。<br>
+        <b>口径：</b>所有行号与开关值来自 <code>randgun/dsv41-perf-1202 @ fd5cd0a24d</code>；<code>origin/main</code> 在 #53221 后已把 NPU mHC 入口换到 <code>dsv4_mhc.py::pre_with_stats</code>，PR 落地时需适配。本页为静态代码分析，不含实机性能数据。
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var DETAIL_TO_STAGES = {
+    expand: ["expand"],
+    mix: ["mix"],
+    combine: ["mix"],
+    mega: ["mega-a", "mega-b"],
+    tail: ["tail"],
+    code: ["dspark"]
+  };
+
+  var DETAILS = {
+    expand: {
+      title: "expand：TileKernels 替换 Triton 广播",
+      kind: "算子替换",
+      kindCat: "var(--orange)",
+      summary: "[T, H] → [T, 4, H]，入口展开 residual 4 流。",
+      before: ["Triton <code>hc_broadcast(hidden_states, hc_mult)</code>。"],
+      after: [
+        "行数 <code>rows ≥ 2048</code> 时加载 <code>tile_kernels.mhc.expand_to_mhc_fwd</code>，写入预分配的 <code>[T,4,H]</code>。",
+        "否则回退 <code>hc_broadcast</code>；<code>get_tile_kernels_op</code> 还要求 <code>is_npu_arch35()</code> + 包存在。"
+      ],
+      gates: ["rows ≥ 2048", "hc_mult == 4", "hidden % 128 == 0", "bf16 contiguous", "arch35 + tile_kernels"],
+      refs: [
+        "deepseek_v4.py:5803-5829",
+        "hardware_backend/npu/dsv41_tile_kernels.py:14-28",
+        "提交 800bf01c97 + be21288f2d（#48）"
+      ],
+      note: "分支没有单测；P0 风险是缺包时组件静默回退，行为等价，但性能路径需要实机确认。"
+    },
+    mix: {
+      title: "mix stats：默认融化 + 两条条件分支",
+      kind: "算子融合 + 条件分支",
+      kindCat: "var(--aqua)",
+      summary: "从 4 流残差预测 (pre, post, comb)，并折叠上一子层 pre。",
+      before: [
+        "<code>mix_stats</code> 单独算三元组，<code>combine</code> 单独收流，再 <code>RMSNorm</code>。",
+        "A3 早期还有 torch fallback（已被 #1511 清掉，且已在 main）。"
+      ],
+      after: [
+        "默认：<code>mhc_pre_dpskv4</code> 一次调用折叠上一 pre、预测三元组并输出 <code>y</code>；<code>impl</code> 由 CANN 版本（9.2 → 9.20 recipes，其余 torch_native）或 <code>SGLANG_MHC_IMPL</code> 决定。",
+        "prefill：<code>rows ≥ 8192</code>、<code>impl == torch_native</code>、非图捕获时走 <code>mhc_pre_reuse_fp32</code>（FP32 完整 GEMM + FP32 Sinkhorn）。",
+        "decode：<code>SGLANG_NPU_DSV41_DECODE_FUSED_SINKHORN</code> 时 Sinkhorn 段换 <code>tile_kernels.mhc.sinkhorn_kernel.mhc_sinkhorn_fwd</code>。"
+      ],
+      gates: [
+        "SGLANG_NPU_PREFILL_MHC_REUSE_FP32 (False)",
+        "SGLANG_NPU_DSV41_DECODE_FUSED_SINKHORN (False)",
+        "impl == torch_native",
+        "decode_pre_impl（DSpark entry）"
+      ],
+      refs: [
+        "deepseek_v4_mhc.py:639-736（分支；main 上对应 dsv4_mhc.py::pre_with_stats）",
+        "hardware_backend/npu/prefill_mhc_fp32_reuse.py:34-94",
+        "提交 5104196243 / 6e258a4cca / cae2fbfe6a / 7984c82f6b"
+      ],
+      note: "基础融合 <code>mhc_pre_dpskv4</code> 已在 main（#53057 / #1511）；本分支 #51 增加 impl 选择，#138/#181/#186 增加 FP32 reuse 与 fused Sinkhorn 分支。主线 #53221 重构后 <code>_npu_combine_premix</code> 已不在 deepseek_v4_mhc.py，落 main 时移植到 hardware_backend/npu/dsv4/dsv4_mhc.py::pre_with_stats，并保持 norm 在外层。"
+    },
+    combine: {
+      title: "combine：TileLang fused_mhc_premix",
+      kind: "算子替换",
+      kindCat: "var(--yellow)",
+      summary: "用上一子层的 pre 把 4 流收成 1 流；RMSNorm 不在 kernel 内。",
+      before: [
+        "<code>mhc_combine</code>（Triton）+ 调用方 <code>hc.norm(y)</code>。",
+        "FP32 复用路径里用 <code>weighted.sum(1)</code> 归约。"
+      ],
+      after: [
+        "新增 TileLang kernel <code>fused_mhc_premix</code>（<code>prefill_mhc_premix_kernel.py</code>）：<code>rows</code> 动态，4 个 64 宽向量乘加，按 <code>(a+c)+(b+d)</code> 匹配 CANN ReduceSum 树，输出 bf16。",
+        "仅当 <code>x.shape[1:] == (4,5120)</code> 且走 FP32 reuse（prefill 或 decode premix 子开关）时启用；之后仍调用 <code>hc.norm</code>。"
+      ],
+      gates: ["(T, 4, 5120) bf16", "SGLANG_NPU_PREFILL_MHC_REUSE_FP32", "decode: DECODE_POSTOPS + DECODE_FUSED_PREMIX"],
+      refs: [
+        "hardware_backend/npu/prefill_mhc_premix_kernel.py:12-55",
+        "hardware_backend/npu/prefill_mhc_fp32_reuse.py:72-85",
+        "提交 6e258a4cca（#138）"
+      ],
+      note: "表里备注「需确认是否比 mhc_pre_dpskv4+norm 快」没有提交内 A/B 数据；kernel 顶层 import tilelang/tile_kernels，缺包时会 ImportError（仅 gate 命中才 import）。"
+    },
+    mega: {
+      title: "mega_mhc + MXFP8 handoff：层间边界大融合",
+      kind: "大融合 + 消除量化/拷贝",
+      kindCat: "var(--blue)",
+      summary: "post、下一子层 mix stats、Sinkhorn、combine、norm 合成一次 deep_gemm.mega_mhc；顺手写出下一子层的 MXFP8 输入。",
+      before: [
+        "边界拆成 5 步：<code>post → mix_stats → Sinkhorn → combine → norm</code>。",
+        "下一子层再各自执行 <code>npu_dynamic_mx_quant</code>；MegaMoE 还要两次 <code>copy_</code> 进 EP symmetric buffer。"
+      ],
+      after: [
+        "<code>deep_gemm.mega_mhc</code> 单次 launch 返回 updated residual、normalized next input 与下一组 (pre, post, comb)。",
+        "NPU 条件：<code>mult==4 && hidden==5120</code>、非 batch invariant、<code>deep_gemm.get_num_sms()==32</code>（不查 SGLANG_OPT_DSV41_MEGA_MHC_PREFILL）。",
+        "<code>mxfp8_handoff.py</code> 定义三种 destination：MegaMoE <code>SymmBuffer</code> 行（routed）、fused QKV column-major scratch、native QKV row-major scratch；<code>stage()/take()</code> 校验行对象/行数，miss 回退 <code>npu_dynamic_mx_quant(scale_alg=1)</code>。",
+        "DSpark draft 复用同一套 boundaries（<code>#149</code>）和 entry premix / packed QKV（<code>#186</code>）。"
+      ],
+      gates: [
+        "SGLANG_OPT_NPU_MHC_MXFP8_HANDOFF (True)",
+        "SGLANG_NPU_DSPARK_MEGA_MHC (False)",
+        "deep_gemm 签名含 y_fp8 / y_gemm_sf / y_routed_sf",
+        "is_npu_arch35()（DSpark / native handoff）"
+      ],
+      refs: [
+        "kernels/ops/layernorm/mhc_mega.py:9-88",
+        "models/deepseek_v4_mhc.py:938-1095（mega + handoff）",
+        "hardware_backend/npu/dsv4/mxfp8_handoff.py:63-249",
+        "models/deepseek_v4_dspark.py:1001-1338",
+        "测试 test_npu_mhc_mxfp8_handoff.py"
+      ],
+      note: "外部依赖：deepgemm_prefill.py（DeepGEMM-Ascend MegaMoE provider）、v41f_qkv_lora、native WQKV reuse 当前均不在 main。上游 review 可能要求把 NPU mega_mhc 改为显式 opt-in。"
+    },
+    tail: {
+      title: "tail：TileKernels 收尾混合",
+      kind: "算子替换",
+      kindCat: "var(--orange)",
+      summary: "LM head 前 [T,4,H] → [T,H]，每次 forward 一次。",
+      before: ["Triton <code>mhc_combine(pre_hc_head, last_pre, hc_mult, dtype)</code>。"],
+      after: [
+        "<code>mhc_pre_apply_mix_fwd(streams, mix, hidden_states)</code>：streams 为 <code>view(T,4,-1)</code>，mix 为 <code>last_pre.reshape(T,4).float().contiguous()</code>。",
+        "条件：NPU + <code>hc_mult==4</code> + bf16 + contiguous；<b>无 rows 下限</b>；loader 要求 arch35 与包存在，否则回退 <code>mhc_combine</code>。"
+      ],
+      gates: ["hc_mult == 4", "bf16 contiguous", "arch35 + tile_kernels", "无 rows 阈值"],
+      refs: [
+        "deepseek_v4.py:5999-6034",
+        "hardware_backend/npu/dsv41_tile_kernels.py:25-28",
+        "提交 394d2b93d4（#44）"
+      ],
+      note: "分支无单测；和 expand 共享 loader 文件，拆 PR 时只保留一份 dsv41_tile_kernels.py。"
+    },
+    code: {
+      title: "配套代码 / 调度优化",
+      kind: "代码重构 + 调度门控",
+      kindCat: "var(--green)",
+      summary: "不改变单个 mHC 算子语义，但决定了哪些 batch/阶段走哪条融合路径，并把 DSpark/尾图状态接进同一套 HcState。",
+      before: [
+        "DSpark 每个 draft stage 手写 combine/attn/mix_stats/post/ffn/mix_stats/post。",
+        "每次 entry 新建 identity pre；prefill reuse 阈值 16_384。",
+        "handoff 前没有在 attention post 处提前等待 EP workspace fence。"
+      ],
+      after: [
+        "DSpark：<code>use_npu_draft_mega_mhc</code> + <code>@cached_property _draft_mhc_boundaries</code> + <code>forward_with_mhc_state</code>（平台 stage 复用 <code>run_attn_post/run_moe_post</code>）；post_load_weights 重建缓存。",
+        "<code>_entry_premix</code>：按 <code>(device, capacity)</code> 缓存 identity pre-mix（2 的幂 bucket），避免图捕获读到失效地址。",
+        "<code>_mhc_pre_impl()</code> 按 CANN 版本选 impl；<code>decode_pre_impl</code> 允许 DSpark stage-0 从 <code>SGLANG_NPU_DSPARK_ENTRY_HC_PRE_IMPL</code> 覆盖。",
+        "阈值 <code>16384 → 8192</code>（#181）；<code>fence_before_attn_post</code>（#181）；<code>SGLANG_NPU_DECODER_TAIL_GRAPH_PRESERVE_MHC_STATE</code>（#138）让 NPU tail graph 携带 <code>HcNormed/stats</code>。"
+      ],
+      gates: [
+        "SGLANG_NPU_DSPARK_MEGA_MHC",
+        "SGLANG_NPU_DSPARK_ENTRY_HC_PRE_IMPL",
+        "SGLANG_NPU_DECODER_TAIL_GRAPH_PRESERVE_MHC_STATE",
+        "row thresholds: expand 2048 / prefill reuse 8192"
+      ],
+      refs: [
+        "models/deepseek_v4_dspark.py:1001-1338, 1527-1556",
+        "models/deepseek_v4_platform_stage.py:590-664",
+        "models/deepseek_v4_replay_tail.py:170-233, 432-520",
+        "提交 69172d4d2f / bc628e6688 / 6e258a4cca / cae2fbfe6a / 7984c82f6b"
+      ],
+      note: "tail graph 状态保留与 workspace fence 分别属于 prefill/tail graph 和 workspace/MoE PR；mHC PR 只保留边界/门控中与 mHC 直接相关的 hunk。"
+    }
+  };
+
+  function esc(s) { return String(s); }
+
+  function renderDetail(key) {
+    var d = DETAILS[key];
+    var box = document.getElementById("inspector");
+    if (!d) { box.innerHTML = '<div class="insp-empty">点击阶段或卡片查看细节</div>'; return; }
+    var chips = (d.gates || []).map(function (g) { return '<span class="chip">' + g + '</span>'; }).join("");
+    var refs = (d.refs || []).map(function (r) { return '<span>' + r + '</span>'; }).join("");
+    box.style.setProperty("--cat", d.kindCat);
+    box.innerHTML =
+      '<div class="insp-section">' +
+        '<div class="insp-chips"><span class="kind-pill" style="--cat:' + d.kindCat + '">' + d.kind + '</span></div>' +
+        '<h3 class="insp-title">' + d.title + '</h3>' +
+        '<p class="insp-sub">' + d.summary + '</p>' +
+      '</div>' +
+      '<div class="insp-section"><div class="insp-label">基线</div><ul class="insp-list before">' +
+        d.before.map(function (x) { return '<li>' + x + '</li>'; }).join("") +
+      '</ul></div>' +
+      '<div class="insp-section"><div class="insp-label">优化后</div><ul class="insp-list after">' +
+        d.after.map(function (x) { return '<li>' + x + '</li>'; }).join("") +
+      '</ul></div>' +
+      '<div class="insp-section"><div class="insp-label">门控 / 开关</div><div class="insp-chips">' + chips + '</div></div>' +
+      '<div class="insp-section"><div class="insp-label">代码位置</div><div class="insp-ref">' + refs + '</div></div>' +
+      '<div class="insp-section"><div class="insp-note">' + d.note + '</div></div>';
+  }
+
+  function selectDetail(key, opts) {
+    opts = opts || {};
+    var stages = DETAIL_TO_STAGES[key] || [];
+    document.querySelectorAll(".stage-card").forEach(function (el) {
+      el.classList.toggle("selected", stages.indexOf(el.dataset.stage) !== -1);
+    });
+    document.querySelectorAll(".card").forEach(function (el) {
+      var match = el.dataset.detail === key;
+      el.classList.toggle("selected", match);
+      if (match && opts.reveal) {
+        // make sure a filtered-out card is visible when selected from timeline/flow
+        el.classList.remove("hidden");
+      }
+    });
+    document.querySelectorAll(".tl-event").forEach(function (el) {
+      el.classList.toggle("selected", el.dataset.detail === key);
+    });
+    renderDetail(key);
+  }
+  window.selectDetail = selectDetail;
+
+  // mode switch
+  var CAPTION_OPT = "<b>优化链路：</b>expand / tail 换 TileKernels 算子；pre-attn 合并为 <code>mhc_pre_dpskv4</code>（prefill 大 batch 走 FP32 reuse + TileLang premix，decode 走 fused Sinkhorn）；层间边界折成一次 <code>deep_gemm.mega_mhc</code> 并用 MXFP8 handoff 直接喂下一子层。";
+  var CAPTION_BASE = "<b>基线（概念对比）：</b>expand 用 Triton <code>hc_broadcast</code>；<code>mix_stats → combine → RMSNorm</code> 和 <code>post → mix_stats → Sinkhorn → combine → norm</code> 分步执行；下一子层独立做 <code>npu_dynamic_mx_quant</code>；tail 回退 <code>mhc_combine</code>。";
+  function setMode(mode) {
+    document.documentElement.dataset.mode = mode;
+    document.querySelectorAll("#modeSwitch button").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.mode === mode);
+    });
+    document.getElementById("flowCaption").innerHTML = mode === "opt" ? CAPTION_OPT : CAPTION_BASE;
+  }
+  document.querySelectorAll("#modeSwitch button").forEach(function (b) {
+    b.addEventListener("click", function () { setMode(b.dataset.mode); });
+  });
+  setMode("opt");
+
+  // theme
+  var themeBtn = document.getElementById("themeBtn");
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    themeBtn.textContent = theme === "dark" ? "☾ 暗色" : "☀ 亮色";
+    try { localStorage.setItem("mhc-viz-theme", theme); } catch (e) {}
+  }
+  try {
+    var saved = localStorage.getItem("mhc-viz-theme");
+    if (saved === "light" || saved === "dark") setTheme(saved);
+  } catch (e) {}
+  themeBtn.addEventListener("click", function () {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
+
+  // cards click / keyboard
+  document.querySelectorAll(".card").forEach(function (card) {
+    function activate() {
+      selectDetail(card.dataset.detail);
+      stopTour();
+    }
+    card.addEventListener("click", activate);
+    card.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); activate(); }
+    });
+  });
+
+  // timeline click -> select card & scroll to flow
+  document.querySelectorAll(".tl-event").forEach(function (ev) {
+    ev.addEventListener("click", function () {
+      stopTour();
+      selectDetail(ev.dataset.detail, { reveal: true });
+      document.getElementById("flowSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  // filters
+  var filterDefs = {
+    all: function () { return true; },
+    op: function (c) { return (c.dataset.kind || "").indexOf("op") !== -1; },
+    code: function (c) { return (c.dataset.kind || "").indexOf("code") !== -1; },
+    pending: function (c) { return c.dataset.pending === "true"; }
+  };
+  document.querySelectorAll(".filter-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var f = chip.dataset.filter;
+      document.querySelectorAll(".filter-chip").forEach(function (c) { c.classList.toggle("active", c === chip); });
+      document.querySelectorAll(".card").forEach(function (card) {
+        var vis = filterDefs[f](card);
+        card.classList.toggle("hidden", !vis);
+      });
+    });
+  });
+
+  // tour
+  var tourOrder = ["expand", "mix", "combine", "mega", "tail", "code"];
+  var tourTimer = null;
+  var tourIdx = 0;
+  var tourBtn = document.getElementById("tourBtn");
+  function stopTour() {
+    if (tourTimer !== null) {
+      clearInterval(tourTimer);
+      tourTimer = null;
+      tourBtn.classList.remove("active");
+      tourBtn.textContent = "▶ 自动演示";
+      tourBtn.setAttribute("aria-pressed", "false");
+    }
+  }
+  function startTour() {
+    tourIdx = 0;
+    tourBtn.classList.add("active");
+    tourBtn.textContent = "■ 停止演示";
+    tourBtn.setAttribute("aria-pressed", "true");
+    function step() {
+      var key = tourOrder[tourIdx % tourOrder.length];
+      selectDetail(key, { reveal: true });
+      tourIdx += 1;
+    }
+    step();
+    tourTimer = setInterval(step, 3200);
+  }
+  tourBtn.addEventListener("click", function () {
+    if (tourTimer === null) startTour(); else stopTour();
+  });
+
+  // default inspector
+  document.getElementById("inspector").innerHTML =
+    '<div class="insp-empty">' +
+      '<div class="hint"><span style="width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block"></span>点击任意阶段或下方卡片</div>' +
+      '右侧会显示该优化的<b>基线做法、优化后算子、门控开关、代码位置</b>与风险提示。也可以点「▶ 自动演示」按顺序过一遍 6 组改动。' +
+    '</div>';
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("mhcAnim");
+  if (!root) return;
+
+  var LOOP = 14;
+  var baseToken = document.getElementById("tokenBase");
+  var optToken = document.getElementById("tokenOpt");
+  var baseStatus = document.getElementById("baseStatus");
+  var optStatus = document.getElementById("optStatus");
+  var slider = document.getElementById("svgSeek");
+  var timeLabel = document.getElementById("svgTime");
+  var playBtn = document.getElementById("svgPlayBtn");
+  var replayBtn = document.getElementById("svgReplayBtn");
+  var speedBtn = document.getElementById("svgSpeedBtn");
+  var quantEl = document.getElementById("o-quant");
+  var phaseChips = Array.prototype.slice.call(document.querySelectorAll(".phase-chip"));
+
+  var BASE_LANE = {
+    token: baseToken,
+    status: baseStatus,
+    start: { x: 104, y: 212 },
+    waypoints: [
+      { id: "b-expand", x: 174, y: 212, tArrive: 0.55, tLeave: 1.15, label: "expand · Triton hc_broadcast" },
+      { id: "b-mix1", x: 347, y: 142, tArrive: 1.5, tLeave: 1.95, label: "mix_stats 单独计算" },
+      { id: "b-mix2", x: 347, y: 193, tArrive: 2.3, tLeave: 2.75, label: "combine" },
+      { id: "b-mix3", x: 347, y: 244, tArrive: 3.1, tLeave: 3.55, label: "RMSNorm" },
+      { id: "b-attn", x: 513, y: 212, tArrive: 3.95, tLeave: 4.35, label: "Attention / MoE" },
+      { id: "b-post", x: 622, y: 212, tArrive: 4.7, tLeave: 5.1, label: "post（更新 residual）" },
+      { id: "b-mixs", x: 688, y: 212, tArrive: 5.45, tLeave: 5.85, label: "mix_stats（预测下一三元组）" },
+      { id: "b-sink", x: 754, y: 212, tArrive: 6.2, tLeave: 6.6, label: "Sinkhorn 迭代" },
+      { id: "b-comb", x: 820, y: 212, tArrive: 6.95, tLeave: 7.35, label: "combine" },
+      { id: "b-norm", x: 886, y: 212, tArrive: 7.7, tLeave: 8.1, label: "norm" },
+      { id: "b-quant", x: 952, y: 212, tArrive: 8.5, tLeave: 9.05, label: "npu_dynamic_mx_quant · 下一子层独立量化" },
+      { id: "b-tail", x: 1107, y: 212, tArrive: 9.7, tLeave: 10.35, label: "tail · Triton mhc_combine" },
+      { id: null, x: 1228, y: 212, tArrive: 10.8, tLeave: 14, label: "完成 · 到达 LM head" }
+    ]
+  };
+
+  var OPT_LANE = {
+    token: optToken,
+    status: optStatus,
+    start: { x: 104, y: 452 },
+    waypoints: [
+      { id: "o-expand", x: 174, y: 452, tArrive: 0.5, tLeave: 1.0, label: "expand · TileKernels expand_to_mhc_fwd（rows≥2048）" },
+      { id: "o-mix", x: 347, y: 468, tArrive: 1.35, tLeave: 1.9, label: "mhc_pre_dpskv4 · 折叠上一 pre + 预测三元组 + norm" },
+      { id: "o-attn", x: 513, y: 450, tArrive: 2.25, tLeave: 2.7, label: "Attention / MoE" },
+      { id: "o-mega", x: 738, y: 464, tArrive: 3.1, tLeave: 4.15, label: "deep_gemm.mega_mhc · post + mix + Sinkhorn + combine + norm 一次 launch" },
+      { id: "o-handoff", x: 940, y: 446, tArrive: 4.55, tLeave: 5.15, label: "MXFP8 handoff · 跳过下一子层 npu_dynamic_mx_quant" },
+      { id: "o-tail", x: 1107, y: 450, tArrive: 5.55, tLeave: 6.15, label: "tail · TileKernels mhc_pre_apply_mix_fwd" },
+      { id: null, x: 1228, y: 450, tArrive: 6.65, tLeave: 14, label: "完成 · 比基线提前到达 LM head" }
+    ]
+  };
+
+  var PHASE_WINDOWS = [
+    { start: 0, end: 1.15 },
+    { start: 1.15, end: 3.0 },
+    { start: 3.0, end: 4.35 },
+    { start: 4.35, end: 5.45 },
+    { start: 5.45, end: 7.3 }
+  ];
+
+  function ease(p) {
+    p = Math.max(0, Math.min(1, p));
+    return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  }
+
+  function sampleLane(lane, t) {
+    var prev = { x: lane.start.x, y: lane.start.y, tLeave: 0, label: "准备出发" };
+    var wps = lane.waypoints;
+    for (var i = 0; i < wps.length; i++) {
+      var wp = wps[i];
+      if (t <= wp.tArrive) {
+        var span = wp.tArrive - prev.tLeave;
+        var p = span <= 0 ? 1 : ease((t - prev.tLeave) / span);
+        return {
+          x: prev.x + (wp.x - prev.x) * p,
+          y: prev.y + (wp.y - prev.y) * p,
+          activeId: null,
+          label: prev.label
+        };
+      }
+      if (t <= wp.tLeave) {
+        return { x: wp.x, y: wp.y, activeId: wp.id, label: wp.label };
+      }
+      prev = { x: wp.x, y: wp.y, tLeave: wp.tLeave, label: wp.label };
+    }
+    return { x: prev.x, y: prev.y, activeId: null, label: prev.label };
+  }
+
+  var state = {
+    activeBase: null,
+    activeOpt: null,
+    handoffFlash: false,
+    lastBaseText: "",
+    lastOptText: ""
+  };
+
+  function toggleActive(prevId, nextId) {
+    if (prevId === nextId) return prevId;
+    if (prevId) {
+      var old = document.getElementById(prevId);
+      if (old) old.classList.remove("active");
+    }
+    if (nextId) {
+      var el = document.getElementById(nextId);
+      if (el) el.classList.add("active");
+    }
+    return nextId;
+  }
+
+  function setText(el, text, key) {
+    if (!el) return;
+    if (state[key] !== text) {
+      state[key] = text;
+      el.textContent = text;
+    }
+  }
+
+  function render(t) {
+    var b = sampleLane(BASE_LANE, t);
+    var o = sampleLane(OPT_LANE, t);
+    baseToken.setAttribute("transform", "translate(" + b.x.toFixed(2) + "," + b.y.toFixed(2) + ")");
+    optToken.setAttribute("transform", "translate(" + o.x.toFixed(2) + "," + o.y.toFixed(2) + ")");
+    state.activeBase = toggleActive(state.activeBase, b.activeId);
+    state.activeOpt = toggleActive(state.activeOpt, o.activeId);
+    setText(baseStatus, b.label, "lastBaseText");
+    setText(optStatus, o.label, "lastOptText");
+
+    var handoff = o.activeId === "o-handoff";
+    if (handoff !== state.handoffFlash) {
+      state.handoffFlash = handoff;
+      if (quantEl) quantEl.classList.toggle("skip-flash", handoff);
+    }
+
+    slider.value = t.toFixed(2);
+    timeLabel.textContent = t.toFixed(1) + "s / " + LOOP + "s";
+
+    for (var i = 0; i < phaseChips.length; i++) {
+      var w = PHASE_WINDOWS[i];
+      var on = w && t >= w.start && t < w.end;
+      phaseChips[i].classList.toggle("active", on);
+    }
+  }
+
+  var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var playing = !prefersReduced;
+  var speed = 1;
+  var speeds = [1, 0.5, 1.5];
+  var speedIndex = 0;
+  var t = 0;
+  var lastTs = null;
+
+  function updatePlayBtn() {
+    playBtn.textContent = playing ? "⏸ 暂停" : "▶ 播放";
+    playBtn.setAttribute("aria-pressed", playing ? "true" : "false");
+  }
+  updatePlayBtn();
+
+  function play() { playing = true; updatePlayBtn(); }
+  function pause() { playing = false; updatePlayBtn(); }
+  function togglePlay() { playing = !playing; updatePlayBtn(); }
+
+  playBtn.addEventListener("click", togglePlay);
+  replayBtn.addEventListener("click", function () {
+    t = 0;
+    render(t);
+    play();
+  });
+  speedBtn.addEventListener("click", function () {
+    speedIndex = (speedIndex + 1) % speeds.length;
+    speed = speeds[speedIndex];
+    speedBtn.textContent = (speed === 0.5 ? "0.5" : String(speed)) + "×";
+  });
+  slider.addEventListener("input", function () {
+    t = Math.max(0, Math.min(LOOP, parseFloat(slider.value) || 0));
+    render(t);
+  });
+  phaseChips.forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      t = Math.max(0, Math.min(LOOP, parseFloat(chip.dataset.t) || 0));
+      render(t);
+    });
+  });
+
+  function frame(ts) {
+    if (lastTs === null) lastTs = ts;
+    var dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (playing) {
+      t += dt * speed;
+      if (t >= LOOP) t = t % LOOP;
+    }
+    render(t);
+    window.requestAnimationFrame(frame);
+  }
+
+  render(0);
+  window.requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
