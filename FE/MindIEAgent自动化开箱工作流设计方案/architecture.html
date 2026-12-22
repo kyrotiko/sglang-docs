@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>基于 MindIE-Agent 的 SGLang 全自动开箱工作流 · 能力架构</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --plane: #f9f9f9;
+            --surface: #ffffff;
+            --ink: #191919;
+            --ink-2: #666666;
+            --hairline: #e7e7e7;
+            --ring: rgba(11,11,11,0.10);
+            --own: #257de0;        /* 自建 */
+            --mindie: #f47230;     /* MindIE-Agent */
+            --own-wash: rgba(37,125,224,0.07);
+            --mindie-wash: rgba(244,114,48,0.08);
+            --band: #f3f4f6;
+            --good: #006c10;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:where(:not([data-theme="light"])) {
+                color-scheme: dark;
+                --plane: #0b0b0b;
+                --surface: #191919;
+                --ink: #efefef;
+                --ink-2: #9c9c9c;
+                --hairline: #303030;
+                --ring: rgba(255,255,255,0.10);
+                --own: #338ced;
+                --mindie: #e76624;
+                --own-wash: rgba(51,140,237,0.10);
+                --mindie-wash: rgba(231,102,36,0.10);
+                --band: #202020;
+                --good: #53c556;
+            }
+        }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+            --hairline: #303030; --ring: rgba(255,255,255,0.10);
+            --own: #338ced; --mindie: #e76624;
+            --own-wash: rgba(51,140,237,0.10); --mindie-wash: rgba(231,102,36,0.10);
+            --band: #202020; --good: #53c556;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: var(--plane); color: var(--ink);
+            padding: 40px 24px 64px; line-height: 1.5;
+        }
+        .page { max-width: 1240px; margin: 0 auto; }
+
+        /* ---------- header ---------- */
+        header { margin-bottom: 28px; }
+        .kicker { font-size: 12px; letter-spacing: 0.14em; color: var(--ink-2); text-transform: uppercase; margin-bottom: 8px; }
+        h1 { font-size: 26px; font-weight: 700; letter-spacing: 0.01em; }
+        .subtitle { font-size: 14px; color: var(--ink-2); margin-top: 6px; max-width: 860px; }
+        .stats { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+        .stat {
+            background: var(--surface); border: 1px solid var(--ring); border-radius: 10px;
+            padding: 10px 18px; min-width: 150px;
+        }
+        .stat .v { font-size: 22px; font-weight: 700; }
+        .stat .v.target { color: var(--own); }
+        .stat .k { font-size: 12px; color: var(--ink-2); }
+        .legend { display: flex; gap: 18px; align-items: center; margin-top: 16px; font-size: 13px; flex-wrap: wrap; }
+        .legend .item { display: inline-flex; align-items: center; gap: 7px; }
+        .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+        .swatch.own { background: var(--own); }
+        .swatch.mindie { background: var(--mindie); }
+        .swatch.mix { background: linear-gradient(135deg, var(--own) 50%, var(--mindie) 50%); }
+        .theme-btn {
+            margin-left: auto; font-size: 12px; padding: 5px 12px; border-radius: 7px;
+            border: 1px solid var(--ring); background: var(--surface); color: var(--ink-2); cursor: pointer;
+        }
+
+        /* ---------- layer bands ---------- */
+        .layer {
+            background: var(--surface); border: 1px solid var(--ring); border-radius: 14px;
+            padding: 18px 20px 20px; position: relative;
+        }
+        .layer-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+        .layer-tag {
+            font-size: 11px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 9px;
+            border-radius: 6px; background: var(--band); color: var(--ink-2); white-space: nowrap;
+        }
+        .layer-title { font-size: 16px; font-weight: 700; }
+        .layer-note { font-size: 12.5px; color: var(--ink-2); }
+        .flow-arrow { text-align: center; color: var(--ink-2); font-size: 18px; padding: 6px 0; }
+        .flow-arrow small { font-size: 11.5px; display: block; letter-spacing: 0.05em; }
+
+        /* ---------- orchestration ---------- */
+        .orch { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; }
+        .orch .cell {
+            border: 1px solid var(--ring); border-left: 3px solid var(--own);
+            border-radius: 10px; padding: 12px 14px; background: var(--own-wash);
+        }
+        .cell h3 { font-size: 14px; margin-bottom: 4px; }
+        .cell p { font-size: 12.5px; color: var(--ink-2); }
+        .cell .badge { float: right; }
+
+        /* ---------- badges ---------- */
+        .badge {
+            font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 20px;
+            white-space: nowrap; letter-spacing: 0.02em;
+        }
+        .badge.own { background: var(--own-wash); color: var(--own); border: 1px solid var(--own); }
+        .badge.mindie { background: var(--mindie-wash); color: var(--ink); border: 1px solid var(--mindie); }
+        .badge.agent { background: var(--band); color: var(--ink-2); border: 1px solid var(--ring); }
+
+        /* ---------- capability cards ---------- */
+        .caps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .cap {
+            border: 1px solid var(--ring); border-radius: 10px; padding: 12px 13px;
+            background: var(--surface); display: flex; flex-direction: column; gap: 7px;
+            transition: box-shadow .15s, transform .15s; cursor: default;
+        }
+        .cap:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.10); transform: translateY(-2px); }
+        .cap-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .cap h3 { font-size: 13.5px; font-weight: 700; }
+        .cap .ours { font-size: 12px; color: var(--ink); }
+        .cap .ours b { color: var(--own); font-weight: 600; }
+        .cap .base {
+            font-size: 11.5px; color: var(--ink-2); border-top: 1px dashed var(--hairline);
+            padding-top: 6px; margin-top: auto;
+        }
+        .cap .base code {
+            font-family: ui-monospace, Consolas, monospace; font-size: 11px;
+            background: var(--mindie-wash); border: 1px solid var(--mindie);
+            border-radius: 5px; padding: 0 5px; color: var(--ink);
+        }
+        .cap .kb { font-size: 11px; color: var(--ink-2); }
+        .cap .kb i { font-style: normal; font-weight: 600; }
+        .cap .kb i.f { color: var(--mindie); }
+        .cap .kb i.l { color: var(--own); }
+
+        /* ---------- mindie base chips ---------- */
+        .bases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+        .basechip {
+            border: 1px solid var(--ring); border-top: 3px solid var(--mindie);
+            border-radius: 9px; padding: 9px 11px; background: var(--mindie-wash);
+        }
+        .basechip h4 { font-size: 12.5px; font-family: ui-monospace, Consolas, monospace; }
+        .basechip p { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+
+        /* ---------- knowledge ---------- */
+        .kb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .kb-col { border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; }
+        .kb-col.ours { border-left: 3px solid var(--own); background: var(--own-wash); }
+        .kb-col.theirs { border-left: 3px solid var(--mindie); background: var(--mindie-wash); }
+        .kb-col h3 { font-size: 13.5px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+        .kb-col ul { list-style: none; }
+        .kb-col li { font-size: 12px; color: var(--ink-2); padding: 2.5px 0; }
+        .kb-col li b { color: var(--ink); font-weight: 600; }
+        .kb-merge {
+            margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--ink-2);
+            border: 1px dashed var(--ring); border-radius: 9px; padding: 8px 12px; background: var(--band);
+        }
+        .kb-merge b { color: var(--ink); }
+
+        /* ---------- target ---------- */
+        .target-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+        .tcell { border: 1px solid var(--ring); border-radius: 10px; padding: 11px 13px; background: var(--band); }
+        .tcell h4 { font-size: 13px; margin-bottom: 3px; }
+        .tcell p { font-size: 11.5px; color: var(--ink-2); }
+
+        /* ---------- closed loop strip ---------- */
+        .loop { margin-top: 26px; }
+        .loop h2 { font-size: 16px; margin-bottom: 12px; }
+        .loop-track { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
+        .stage {
+            flex: 1; min-width: 128px; background: var(--surface); border: 1px solid var(--ring);
+            border-radius: 10px; padding: 10px 12px; position: relative; margin-right: 22px;
+        }
+        .stage:last-child { margin-right: 0; }
+        .stage::after {
+            content: "→"; position: absolute; right: -19px; top: 50%; transform: translateY(-50%);
+            color: var(--ink-2); font-size: 15px;
+        }
+        .stage:last-child::after { content: ""; }
+        .stage .n { font-size: 10.5px; font-weight: 700; color: var(--ink-2); letter-spacing: 0.06em; }
+        .stage h4 { font-size: 13px; margin: 2px 0; }
+        .stage p { font-size: 11px; color: var(--ink-2); }
+        .stage.gate { border-left: 3px solid var(--own); }
+        .stage.perf { border-left: 3px solid var(--mindie); }
+        .loop-note { margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
+        .loop-note b { color: var(--good); }
+
+        /* ---------- tooltip ---------- */
+        #tip {
+            position: fixed; z-index: 9; max-width: 320px; pointer-events: none;
+            background: var(--surface); border: 1px solid var(--ring); border-radius: 9px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.16); padding: 10px 12px; font-size: 12px;
+            display: none; color: var(--ink);
+        }
+        #tip h5 { font-size: 12.5px; margin-bottom: 4px; }
+        #tip .row { margin: 3px 0; color: var(--ink-2); }
+        #tip .row b { color: var(--ink); font-weight: 600; }
+
+        footer { margin-top: 30px; font-size: 11.5px; color: var(--ink-2); }
+        @media (max-width: 980px) {
+            .caps { grid-template-columns: repeat(2, 1fr); }
+            .bases { grid-template-columns: repeat(3, 1fr); }
+            .orch, .target-row { grid-template-columns: 1fr; }
+            .kb-row { grid-template-columns: 1fr; }
+        }
+        @media print {
+            body { padding: 12px; background: #fff; }
+            .cap:hover { transform: none; box-shadow: none; }
+            .theme-btn { display: none; }
+            .layer, .stat, .stage { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <header>
+        <div class="kicker">SGLang × Ascend NPU · 架构设计汇报</div>
+        <h1>基于 MindIE-Agent 的新模型全自动开箱工作流</h1>
+        <p class="subtitle">一次调用完成「正确性验证 → 性能收敛 → 知识沉淀」全自动闭环。
+            MindIE-Agent 提供引擎无关的确定性原语，自建薄层注入 SGLang 领域语义，agent 承担模型适配与 kernel 重写等非确定性工作。</p>
+        <div class="stats">
+            <div class="stat"><div class="v target">≥ 0.8×</div><div class="k">硬件物理上限（停止门锚点）</div></div>
+            <div class="stat"><div class="v">12</div><div class="k">能力模块（含横切资源底座）</div></div>
+            <div class="stat"><div class="v">9</div><div class="k">MindIE-Agent 底座模块</div></div>
+            <div class="stat"><div class="v">542 + N</div><div class="k">知识单元：上游 feed + 自建 local</div></div>
+        </div>
+        <div class="legend">
+            <span class="item"><span class="swatch own"></span>自建（SGLang 领域语义）</span>
+            <span class="item"><span class="swatch mindie"></span>MindIE-Agent（引擎无关原语）</span>
+            <span class="item"><span class="swatch mix"></span>组合模块：自建判据 + MindIE 执行</span>
+            <button class="theme-btn" onclick="toggleTheme()">切换明暗</button>
+        </div>
+    </header>
+
+    <!-- L0 -->
+    <section class="layer">
+        <div class="layer-head">
+            <span class="layer-tag">L0</span>
+            <span class="layer-title">编排层 · PM 状态机</span>
+            <span class="layer-note">全部自建 —— 环境自举 / 阶段推进 / worker 调度 / 停止裁决，用户只需一次 /npu-model-bringup</span>
+        </div>
+        <div class="orch">
+            <div class="cell"><span class="badge own">自建</span><h3>环境自举 + 阶段门推进</h3><p>E0 检查/安装 MindIE-Agent、接入客户端、注册机器、核对容器权重；随后预检 → 适配 → G1-G4 正确性门 → 性能循环 → 交付；任一门失败自动进入分诊修复回路</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>调优 worker 调度</h3><p>S3 优先复用 MindIE-Agent <code>mindie-swarm</code> 作为优化引擎并约束门禁/目标；不可用时回退裁剪版 swarm 协议：干净上下文、lease 内验证、三级漏斗后合并</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>停止裁决</h3><p>每轮合并后自动重测 ceiling ratio；r ≥ 0.8 且 critic 无缺口 → 收敛交付，无需人工盯守</p></div>
+        </div>
+    </section>
+
+    <div class="flow-arrow">▼<small>判据下发 · 证据上报</small></div>
+
+    <!-- L1 -->
+    <section class="layer">
+        <div class="layer-head">
+            <span class="layer-tag">L1</span>
+            <span class="layer-title">能力模块层 · 自建薄层</span>
+            <span class="layer-note">每个模块 = SGLang 特化判据（自建）+ MindIE 原语（底座）；卡片底部标注所用底座与知识来源</span>
+        </div>
+        <div class="caps" id="caps"></div>
+    </section>
+
+    <div class="flow-arrow">▼<small>确定性执行下沉</small></div>
+
+    <!-- L2 -->
+    <section class="layer">
+        <div class="layer-head">
+            <span class="layer-tag">L2</span>
+            <span class="layer-title">MindIE-Agent 底座 · 引擎无关原语</span>
+            <span class="layer-note">mindie_agent 包模块，全部 --json 契约输出；不含任何 SGLang 语义</span>
+        </div>
+        <div class="bases" id="bases"></div>
+    </section>
+
+    <div class="flow-arrow">▼<small>SSH FastLane + subreaper 托管 job · lease 自动分卡</small></div>
+
+    <!-- L3 -->
+    <section class="layer">
+        <div class="layer-head">
+            <span class="layer-tag">L3</span>
+            <span class="layer-title">目标环境 · Ascend NPU 主机（用户指定主机/容器）</span>
+            <span class="layer-note">N×Ascend（A2/A3/A5）· 只动授权容器，NPU 占用全部走 lease 队列</span>
+        </div>
+        <div class="target-row">
+            <div class="tcell"><h4>SGLang 服务</h4><p>sglang + torch_npu + CANN，lease run 内启动，--attention-backend ascend</p></div>
+            <div class="tcell"><h4>权重与证据</h4><p>&lt;weights_root&gt;/&lt;model&gt; · &lt;work_root&gt;/&lt;run_id&gt;/（ENDSTATE / BOTTLENECKS / trace / 数值对比）</p></div>
+            <div class="tcell"><h4>物理标定</h4><p>calibrate-stack 实测硅片参数 → sim 上限依据（不用纸面规格）</p></div>
+        </div>
+    </section>
+
+    <!-- knowledge -->
+    <section class="layer loop">
+        <div class="layer-head">
+            <span class="layer-tag">KB</span>
+            <span class="layer-title">知识库 · 双源归属</span>
+            <span class="layer-note">查询时透明合并，conditions 门（framework / soc / revision）决定 apply 还是 reference</span>
+        </div>
+        <div class="kb-row">
+            <div class="kb-col ours">
+                <h3>自建 local 层 <span class="badge own">git 管理</span></h3>
+                <ul>
+                    <li><b>sglang/bringup/*</b> — L3 每模型开箱流程蒸馏</li>
+                    <li><b>sglang/npu-contracts/*</b> — L1 breakable graph / DSA / compressor 契约</li>
+                    <li><b>sglang/serving/*</b> — L2 ascend 启动门控 SOP</li>
+                    <li><b>sglang/pitfalls/*</b> — 踩坑记录（deepgemm D2H 气泡等）</li>
+                </ul>
+            </div>
+            <div class="kb-col theirs">
+                <h3>MindIE feed 层 <span class="badge mindie">上游只读</span></h3>
+                <ul>
+                    <li><b>vllm-ascend/*</b> — 101 单元，开箱/调优类比参考</li>
+                    <li><b>operators/*</b> — 139 单元，kernel 工单与 ABI 依据</li>
+                    <li><b>infer-core/serving/sglang/*</b> — 39 契约，内部机制参考</li>
+                    <li><b>kb sync</b> 原子更新，物理隔离永不触碰 local</li>
+                </ul>
+            </div>
+        </div>
+        <div class="kb-merge">
+            <b>merge_layer_units</b>：同 unit_id 时 local 实测结论覆盖 feed —— 本地经验可修正上游；
+            运行证据经 <b>kb distill</b> 回流 local → lint/redact → git push 团队共享，<b>每开箱一个模型，下一个更快</b>
+        </div>
+    </section>
+
+    <!-- closed loop -->
+    <section class="loop">
+        <h2>全自动闭环 · 停止门锚定 0.8× 物理上限</h2>
+        <div class="loop-track">
+            <div class="stage gate"><div class="n">STAGE 0-1</div><h4>预检 + 检索</h4><p>checkpoint 兼容 / 栈盘点 / KB 命中</p></div>
+            <div class="stage gate"><div class="n">STAGE 2</div><h4>适配 + 启动</h4><p>模型 patch / lease 内起服务</p></div>
+            <div class="stage gate"><div class="n">G1-G4</div><h4>正确性门</h4><p>loader / 数值 / 状态 / serving</p></div>
+            <div class="stage perf"><div class="n">STAGE 5</div><h4>性能收敛循环</h4><p>缺口分解 → L1/L2/L3 优化 → 重测</p></div>
+            <div class="stage perf"><div class="n">CRITIC</div><h4>停止裁决</h4><p>r ≥ 0.8 → 交付；硬件墙 → 证据终止</p></div>
+            <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>报告 / 脚本 / KB distill / git</p></div>
+        </div>
+        <p class="loop-note">性能未达标自动回到循环，不依赖人工干预；撞不可约硬件瓶颈时仅允许附计数器证据的 <b>stop_budget</b>，不伪造 ratio、不降工作点凑数。</p>
+    </section>
+
+    <footer>
+        设计文档：<a href="design/mindie_bringup_workflow_design.md">mindie_bringup_workflow_design.md</a> · Skill 契约：<a href="design/npu-model-bringup-skill-design.md">npu-model-bringup-skill-design.md</a> · 机制均经 MindIE-Agent v0.2.0 源码核实 · 试点：MiniMax-M3.1-Flash-W4A8 @ A3
+    </footer>
+</div>
+
+<div id="tip"></div>
+
+<script>
+    const CAPS = [
+        { name: "预检模块", own: "sglang↔torch_npu↔CANN 兼容矩阵判据", base: ["check", "sim"],
+            kb: [["f","feed SoC 量化能力"]], tip: "check env 盘点容器栈；check checkpoint 判架构兼容（A2/A3 INT8 vs A5 FP8/MXFP），不兼容立即停；sim 推 M_fit 容量。" },
+        { name: "知识模块", own: "SGLang KB 内容生产 + 检索路由", base: ["knowledge"],
+            kb: [["l","local sglang 域优先"],["f","feed 相邻模型类比"]], tip: "先查 local sglang 域，未命中再查 feed 相邻模型；kb_explain 一次一个 pinned ref，revision 必须当前值。" },
+        { name: "模型适配模块", own: "模型代码 / patch 编写（agent 核心工作）", base: ["remote"],
+            kb: [["f","vllm bring-up workflow 类比"]], tip: "读 checkpoint 与模型代码、写 sglang 模型层与 patch；feed 的 Qwen3.5/Kimi-K3 开箱流程作方法论参考，conditions 不匹配只作 reference。" },
+        { name: "启动配置模块", own: "cookbook → ascend flag 映射 / graph 模式选择", base: ["remote", "coord"],
+            kb: [["l","local serving SOP"]], tip: "cookbook 推荐配置起步，叠加本地 scripts 的 ascend backend / NPU graph 变体；lease run 内启动，自动分卡分端口。" },
+        { name: "数值验证模块", own: "MLA/DSA/GDN 对齐 harness（G2/G3）", base: ["remote", "kernel"],
+            kb: [["l","local npu-contracts"]], tip: "逐层 hidden vs CPU fp32；indexer top-k -1 哨兵归一化；GDN 状态逐行 checksum；graph replay 与 eager 逐位对齐。借用 kernel.target_kit 的 stateful_verify。" },
+        { name: "服务探针模块", own: "sglang harness + /metrics 判读", base: ["remote", "coord"],
+            kb: [["l","local 精度切片约定"]], tip: "~100-250 行轻量 harness，真实 tokenizer 几何；TTFT/TPOT 分位、preemption=0、KV 利用、投机接受率；只按用户 SLO 裁决。" },
+        { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["debugger", "diagnostics"],
+            kb: [["f","feed error_signatures"],["l","local pitfalls"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → dbg triage / exception / sanitize 零设备上下文分诊。" },
+        { name: "缺口分析模块", own: "sglang 步时 Amdahl 归因语义", base: ["profiler", "sim"],
+            kb: [["f","calibrate-stack 实测 bundle"]], tip: "T_obs = L_compulsory + Δ_core + Δ_outer；DP 同步气泡 / D2H / 段间 eager 开销归因到 sglang 组件；decode/prefill 分开排序。" },
+        { name: "优化执行模块", own: "L1 配置 / L2 使能 / L3 kernel 工单", base: ["kernel", "remote"],
+            kb: [["f","feed operators 139 单元"],["l","local kernel 契约"]], tip: "L1 调 flag/拓扑，L2 启用 prefix cache/投机/PD，L3 重写热点算子（AscendC/Direct-ELF/Triton-Ascend）；kernel scaffold→build→verify 全链。" },
+        { name: "实验台账模块", own: "0.8 停止门参数化 + 工作点标签", base: ["exp"],
+            kb: [], tip: "单因子消融 + serving AB/BA + 回滚验收绑定后才 promote；exp journal critic --goal-mode ceiling_ratio 自动裁决收敛。" },
+        { name: "知识回流模块", own: "distill 契约 + lint/redact/git 治理", base: ["knowledge"],
+            kb: [["l","运行证据 → local KB"]], tip: "conditions 必填 framework/soc/revision；证据级诚实标注（未跑实验 = hypothesis）；lint 通过才提交，团队共享。" },
+        { name: "资源底座（横切）", own: "共享机器纪律 / 独占窗口约定", base: ["coord", "remote", "core"],
+            kb: [], tip: "lease 队列自动分卡/分端口/30s 心跳/退出释放；Coordinator 永不持卡；只动授权容器；长任务用托管 job（nohup 会被 subreaper 清理）。" },
+    ];
+    const BASES = [
+        ["check", "env / checkpoint / fabric 预检"],
+        ["knowledge", "query / snapshot 双层合并 / distill / sync"],
+        ["sim", "ceiling 物理上限 / reconcile / formula-score"],
+        ["profiler", "trace / op-pipe 算子级耗时"],
+        ["debugger + diagnostics", "triage / exception / sanitize 分诊"],
+        ["kernel", "scaffold / init / build / jit / verify / overlay"],
+        ["exp", "record / factor-contrast / promote / journal"],
+        ["workflows", "calibrate-stack 可恢复标定流水线"],
+        ["remote + coord + core", "SSH FastLane / subreaper / lease 队列"],
+    ];
+
+    const capsEl = document.getElementById("caps");
+    CAPS.forEach(c => {
+        const kbHtml = c.kb.length
+            ? `<div class="kb">知识：${c.kb.map(([t,s]) => `<i class="${t}">${t==="f"?"feed":"local"}</i> ${s}`).join(" · ")}</div>`
+            : "";
+        const el = document.createElement("div");
+        el.className = "cap";
+        el.innerHTML = `
+    <div class="cap-top"><h3>${c.name}</h3><span class="badge own">自建</span></div>
+    <div class="ours"><b>判据</b> ${c.own}</div>
+    ${kbHtml}
+    <div class="base">底座 ${c.base.map(b => `<code>${b}</code>`).join(" ")}</div>`;
+        el.addEventListener("mouseenter", e => showTip(e, c));
+        el.addEventListener("mousemove", moveTip);
+        el.addEventListener("mouseleave", hideTip);
+        capsEl.appendChild(el);
+    });
+
+    const basesEl = document.getElementById("bases");
+    BASES.forEach(([n, d]) => {
+        const el = document.createElement("div");
+        el.className = "basechip";
+        el.innerHTML = `<h4>${n}</h4><p>${d}</p>`;
+        basesEl.appendChild(el);
+    });
+
+    const tip = document.getElementById("tip");
+    function showTip(e, c) {
+        tip.innerHTML = `<h5>${c.name}</h5>
+    <div class="row"><b>自建：</b>${c.own}</div>
+    <div class="row"><b>MindIE 底座：</b>${c.base.join(" / ")}</div>
+    <div class="row">${c.tip}</div>`;
+        tip.style.display = "block";
+        moveTip(e);
+    }
+    function moveTip(e) {
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        let x = e.clientX + 14, y = e.clientY + 14;
+        if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+        if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+        tip.style.left = x + "px"; tip.style.top = y + "px";
+    }
+    function hideTip() { tip.style.display = "none"; }
+
+    function toggleTheme() {
+        const r = document.documentElement;
+        const dark = r.getAttribute("data-theme") === "dark" ||
+            (!r.hasAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+        r.setAttribute("data-theme", dark ? "light" : "dark");
+    }
+</script>
+</body>
+</html>
