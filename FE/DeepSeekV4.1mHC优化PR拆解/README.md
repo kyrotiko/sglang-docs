@@ -39,9 +39,10 @@
 | 文档 | 内容 |
 | --- | --- |
 | [analysis/mhc_optimization_visual.html](analysis/mhc_optimization_visual.html) | 可视化优化对比：基线/优化链路切换、分层执行流、**内嵌 SVG 动画**（双泳道光点/暂停/重播/拖动/阶段跳转）、六组优化前后对比卡片、提交时间线、PR 落点；可离线打开 |
+| [analysis/mhc_dependency_visual.html](analysis/mhc_dependency_visual.html) | **依赖关系动画讲解**：层边界 MXFP8 handoff 数据流（MegaMoE / fused QKV / native WQKV 三种 destination）、模块依赖图（生产者/契约/消费端/能力探测/外部依赖/反向 fence）、契约不变量、对 PR 合入顺序的影响；可离线打开 |
 | [analysis/mhc_change_inventory.md](analysis/mhc_change_inventory.md) | 表 5 行与代码的逐项映射、提交清单、文件与函数级改动、env 开关、测试、与主线差异 |
 | [design/pr_split_plan.md](design/pr_split_plan.md) | PR 拆分方案、依赖图、每个 PR 的抽取边界/验证/风险、主线适配注意点、需要交给其他模块负责的 hunk |
-| [design/dependency_contracts.md](design/dependency_contracts.md) | **给其他模块同事讲依赖用**：mHC 依赖谁（运行库/能力属性/反向 fence）、谁依赖 mHC（`mxfp8_handoff` 契约与各消费端接入点）、PR 先后顺序与迁移状态 |
+| [design/dependency_contracts.md](design/dependency_contracts.md) | **给其他模块同事讲依赖用**：mHC 依赖谁（运行库/能力属性/反向 fence）、谁依赖 mHC（`mxfp8_handoff` 契约与各消费端接入点）、PR 先后顺序与迁移状态；§5 列出 **main `a231` 上尚未合入的消费端模块/文件/符号清单**（对齐用） |
 
 ## 待确认 / 待验证
 

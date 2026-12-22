@@ -1,6 +1,6 @@
 # mHC 模块的依赖与被依赖关系
 
-这份文档用于向其他模块的同事说明：**mHC PR 依赖谁、谁依赖 mHC、各模块需要接哪一行接口**。
+这份文档用于向其他模块的同事说明：**mHC PR 依赖谁、谁依赖 mHC、各模块需要接哪一行接口**。配套动画讲解见 [analysis/mhc_dependency_visual.html](../analysis/mhc_dependency_visual.html)。
 
 - 基准分支：`randgun/dsv41-perf-1202 @ fd5cd0a24d`
 - 当前迁移分支：`sglang-npu-dsv41-mhc @ perf/npu-dsv41-mhc`（基于 `origin/main @ a231680c80`）
@@ -109,3 +109,48 @@ mHC 只在运行时探测属性；其它模块合入时需要保留/提供这些
 | ✅ 已在 main，无需提 | `#1511` / `#53057` CANN V2 pre-mix | — |
 
 **PR 依赖顺序建议**：先合 mHC handoff 框架/生产者（本 PR 或拆出的 PR），再合 fused QKV / native WQKV / DeepGEMM MegaMoE / DSpark packed 的 PR（它们引用我们的 `mxfp8_handoff`）。如果下游模块 PR 先合，不要复制 `mxfp8_handoff.py`，应从本 PR rebase 或等本 PR 合并后 import。
+
+## 5. 当前 main `a231` 上缺失的 handoff 消费端模块（对齐用）
+
+> 结论：**真正调用 `take()` 消费 handoff 的代码目前都不在 main `a231` 上**；main 只有 mHC 生产者、`mxfp8_handoff.py` 契约和能力探测。探测不到消费端模块时，`npu_*_handoff_of()` 返回 `None`，自动走原量化路径。
+> 以下行号均指 1202 分支 `fd5cd0a24d`；main 状态按 `origin/main @ a231680c80` 检查。
+
+### 5.1 消费点对照表
+
+| 消费点 / 模块 | 1202 文件与符号 | main `a231` 状态 | 需要先具备的模块本体 / 依赖 |
+| --- | --- | --- | --- |
+| **fused decode QKV** | `python/sglang/srt/models/deepseek_v4.py`：`MQALayer._forward_prepare_v41f_qkv_lora()`（`:2131`）里调 `take(x, routed=False)`；能力属性 `self.use_v41f_qkv_lora`（`:1985` 初始化、`:2093` 置 True） | 函数和 `use_v41f_qkv_lora` 均为 0 命中 | DSv4.1 fused QKV-LoRA 本体（含 `deep_gemm.experimental.v41f_qkv_lora` 调用、QKV-LoRA 权重/布局）；只在 decode / target verify 使用 |
+| **native WQKV prefill** | `python/sglang/srt/models/deepseek_v4.py`：`_mxfp8_shared_input_quant()`（`:323`）、`MQALayer._npu_wqkv_native_mxfp8_mode()`（`:2946`）、`MQALayer._shared_native_prefill_mx_input()`（`:2988`）、`MQALayer._project_native_mx_activation()`（`:3027`）；调用 `take(x, routed=True)` + `handoff_sf_bytes()` | 以上符号全部 0 命中 | native WQKV reuse / prefill MX 输入路径（来自 `#138` 非 mHC 部分与 `#176`） |
+| **DeepGEMM-Ascend MegaMoE** | `python/sglang/srt/hardware_backend/npu/moe/deepgemm_prefill.py`：`_stage_tile()`（`:244`）里调 `take(x, buffer=sym_buffer, routed=True)`；整个文件约 368 行 | **`deepgemm_prefill.py` 文件不存在**；main 没有这个 provider | 见 5.2：DeepGEMM-Ascend MegaMoE provider 的权重打包、`_stage_tile`、配置与 dispatcher/graph 接入 |
+| **DSpark draft FFN** | 消费端和上面共用 `deepgemm_prefill.py::_stage_tile`；boundary 侧 `deepseek_v4_dspark.py` 的 `_draft_mhc_boundaries` + `npu_mega_moe_handoff_of(stage.mlp)`、`deepseek_v4_platform_stage.py` 的 `forward_with_mhc_state` / `_run_ffn` token-major identity | boundary 钩子已迁入当前 worktree；**真正消费的 `_stage_tile` 不在 main，所以仍不会命中** | 同 DeepGEMM-Ascend MegaMoE provider；另外 `#155` 的 DSpark FFN 接入依赖该 provider |
+| **DSpark packed boundaries（可选 PR-8）** | `python/sglang/srt/models/deepseek_v4_dspark.py`：`_packed_mhc_boundaries()`（`:1245`）、`_can_fuse_swa()`（`:354`）；`python/sglang/srt/models/deepseek_v4.py`：`_V41fQKVIndexCache`（`:1584`）；`environ.py`：`SGLANG_NPU_DSV41_QKV_PACK_MXFP8`（`:1337`） | 以上符号均 0 命中 | packed QKV / SWA 融合模块；还依赖 `PR-4`、`PR-5`、`PR-7` |
+| **反向 fence（不是 handoff 消费，但相关）** | `python/sglang/srt/models/deepseek_v4_platform_stage.py`：`fence_before_attn_post`（`:156`，调用 `wait_prefill_workspace_fence()` 在 `:188` / `:212`）；`deepseek_v4.py` 也在 `:200` 定义/导入、`:5401` 调用；目标实现在 `deepgemm_prefill.py::wait_prefill_workspace_fence()`（`:76`） | `fence_before_attn_post` 与 `wait_prefill_workspace_fence` 均 0 命中 | prefill workspace fence / MegaMoE provider（`#138`/`#181` 的 workspace/MoE 部分） |
+
+### 5.2 DeepGEMM-Ascend MegaMoE provider 缺的配套（不只是 `_stage_tile` 32 行）
+
+`#139` 里 `_stage_tile()` 接入 `take()` 的 diff 只有约 32 行，但它依赖的 provider 本体和配置都不在 main：
+
+| 文件 | 1202 中的作用 | main `a231` 状态 |
+| --- | --- | --- |
+| `python/sglang/srt/hardware_backend/npu/moe/deepgemm_prefill.py` | DeepGEMM-Ascend 的权重打包（`prepare_deepgemm_prefill_weights` / `pack_shared_weights`）、`_stage_tile`、`run_deepgemm_mega_moe`、`wait_prefill_workspace_fence` | 文件不存在 |
+| `python/sglang/srt/hardware_backend/npu/moe/config.py` | `AscendOpsConfig.fused_op_provider: str = "cann"`（`:42`），可选 `"deepgemm"`，并校验 `prefill == "fused_op"` | main 的 `AscendOpsConfig` 在 `python/sglang/srt/layers/moe/utils.py:151`，**没有 `fused_op_provider` 字段** |
+| `python/sglang/srt/layers/moe/token_dispatcher/ascend_ops.py` | 按 `fused_op_provider == "deepgemm"` 选择 DeepGEMM provider（dispatch / combine / 权重准备等） | main 的 `ascend_ops.py` 只有 CANN fused_op 路径，无 deepgemm 分支 |
+| `python/sglang/srt/hardware_backend/npu/moe/mega_moe.py` | 1202 中作为 provider 适配层；main 同名文件是 **CANN MegaMoE** 适配（`_get_symm_buffer` / `run_mega_moe`），不是 DeepGEMM provider | 文件存在，但内容不同，不是 handoff 要写的那个 consumer |
+| `python/sglang/srt/hardware_backend/npu/graph_runner/breakable_npu_graph_backend.py`、`python/sglang/srt/layers/moe/mega_gate.py`、`python/sglang/srt/hardware_backend/npu/quantization/fp4_moe_methods.py`、`python/sglang/srt/arg_groups/fields/exec_.py`、`python/sglang/srt/models/deepseek_v2.py` | 1202 中引用 `deepgemm_prefill` / `fused_op_provider` 的 provider 选择、权重打包、图接入等配套 | main 没有对应 deepgemm provider 分支/配置 |
+
+因此 main 上 producer 侧的能力探测：
+
+```python
+_stages_through_the_buffer(moe)
+# 检查 dispatcher.moe_ascend_ops_config.fused_op_provider == "deepgemm"
+```
+
+在 main 上永远返回 `False`；即使 main 的 CANN `mega_moe.py` 也定义了 `_mega_moe_symm_buffer`，`mega_moe_destination()` 仍然返回 `None`，不会挂 handoff。
+
+### 5.3 对齐时要确认的问题
+
+1. **消费端模块 PR 的基线**：fused QKV、native WQKV、DeepGEMM-Ascend MegaMoE、packed QKV 分别由哪个 PR 把模块本体带进 main？是否已有分支可以直接作为我们加 `take()` 的基线？
+2. **消费端 hunk 归属**：建议由我们提供消费端 `take()` / `fallback_scale_alg()` 改动及测试，但放在对应模块 PR/堆叠 PR 上；如果要求和 mHC 放同一个分支/PR，则需要把上面 5.1/5.2 的模块本体一起带入，范围从 mHC 扩大到多个模块（不推荐）。
+3. **能力属性命名必须保持稳定**：`use_v41f_qkv_lora`、`_npu_wqkv_native_mxfp8_mode()`、`fused_op_provider == "deepgemm"`、`_mega_moe_symm_buffer`；如果其他模块改名，要同步更新 mHC 侧的 `npu_attention_handoff_of` / `mxfp8_handoff.py` 探测。
+4. **fallback 数值一致性**：消费端 miss 路径必须传 `scale_alg=fallback_scale_alg()`（`SCALE_ALG_CEIL = 1`），与 `mega_mhc` epilogue 相同。
+5. **反向 fence**：`fence_before_attn_post → wait_prefill_workspace_fence()` 归 prefill workspace / MoE PR，不放进 mHC PR。
