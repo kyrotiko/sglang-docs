@@ -23,7 +23,8 @@
 | 目标机器 / 容器 | 是 | MindIE-Agent 已注册 alias 或 `[user@]host:port`；容器名由用户提供或目标配置的默认绑定给出；若用户只给镜像未给容器名，视为授权 E0 新建唯一命名的隔离容器（不覆盖/重建已有容器）。不得按芯片名猜目标 |
 | 权重路径 | 否 | 目标机器上的模型目录；由用户提供或从目标配置/挂载解析，不假设固定根目录；缺失时可由用户提供来源下载并校验 |
 | 代码仓库 | 否 | 默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 知识库 `https://gitcode.com/cann/cannbot-knowledge.git` @ `master`、SGLang 知识库 `https://gitcode.com/pengpengR/sglang-kb.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 匹配目标 CANN 版本的分支（如 `9.2.0`，无匹配分支才用 `master`）；允许用户覆盖 URL/fork/ref；E0 负责在目标容器内拉取/检出或复用干净检出 |
-| NPU 访问模式 | 否 | `shared`（走 HostQueue lease）或 `exclusive`（用户确认机器独享，无需租约）；未说明时询问一次，未知默认 `shared`；记录到 `CONTEXT.md` |
+| NPU 访问模式 | 否 | `shared`（走 HostQueue lease）、`exclusive`（用户确认机器独享，无需租约）或 `static-only`（用户显式要求只读/不执行 NPU 计算，跳过 lease/NPU 计算并记录 `lease: not_required (static_only: no NPU compute)`，不冒充 `exclusive`）；未说明时询问一次，未知默认 `shared`；记录到 `CONTEXT.md` |
+| 停止阶段 `stop_after` | 否 | 可选阶段边界（如 `S1` / `S2` / `S3 basic smoke`）；到达后记录 `status: done` 并停止，不自动推进；写入 `STATE.md` / `ENDSTATE.md` |
 | 工作根 `<work_root>` | 否 | **目标容器内**可写目录（容器本地文件系统，不默认挂载宿主机）；E0 解析并写入 `CONTEXT.md`，不写死绝对路径；如用户显式要求宿主持久化，按其提供的精确额外挂载规格执行 |
 | 源码仓库（目标机内路径）+ commit | 否 | 默认要求用户确认；记录到 `CONTEXT.md`，未指定时先探测并让用户确认基线 |
 | 工作负载与 SLO | 否 | prompt/output tokens、并发、前缀复用、TTFT/TPOT、目标吞吐；未给时在 S0 与用户确认或采用已有仓库脚本规格并明确标注 |
@@ -100,16 +101,16 @@
 
 ### S2 ADAPT
 
-1. 委派适配 worker（干净上下文）：读取 `MODEL_CONTRACT.md` 的差距清单与权重命名/量化布局；对照 SGLang `python/sglang/srt/models/` 现有实现，逐项完成模型类/权重映射/量化算子/配置字段/processor 适配。
-2. 先做 CPU 可验证检查（配置解析、导入、权重键映射、small-shape CPU 单测），再同步改动到目标机 `$REPO`（`remote_ApplyPatch` / `remote_Edit` / `remote_Write`）；记录 patch 文件、SHA256 与 commit。
-3. 运行 G1 loader 证据采集（见 `references/gates.md`）；更新 `reports/gates.md` 与 `STATE.md`。若无法通过且缺外部条件，转 `blocked` 并写清原因。
+1. 委派适配 worker（干净上下文）：读取 `MODEL_CONTRACT.md` 的差距清单与权重命名/量化布局；对照 SGLang `python/sglang/srt/models/` 现有实现，逐项完成模型类/权重映射/量化算子/配置字段/processor 适配。**最小可用路径优先**：先用默认/auto KV cache、可用浮点 attention 路径和文本路径跑通基础加载/服务，不要把 checkpoint 量化元数据中的 INT8/FA 字段直接变成强制 CLI 参数；高级特性记录为后续 work order。
+2. 先做 CPU 可验证检查（配置解析、导入、权重键映射、small-shape CPU 单测），再同步改动到目标机 `$REPO`（`remote_ApplyPatch` / `remote_Edit` / `remote_Write`）；记录 patch 文件、SHA256 与 commit。**模型类/config/key 映射/量化 scheme/算子适配属于适配工作**；遇到报错按“报错 → 查知识库/源码/算子目录 → 打补丁 → 重测”循环，不把首个不支持直接当 blocker。
+3. 运行 G1 loader 证据采集（见 `references/gates.md`）；更新 `reports/gates.md` 与 `STATE.md`。只有真正缺权限/权重/硬件/驱动等外部阻塞，或记录完整适配尝试/预算耗尽后才转 `blocked` 并写清原因。
 
 ### S3 BASELINE
 
 1. **写启动入口**：先读模型在 `sglang/docs/cookbook/` 的推荐配置（仓库 `cookbook-first` 规则）；遵循工作区/文档仓的脚本规范（若存在则放进其 `scripts/<完整模型名>/serve/{mix,pd}/`，否则放在 `<run_id>/scripts/` 并记录）；显式 `REPO`、`MODEL`、`PYTHONPATH`、环境变量、`exec python3 -m sglang.launch_server`（端口按约定/约定默认）；同步到目标机并核对 `sha256sum`；记录 `start.argv` 采集方式。
-2. **按访问模式启动**：`shared` 用 `mindie lease run <target> --container <c> --count <N> --service-port auto --wait 60 --background --timeout <s> -- <启动命令>`；`exclusive` 在授权容器内用对应容器的托管后台作业启动（记录 job/pid/log/端口）；两种方式都等待就绪日志并 curl `/health`（或 `/health_generate`）。
-3. **G1–G4 执行**：按 `references/gates.md` 逐项产出证据并更新 `reports/gates.md`；G4 需真实 tokenizer 探针、指标快照与 trial 元数据。
-4. **失败回路**：失败时停在当前门，采集日志/错误码 → `mindie dbg decode-code/triage/exception/sanitize` + `kb_query` → 委派分诊 worker 给最小修复 → 从最早失败门重跑；每次尝试新建 `trials/<id>/`，不覆盖历史。
+2. **按访问模式启动**：`shared` 用 `mindie lease run <target> --container <c> --count <N> --service-port auto --wait 60 --background --timeout <s> -- <启动命令>`；`exclusive` 在授权容器内用对应容器的托管后台作业启动（记录 job/pid/log/端口）；两种方式都等待就绪日志并 curl `/health`（或 `/health_generate`）。**首次拉起使用最小路径**：默认/auto KV cache，文本优先，关闭 graph/spec/DSpark/optional quantized attention；验证 `/health`、`/server_info` 和一个简单文本请求后，再逐项启用高级特性并回归。
+3. **G1–G4 执行**：按 `references/gates.md` 逐项产出证据并更新 `reports/gates.md`；G4 需真实 tokenizer 探针、指标快照与 trial 元数据。G2 独立参考缺失时记录 `unverifiable` 并请用户确认；在用户明确接受该缺口时，可继续基本服务 smoke，但不得声称数值通过。
+4. **失败回路**：失败时停在当前门，采集日志/错误码 → `mindie dbg decode-code/triage/exception/sanitize` + `kb_query` → 委派分诊/适配 worker 给最小修复（模型/loader/quant/kernel/config）→ 从最早失败门重跑；每次尝试新建 `trials/<id>/`，不覆盖历史。不要在首个启动/适配报错处直接停止。
 5. 全部通过后记录 baseline KPI（TTFT/TPOT/吞吐/指标）、profile 路径与 trial 证据，转 S4 CEILING；此时不得开始任何调优。
 
 ### S4 CEILING（性能上限评估与目标基线锁定，优化前）
@@ -159,13 +160,18 @@
 
 ## 7. 首个实机测试（Skill 验收）
 
-按 [实机穿刺计划](../validation/pilot_a3_minimax_m3_1_w4a8.md) 在 A3 214/212 上验证：
+2026-12-24 基础文本 bring-up 已在 A3 2.4 + B091 + 全新隔离容器/Codex 会话上实测跑通，详见 [基础 bring-up 实测结果](../validation/basic_bringup_result_2026-12-24.md)：
 
-- **E0**：在未安装 MindIE-Agent 的环境验证自动安装/接入与 `mindie doctor` OK；验证隐私修复路径；验证目标机注册、主机指纹校验、容器/挂载/权重/仓库检查与证据记录；
-- `/npu-model-bringup` 能否从自然语言参数完成 S0 并产出完整状态文件与预检结论；
-- S1 能否从权重目录与多源参考产出带来源/置信度的 `MODEL_CONTRACT.md` / `REFERENCES.md`（无独立参考时正确标 `G2 unverifiable`）；
-- S2 是否能对准 `MiniMax-M3.1-Flash-W4A8` 与现有 `minimax_m3` 实现给出真实差距；
-- S3/S5 的按访问模式启动、G1–G4 证据、停止裁决是否诚实（失败时给出分诊与 `blocked` 而不是假通过）；
-- S4 CEILING 是否在优化前产出 `PERF_CEILING.md`（L0/L1/L2 或显式 provisional、microbench 证据与 hash、trace 对账）并在 `ENDSTATE.md` 锁定 metric/workload/precision/topology/`target_ratio`/目标 SLO；
-- 中断后 resume 是否从 `STATE.md` 正确恢复；
-- S6 交付物、脚本回流、KB distill/lint/redact 是否齐全。
+- 已完成 E0 环境自举（含 MindIE 安装/隐私修复/SSH/容器/权重/仓库核对）与 S0/S1 预检、契约、算子目录；
+- G1 8 rank 真实加载通过（88420 源 key = 87777 加载 + 120 可选 FA + 523 文本路径视觉排除，必需缺失 0）；
+- 最小文本服务 TP8 成功拉起，`/health`、`/server_info`、`/generate`、`/v1/chat/completions` HTTP 200，基本 chat 请求返回 `1+1=2`；
+- G2 缺独立参考，显式记录 `unverifiable`；G3/G4 基础范围通过；服务已清理；
+- 当前用户确认 SGLang 只做文本，多模态/视觉塔不作为当前验收范围；
+- 产出 4 个最小适配补丁（loader/CLI/ModelSlim Ascend runner/OAI activation），并发现、修复了 skill 的最小路径、报错适配循环、static-only/stop_after 与 G2 非阻塞规则。
+
+仍需按 [实机穿刺计划](../validation/pilot_a3_minimax_m3_1_w4a8.md) 继续验收：
+
+- 独立 G2 参考；
+- INT8 KV/attention/indexer/FAKQuant、DSpark/投机、NPU Graph、prefix/cache、PD/Router 等高级特性（逐项启用并回归）；
+- S4 CEILING 在优化前产出 `PERF_CEILING.md`（L0/L1/L2 或显式 provisional、microbench 证据与 hash、trace 对账）并锁定 `ENDSTATE.md`；
+- S5/S6 收敛、交付、脚本回流、KB distill/lint/redact。

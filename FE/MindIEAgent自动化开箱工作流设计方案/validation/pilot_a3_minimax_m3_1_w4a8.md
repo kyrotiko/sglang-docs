@@ -2,7 +2,7 @@
 
 **简体中文** · [架构总览](../architecture.html) · [总体设计](../design/mindie_bringup_workflow_design.md) · [Skill 设计](../design/npu-model-bringup-skill-design.md)
 
-> 状态：待上机执行。目标是在 A3 共享机上首次跑通 `/npu-model-bringup` 状态机，检验门禁、租约、证据与交付链路，不预设必须一次收敛。
+> 状态：历史穿刺计划已保留；2026-12-24 已在 A3 2.4 + B091 上完成基础文本 bring-up 实测，详见 [基础 bring-up 实测结果](basic_bringup_result_2026-12-24.md)。目标是在 A3 机器上跑通 `/npu-model-bringup` 状态机，检验门禁、证据与交付链路，不预设必须一次收敛。
 >
 > 说明：本文件是当前环境的一份**具体试点实例**（含实际主机地址、代理、容器名与路径）；通用设计、skill 与模板使用占位参数，不包含任何个人机器信息。
 
@@ -162,3 +162,15 @@ sglang-docs/scripts/MiniMax-M3.1-Flash-W4A8/serve/mix/serve.sh
 - `sim` 对 `minimax-m3.1-flash` + A3 + `w4a8` 的认证覆盖可能不足：记录档位（`structural_probe`/`counterfactual_hypothesis`），不要伪称认证值。
 - 模型是 W4A8 + 多模态 `minimax_m3_vl` 架构，SGLang Ascend 侧可能缺量化算子/权重映射/dspark 支持：在 S1/S2/G1 阶段如实暴露，不绕过。
 - 远端工具经 SOCKS5：先验证 `mindie probe`/`remote_Bash` 可用再开始；不要在未验证时假设主机可达。
+
+## 7. 2026-12-24 基础文本 bring-up 实测摘要
+
+详见 [basic_bringup_result_2026-12-24.md](basic_bringup_result_2026-12-24.md)。
+
+- 目标：A3 `199.17.2.4`，镜像 `cann9.2.0-a3-B091`，容器 `bringup-m31-basic-20261224T062721Z-107ade`
+- 范围：E0 → S0 → S1 → S2(G1) → S3 基础文本服务 smoke；`stop_after=S3 basic smoke`，未进入 S4/S5
+- 结果：G1 PASS（8 TP rank，88420 源 key = 87777 加载 + 120 可选 FA + 523 文本路径视觉排除，必需缺失 0）；G2=`unverifiable`（用户接受）；G3/G4 基础范围 PASS；服务优雅停止并清理
+- 基本 chat 请求返回：`<mm:think>We need answer only number. 1+1=2.</mm:think>2`
+- 适配：4 个最小补丁（ModelSlim 基础 loader、CLI `%`、Ascend MoE runner、MiniMax OAI activation），组合补丁 SHA256 `051280875cf290cd59bcad3f4f1a30558a43aae2083a21dc61a43a12fee2b7d8`
+- 当前用户确认 SGLang 只做文本，多模态/视觉塔暂不纳入验收
+- 后续：补独立 G2 参考，逐项启用文本相关高级特性（INT8 KV/attention/indexer、DSpark、graph、prefix/cache、PD/Router 等）并做回归，再进入 S4 CEILING

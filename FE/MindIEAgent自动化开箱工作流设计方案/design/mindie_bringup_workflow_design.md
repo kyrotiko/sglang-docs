@@ -34,6 +34,7 @@
 - 不自动重建/删除用户声明的容器，不修改其他用户的进程、容器或共享环境，不升级驱动/CANN。
 - 不在没有证据时宣称通过或达标；无法推进时以明确 blocker 结束，而不是伪造成功率。
 - 第一版只覆盖**单机 A3 混部**；双机/PD 分离、A5 作为后续扩展，通过同一状态机与门禁定义扩展。
+- 当前 SGLang 开箱优先**文本路径**；多模态/视觉塔不作为当前验收范围（2026-12-24 用户确认）。文本路径可使用 `--language-model-only` 等原生开关排除视觉权重，但必须逐项记录排除项与适用边界。
 
 ### 1.3 角色与边界
 
@@ -285,7 +286,7 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 
 ## 7. 失败与恢复
 
-- **分诊回路**：门禁失败 → 收集报错/日志/退出码 → `mindie dbg`（`decode-code`/`triage`/`exception`/`sanitize`）+ KB 错误签名 → 假设 → 最小修复 → 重跑最早失败门并追加记录。达到单阶段重试/预算上限仍无法推进时，写 `blocked` 并给出可操作建议。
+- **分诊回路**：门禁失败 → 收集报错/日志/退出码 → `mindie dbg`（`decode-code`/`triage`/`exception`/`sanitize`）+ KB 错误签名 → 假设 → 最小修复 → 重跑最早失败门并追加记录。**模型/loader/量化/算子/启动类报错是 S2/S3 适配输入，不是自动 blocker**：先查知识库/源码/算子目录并实现最小适配补丁，再重试；只有真正缺权限/权重/硬件/驱动等外部阻塞，或记录完整适配尝试与预算耗尽后才写 `blocked`。达到单阶段重试/预算上限仍无法推进时，写 `blocked` 并给出可操作建议。
 - **恢复（resume）**：新会话先读 `STATE.md`、`CONTEXT.md`，核对目标上实际进程/lease/产物是否与记录一致；从上一次**证据校验通过**的阶段继续，不假设中断前阶段已完成；不重复已通过的昂贵试验。
 - **不确定结果**：远端写/命令返回 result unknown 时先对账（读回文件/日志/进程状态）再决定是否重试，避免盲目重放。
 - **长任务**：`lease run --background` 或 MindIE 托管 job；SSH 断线不应导致进程被杀（与 `$HOME/logs` 记录保持一致）。
@@ -295,12 +296,13 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 ## 8. 试点与验收
 
 - **试点实例**：A3 目标机 + 授权容器，模型 `MiniMax-M3.1-Flash-W4A8`（具体机器地址、代理、容器与路径只记录在 [validation/pilot_a3_minimax_m3_1_w4a8.md](../validation/pilot_a3_minimax_m3_1_w4a8.md) 的实例参数中，不应写入通用流程或 skill）。`sglang` 仓库已有 `minimax_m3.py` / `minimax_m3_vl.py` / `minimax_common` / `dspark_minimax.py`，先判断现有实现与 W4A8 权重/配置的差距。
+- **已完成的实测**：2026-12-24 在 A3 2.4 + B091 镜像 + 全新隔离容器/Codex 会话上完成基础文本 bring-up：E0/S0/S1/S2(G1) 与 S3 基础文本服务 smoke 跑通，G1=pass、G2=unverifiable、G3/G4 基础范围 pass；产出 4 个最小适配补丁，并验证 TP8 服务响应 `1+1=2` 后干净退出。完整证据、补丁和剩余 gap 见 [validation/basic_bringup_result_2026-12-24.md](../validation/basic_bringup_result_2026-12-24.md)。当前按用户要求只做文本路径，多模态不纳入当前验收。
 - **流程本身的验收**（详见 [validation/pilot_a3_minimax_m3_1_w4a8.md](../validation/pilot_a3_minimax_m3_1_w4a8.md)）：
   0. E0 能在未安装 MindIE-Agent 的环境完成安装/接入并输出 `mindie doctor` OK；能完成目标机注册、主机指纹校验、容器/挂载/权重/仓库核对，证据写入 `CONTEXT.md`；
   1. S0 在目标机产出完整 `CONTEXT.md`/`ENDSTATE.md`，预检结论与真实机器一致；
   2. S1 能产出带来源/置信度的 `MODEL_CONTRACT.md` 与多源 `REFERENCES.md`（含独立参考或显式 `G2 unverifiable` 决策）；
-  3. S2 能给出差距清单并完成可加载的适配（或其阻塞原因明确）；
-  4. S3 能按访问模式启动服务并通过 G1–G4（失败时能给出真实分诊结论，而不是假通过）；
+  3. S2 能给出差距清单并完成可加载的适配（或其阻塞原因明确）；报错时按适配循环继续修复，不把首个错误当 blocker；
+  4. S3 能按访问模式启动服务并通过 G1–G4（失败时能给出真实分诊结论，而不是假通过）；首次拉起使用最小路径（默认/auto KV cache、文本优先、关闭高级特性）；
   5. S4 CEILING 能在优化前产出 `PERF_CEILING.md`（L0/L1/L2 或显式 provisional 缺口、microbench 证据与 trace 对账），并在 `ENDSTATE.md` 锁定 metric/workload/precision/topology/`target_ratio`/目标 SLO；
   6. S5 能在锁定的上限与工作负载上产出 baseline profile、缺口分解与至少一轮有证据的优化/对照；
   7. 中断后能从 `STATE.md` 恢复，不重复已完成门禁；
