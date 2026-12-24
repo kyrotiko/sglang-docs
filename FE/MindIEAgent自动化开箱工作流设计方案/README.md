@@ -9,7 +9,7 @@
 ## 当前状态
 
 - 架构总览、总体设计、skill 契约和首次实机穿刺计划已落盘。
-- 开箱 skill 实现在 `sglang` 仓 `.agents/skills/npu-model-bringup/`（当前工作区 `.claude/skills/npu-model-bringup` 已挂接，便于直接调用 `/npu-model-bringup`）；包含 **E0 环境自举**：初始化只收集必要信息（模型/权重来源、目标机器、已有容器或镜像、仓库/ref、NPU 共享/独享模式），随后自动检查/安装 MindIE-Agent 并接入当前客户端、配置/注册目标机器、按需新建隔离容器（默认只把用户指定的模型目录只读挂载，不默认挂载宿主机 `/home` 等路径，调试产物留在容器本地）、拉取并检出 SGLang 主仓与 kernel 仓 `main`、核对容器/挂载/权重，之后才进入模型开箱状态机。
+- 开箱 skill 实现在 `sglang` 仓 `.agents/skills/npu-model-bringup/`（当前工作区 `.claude/skills/npu-model-bringup` 已挂接，便于直接调用 `/npu-model-bringup`）；包含 **E0 环境自举**：初始化只收集必要信息（模型/权重来源、目标机器、已有容器或镜像、仓库/ref、NPU 共享/独享模式），随后自动检查/安装 MindIE-Agent 并接入当前客户端、配置/注册目标机器、按需新建隔离容器（默认只把用户指定的模型目录只读挂载，不默认挂载宿主机 `/home` 等路径，调试产物留在容器本地）、拉取并检出 SGLang 主仓、kernel 仓 `main`、CANN 知识库 `cannbot-knowledge` `master`、SGLang 知识库 `sglang-kb` `main` 与 CANN 算子库 `ops-transformer`（匹配 CANN 版本的分支，如 `9.2.0`）、核对容器/挂载/权重；之后先执行 **S1 CONTRACT**（产出 `MODEL_CONTRACT.md`、`REFERENCES.md` 与 `OPERATOR_CATALOG.md`：结构/权重与驱动契约、来源/置信度、适配差距、多源参考输出与容差计划、已有算子/内核能力与缺口），再进入适配与开箱状态机。
 - 首次实机穿刺：A3 目标机 + 授权容器，试点模型 **MiniMax-M3.1-Flash-W4A8**；具体机器地址、代理、容器名与路径属于实例环境参数，只记录在 [validation/pilot_a3_minimax_m3_1_w4a8.md](validation/pilot_a3_minimax_m3_1_w4a8.md)，通用设计与 skill 不包含任何个人机器信息，目标是可在全新机器上按 E0 从零跑通。
 
 ## 目录

@@ -15,16 +15,17 @@
 - 模型名/权重目录（目标机器上的 `<weights_path>`；权重缺失时可提供 Hugging Face / ModelScope 等来源与 revision）
 - 目标环境（目标 Ascend 主机；已有容器名，或用户授权用于新建隔离容器的镜像；主机地址、SSH 配置、容器名/镜像、挂载由用户提供或从目标配置解析；**默认只把用户指定的模型目录只读挂载进容器，不默认挂载宿主机 `/home`、工作/证据目录或其他用户数据路径**；工具自动挂载的编译器缓存目录如 ccache/compile cache 属于可接受的运行时挂载；**NPU 访问模式**：`shared` 走 HostQueue lease，或 `exclusive` 用户确认独享、无需租约）
 - 工作负载与 SLO（输入/输出长度、并发、前缀复用、TTFT/TPOT/吞吐约束、精度验收集）
-- 代码仓库（默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main` 与 kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`，允许用户覆盖 URL/fork/ref；E0 负责在目标容器内拉取/检出或复用干净检出）
+- 代码仓库（默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 知识库 `https://gitcode.com/cann/cannbot-knowledge.git` @ `master`、SGLang 知识库 `https://gitcode.com/pengpengR/sglang-kb.git` @ `main`，以及 CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 与目标 CANN 版本匹配的分支（如 9.2.0；无匹配分支才用 master）；允许用户覆盖 URL/fork/ref；E0 负责在目标容器内拉取/检出或复用干净检出，知识库与算子库作为 SGLang/Ascend 领域只读参考）
 
 工作流自动完成：
 
-0. **E0 环境自举**：在全新机器上也可从零开始：初始化时只向用户收集缺失的必要信息（模型、目标机器、镜像或已有容器、权重路径/来源、仓库/ref、可选工作负载与 SLO），不要求用户预装 MindIE-Agent 或手工配置环境；检查本机 Python>=3.11/git/curl 等前置条件；检查/安装 MindIE-Agent（官方安装脚本，或源码构建离线回退）并接入当前客户端，`mindie doctor` 必须 OK；配置/注册目标机器（SSH/代理/主机指纹校验、`host add`、`probe`）；核对目标容器、挂载、权重与源码仓库身份，缺失时按用户授权创建新的隔离容器、拉取 SGLang/kernel 仓库并检出默认 `main`（不覆盖已有 dirty 检出）、按需下载权重并校验。任何一项无法在权限内修复则以明确 blocker 结束，不进入后续阶段。
+0. **E0 环境自举**：在全新机器上也可从零开始：初始化时只向用户收集缺失的必要信息（模型、目标机器、镜像或已有容器、权重路径/来源、仓库/ref、可选工作负载与 SLO），不要求用户预装 MindIE-Agent 或手工配置环境；检查本机 Python>=3.11/git/curl 等前置条件；检查/安装 MindIE-Agent（官方安装脚本，或源码构建离线回退）并接入当前客户端，`mindie doctor` 必须 OK；配置/注册目标机器（SSH/代理/主机指纹校验、`host add`、`probe`）；核对目标容器、挂载、权重与源码仓库身份，缺失时按用户授权创建新的隔离容器、拉取 SGLang/kernel 仓库（默认 `main`）、CANN 知识库 `cannbot-knowledge`（默认 `master`）、SGLang 知识库 `sglang-kb`（默认 `main`）与 CANN 算子库 `ops-transformer`（匹配目标 CANN 版本的分支，如 `9.2.0`）、按需下载权重并校验（不覆盖已有 dirty 检出）。任何一项无法在权限内修复则以明确 blocker 结束，不进入后续阶段。
 1. **S0 预检**：环境/容器/权重/精度方向/dispatch 可用性检查，查询知识库，估算 `M_fit` 与物理上限，写死门禁阈值。
-2. **S1 适配**：分析模型结构与 SGLang 现有实现差距，完成模型代码/权重加载/配置适配，通过 G1 loader 门。
-3. **S2 基线**：按仓库规范写启动脚本，租约内启动服务，依次通过 G2 数值、G3 状态/图/投机、G4 serving 门。
-4. **S3 收敛**：profiling → 缺口分解 → L1/L2/L3 分级优化 → 实验台账记录 → 合并重测，直到满足停止条件。
-5. **S4 交付**：保存报告、脚本、补丁、实验记录；把可复用结论回流本地知识库并做 lint/redact。
+2. **S1 模型契约与参考源**：读权重目录自带配置/量化描述/tokenizer/chat template/索引与 safetensors header，对照 SGLang/vLLM-Ascend/HF/cannbot-knowledge/算子参考实现，产出 `MODEL_CONTRACT.md`（结构、权重与驱动契约、来源/置信度、适配差距）与 `REFERENCES.md`（多源黄金参考输出、提示、容差计划）；CPU 仿真只作性能先验，不作数值参考。没有独立参考时显式标注 `G2 unverifiable` 并请用户决定。
+3. **S2 适配**：按契约差距清单完成模型代码/权重加载/配置适配，通过 G1 loader 门。
+4. **S3 基线**：按仓库规范写启动脚本，按访问模式启动服务，依次通过 G2 数值、G3 状态/图/投机、G4 serving 门。
+5. **S4 收敛**：profiling → 缺口分解 → L1/L2/L3 分级优化 → 实验台账记录 → 合并重测，直到满足停止条件。
+6. **S5 交付**：保存报告、脚本、补丁、实验记录；把可复用结论回流本地知识库并做 lint/redact。
 
 ### 1.2 非目标
 
@@ -74,7 +75,8 @@ L3 目标环境（用户指定的 Ascend 主机/容器）
 | 模块 | 自建判据 / 语义 | 使用底座 | 主要产物 |
 | --- | --- | --- | --- |
 | 预检 | SGLang↔torch_npu↔CANN 兼容矩阵；权重/量化/架构兼容判定；容量 `M_fit` 与物理上限 | `check env/checkpoint`、`sim` | `ENDSTATE.md`、预检表 |
-| 知识 | SGLang local 域检索路由；条件匹配判 `apply` / `reference` | `kb`、MCP `kb_query` / `kb_explain` | `CONTEXT.md` 中 pinned refs |
+| 知识 | SGLang local 域检索路由；条件匹配判 `apply` / `reference` | `kb`、MCP `kb_query` / `kb_explain`、`cannbot-knowledge` 只读参考 | `CONTEXT.md` 中 pinned refs |
+| 模型契约 | 从权重目录自带 config/量化/自带代码/tokenizer/索引+safetensors header 与 SGLang/vLLM/HF/知识库参考，提取结构、权重与驱动契约、来源/置信度、适配差距；规划多源黄金参考与容差；查询已有算子/内核能力 | safetensors header/文件解析、AutoConfig/tokenizer 探测、多源参考实现、`cannbot-knowledge`/`sgl-kernel-npu` 算子检索、目标运行时探测、`mindie kernel`/`profiler inspect-op*` | `MODEL_CONTRACT.md`、`REFERENCES.md`、`OPERATOR_CATALOG.md` |
 | 模型适配 | 模型结构/权重加载/配置差异分析与 patch（agent 核心工作） | `remote`（读写/补丁/搜索） | 模型代码 patch、G1 证据 |
 | 启动配置 | cookbook / 参考配置 → Ascend flag、并行与 graph 模式选择 | `remote`、`lease` | `serve.sh`、`start.argv` |
 | 数值验证 | 参考对齐（logits/输出/精度切片）、阈值预注册 | `remote`、`kernel`（按需） | G2 报告与原始对比 |
@@ -115,25 +117,34 @@ L3 目标环境（用户指定的 Ascend 主机/容器）
 ### 3.1 阶段划分
 
 ```text
-E0 ENVIRONMENT ─► S0 PREFLIGHT ─► S1 ADAPT ─► S2 BASELINE ─► S3 CONVERGE ─► S4 DELIVER
-      │                │              │             │               │
-      └─ blocker ◄─────┴─ blocker ◄───┴─ 失败分诊 ◄─┴─ G1-G4 失败 ──┴─ budget/硬件墙/blocked
+E0 ENVIRONMENT ─► S0 PREFLIGHT ─► S1 CONTRACT ─► S2 ADAPT ─► S3 BASELINE ─► S4 CONVERGE ─► S5 DELIVER
+      │                │               │              │             │               │
+      └─ blocker ◄─────┴─ blocker ◄────┴─ 契约/参考缺失 ┴─ 失败分诊 ◄─┴─ G1-G4 失败 ──┴─ budget/硬件墙/blocked
 ```
 
 | 阶段 | 进入条件 | 关键动作 | 退出条件 |
 | --- | --- | --- | --- |
 | **E0 ENVIRONMENT** | `/npu-model-bringup` 启动（新会话/环境可能漂移时必须执行） | 检查 MindIE-Agent 是否存在并 `mindie doctor`；未安装则按官方/源码离线回退路径安装并接入当前客户端；检查/配置 SSH（含代理/主机指纹校验）并 `host add`/`probe`；核对容器、挂载、权重、源码仓库与 NPU/lease 状态 | 所有 E0 检查通过并把环境证据写入 `CONTEXT.md`；否则记录精确检查项/命令输出与修复建议，以 `blocked` 结束 |
-| **S0 PREFLIGHT** | E0 通过，用户提供模型/目标/工作负载 | 初始化 `work/<run_id>/` 与状态文件；运行 env/checkpoint 预检与 `sim`；查询知识库；**先把 G2 阈值、工作负载和停止目标写入 `ENDSTATE.md`** | 预检通过，或记录明确 blocker 并以 `blocked` 结束 |
-| **S1 ADAPT** | S0 通过 | 对比模型 `config.json`/量化描述与 SGLang 实现；编写模型代码/权重映射/配置 patch；CPU 侧单测；同步到目标仓库 | G1 loader 门通过；否则在 S1 内迭代或阻塞 |
-| **S2 BASELINE** | G1 通过 | 写 `serve.sh`（按 `scripts/<Model>/serve/mix/` 规范）；按访问模式启动基线服务（`shared` 走 lease，`exclusive` 在授权容器内托管后台作业）；依次执行 G2/G3/G4；失败进入分诊修复回路 | G1–G4 全通过，得到基线 KPI 与 trial 证据 |
-| **S3 CONVERGE** | G1–G4 通过 | **优先复用 MindIE-Agent `mindie-swarm` 作为优化执行引擎**（若当前宿主可用且用户允许；传入已锁定的 ENDSTATE/工作负载/G2–G4 回归契约/`target_ratio`/工作目录；不可用时执行内置裁剪版循环）：采集 baseline profile → 缺口分解 → L1/L2/L3 优化 → 回归子集 → AB/BA → 合并重测；每轮更新 `BOTTLENECKS.md` 与实验台账 | 达到停止门（见 3.4）或预算/硬件墙/阻塞 |
-| **S4 DELIVER** | 停止裁决完成 | 停服、释放租约、清理临时进程；同步脚本/补丁回仓库；写最终报告；`kb distill` + lint/redact；更新验证记录 | 交付物完整、可复现、无残留进程/租约 |
+| **S0 PREFLIGHT** | E0 通过，用户提供模型/目标/工作负载 | 初始化 `work/<run_id>/` 与状态文件；运行 env/checkpoint 预检与 `sim`；查询知识库；写先工作负载、停止目标与 G2 阈值草案到 `ENDSTATE.md` | 预检通过，或记录明确 blocker 并以 `blocked` 结束 |
+| **S1 CONTRACT** | S0 通过 | 读权重目录自带 config/量化描述/自带代码/tokenizer/chat template/索引与 safetensors header；对照 SGLang/vLLM/HF/cannbot-knowledge/算子参考实现；产出 `MODEL_CONTRACT.md`（结构+权重/量化布局+驱动契约+来源/置信度+适配差距）与 `REFERENCES.md`（多源黄金参考输出/提示/容差计划）；检索并产出 `OPERATOR_CATALOG.md`（所需算子 vs 现有 `sgl_kernel_npu`/SGLang/CANN/KB 算子卡/目标镜像运行时能力及内核工单）；锁定 G2/G3 参考与阈值 | 契约字段都有来源/置信度；算子目录记录候选/约束/可用性与缺口；至少一个独立数值参考或显式 `G2 unverifiable` 经用户确认；否则 `blocked` |
+| **S2 ADAPT** | S1 通过 | 按契约差距清单编写模型代码/权重映射/量化加载/配置 patch；CPU 侧单测；同步到目标仓库 | G1 loader 门通过；否则在 S2 内迭代或阻塞 |
+| **S3 BASELINE** | G1 通过 | 写 `serve.sh`（按 `scripts/<Model>/serve/mix/` 规范）；按访问模式启动基线服务（`shared` 走 lease，`exclusive` 在授权容器内托管后台作业）；依次执行 G2/G3/G4；失败进入分诊修复回路 | G1–G4 全通过，得到基线 KPI 与 trial 证据 |
+| **S4 CONVERGE** | G1–G4 通过 | **优先复用 MindIE-Agent `mindie-swarm` 作为优化执行引擎**（若当前宿主可用且用户允许；传入已锁定的 ENDSTATE/工作负载/G2–G4 回归契约/`target_ratio`/工作目录；不可用时执行内置裁剪版循环）：采集 baseline profile → 缺口分解 → L1/L2/L3 优化 → 回归子集 → AB/BA → 合并重测；每轮更新 `BOTTLENECKS.md` 与实验台账 | 达到停止门（见 3.4）或预算/硬件墙/阻塞 |
+| **S5 DELIVER** | 停止裁决完成 | 停服、释放租约、清理临时进程；同步脚本/补丁回仓库；写最终报告；`kb distill` + lint/redact；更新验证记录 | 交付物完整、可复现、无残留进程/租约 |
+
+**S1 CONTRACT 产物要点**：
+
+- `MODEL_CONTRACT.md`：模型身份/文件哈希、模块图（attention/KV/state、MoE、norm/RoPE、多模态塔、spec/dspark）、权重命名与量化方案（W4A8/W8A8/QK/KV 混合条目、packing/scales）、tokenizer/chat template/特殊 token/推荐采样、serving/并行/图约束、未知项与冲突、适配差距清单；**每个关键字段标注来源与置信度**（`authoritative` 权重自带 / `reference-code` 参考实现 / `inferred` 推断 / `unverified` 未验证）
+- `REFERENCES.md`：多源参考矩阵（HF/official 实现、vLLM-Ascend/MindIE/其他平台 SGLang、模型自带 best_practice/demo、公开评测集、层/切片 fp32 参考、引擎内部一致性检查），固定确定性提示与 token ids、期望证据类型（logits/logprobs/文本/精度分数）、tokenizer/template hash、按精度区分的容差与 golden 存放位置
+- **算子/内核能力目录**（`OPERATOR_CATALOG.md`）：把契约中的必需算子映射到 `sgl-kernel-npu` docs/wrappers/csrc、SGLang 现有 ops、`cannbot-knowledge`（`apis/sgl_kernel_npu/`、`knowledge/ops/**`）、`sglang-kb`（`wiki/算子与编译/**` 等）、CANN `ops-transformer` 算子库（attention/MoE/MC2/GMM/MHC/posembedding 等，使用匹配 CANN 版本的分支）、CANN 内置算子及**目标镜像实际安装的运行时**（源码存在 ≠ 镜像已编译/暴露）；记录 layout/dtype/量化/SKU/ABI 约束、可用性与 kernel 工单，先查已有再写新算子
+- **CPU 仿真只作性能先验**：`mindie sim` 不能当数值/正确性 oracle；性能上限也要结合标定 bundle、实测 microbench/AB 与 trace 交叉验证
+- 没有独立参考源时必须标 `G2 unverifiable` 并经用户确认，不能伪造参考或通过
 
 **PM 约束**：状态文件（`STATE.md`/`CONTEXT.md`/`ENDSTATE.md`/`BOTTLENECKS.md`）只由 PM 写；worker 只写自己的子目录并向 PM 回报摘要 + 产物路径。PM 不持有 NPU lease，不直接执行设备操作。
 
 ### 3.2 正确性门 G1–G4
 
-每道门必须产出**可复查的原始证据**（日志、脚本、对比文件、SHA256）与结论；门禁阈值在 S0 写入 `ENDSTATE.md` 后不得在测试后回改（确需放宽须用户明确确认并记录）。
+每道门必须产出**可复查的原始证据**（日志、脚本、对比文件、SHA256）与结论；门禁阈值在 S0/S1 CONTRACT 写入 `ENDSTATE.md`，必须在运行 G2 前锁定，不得在测试后回改（确需放宽须用户明确确认并记录）。
 
 | 门 | 名称 | 核心判据 | 必交证据 |
 | --- | --- | --- | --- |
@@ -169,7 +180,7 @@ T_obs = L_compulsory + Δ_core + Δ_outer
   - **L1 配置**：并行/图模式/块大小/调度/mem fraction 等，成本低、先筛。
   - **L2 使能**：prefix cache、投机解码、PD 分离、KV 量化等框架能力，需与模型语义兼容。
   - **L3 Kernel**：热点算子重写（AscendC / Direct-ELF / Triton-Ascend 等），走 `mindie kernel` 的工单/构建/verify；每次只验证一个可独立归因的改动。
-- **与 `mindie-swarm` 的边界**：`mindie-swarm` 是 MindIE-Agent 自带的多 agent 自主优化 swarm（Engine-agnostic 的优化执行协议），适合作为 S3 的优化引擎；但它不覆盖全新机器的 MindIE-Agent 安装/宿主接入/机器注册（E0），也没有 SGLang 模型适配与 G1–G4 正确性门。`npu-model-bringup` 保留外层 PM、E0/S1/S2/G1–G4 与最终停止裁决权，在 G1–G4 通过后把优化阶段交给 `mindie-swarm`（显式传递 `target_ratio`，如默认 0.8，而非其内置默认 0.65）；不可用时回退到本文的裁剪版 S3 循环。
+- **与 `mindie-swarm` 的边界**：`mindie-swarm` 是 MindIE-Agent 自带的多 agent 自主优化 swarm（Engine-agnostic 的优化执行协议），适合作为 S4 的优化引擎；但它不覆盖全新机器的 MindIE-Agent 安装/宿主接入/机器注册（E0），也没有 SGLang 模型适配与 G1–G4 正确性门。`npu-model-bringup` 保留外层 PM、E0/S1/S2/S3/G1–G4 与最终停止裁决权，在 G1–G4 通过后把优化阶段交给 `mindie-swarm`（显式传递 `target_ratio`，如默认 0.8，而非其内置默认 0.65）；不可用时回退到本文的裁剪版 S4 循环。
 - 实验纪律：每个改动是一个可独立回滚的候选；必须记录源码提交、配置哈希、脚本 SHA256、工作负载 digest；**服务级收益须经 AB/BA + 回滚验收**（`exp factor-contrast`）才可 `promote`。
 
 ### 3.4 停止裁决
@@ -197,6 +208,9 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 <container-local work_root>/<run_id>/
 ├── STATE.md            # PM 状态机快照：当前阶段、门禁状态、r、下一步、blockers、waivers
 ├── CONTEXT.md          # 共享锚点：目标/容器/镜像 digest/源码 commit/模型路径/脚本 sha/KB refs
+├── MODEL_CONTRACT.md   # S1：模型结构/权重量化/驱动契约 + 字段来源与置信度 + 适配差距
+├── REFERENCES.md       # S1：多源参考输出矩阵、黄金提示、容差计划与缺口
+├── OPERATOR_CATALOG.md # S1/S2：必需算子 vs 可用 API/kernel + 约束 + 缺口/工单
 ├── ENDSTATE.md         # 锁定：工作负载、SLO、G2 阈值、topology、M_fit、T_ceiling、target_ratio
 ├── BOTTLENECKS.md      # 当前 profile 证据、prefill/decode 缺口分解、候选优化排序
 ├── trials/<trial-id>/
@@ -224,13 +238,14 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 
 - **local 层（自建，git 管理）**：`sglang/bringup/*`（开箱流程蒸馏）、`sglang/npu-contracts/*`（L1 契约）、`sglang/serving/*`（启动/门控 SOP）、`sglang/pitfalls/*`（踩坑与错误签名）。
 - **feed 层（MindIE-Agent 上游只读）**：`vllm-ascend/*`、`operators/*`、`infer-core/serving/sglang/*` 等；`kb sync` 原子更新，不碰 local。
+- **外部领域参考（E0 克隆）**：`cannbot-knowledge`（`https://gitcode.com/cann/cannbot-knowledge.git` @ `master`）与 `sglang-kb`（`https://gitcode.com/pengpengR/sglang-kb.git` @ `main`，wiki/运行环境、推理服务、算子与编译、模型支持矩阵、部署配方、FAQ/环境变量/算子开发等）作为只读 SGLang/Ascend 知识参考，含 `knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/` 与 `wiki/**`；查询记录路径与 commit，不直接当作 MindIE `kb_query` 单元。
 - 查询时透明合并；同一 `unit_id` 下 local 实测结论可覆盖 feed。`conditions`（`framework` / `soc` / `revision` / 模型/量化/runtime）决定单元是 `apply` 还是仅作 `reference`。
 - 每次进入 S0 与分诊时检索并精读（一次一个 pinned `refs=["id@REV"]`），将实际使用的单元与 revision 写入 `CONTEXT.md`。
 
 ### 5.2 回流规则
 
 - 只有通过门禁或经实机证据验证的结论才能标为实证；未跑实验的推断标记为 hypothesis。
-- 交付阶段（S4）用 `mindie kb distill` 生成 local 单元（必填 `conditions`、证据文件路径、根因与修复），执行 `mindie kb lint`、`mindie kb redact` 后再纳入团队共享流程。
+- 交付阶段（S5）用 `mindie kb distill` 生成 local 单元（必填 `conditions`、证据文件路径、根因与修复），执行 `mindie kb lint`、`mindie kb redact` 后再纳入团队共享流程。
 - 隐私档位保持 `local-only`（默认）时仅写本地；对外发布需显式授权与脱敏检查。
 
 ---
@@ -263,11 +278,12 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 - **流程本身的验收**（详见 [validation/pilot_a3_minimax_m3_1_w4a8.md](../validation/pilot_a3_minimax_m3_1_w4a8.md)）：
   0. E0 能在未安装 MindIE-Agent 的环境完成安装/接入并输出 `mindie doctor` OK；能完成目标机注册、主机指纹校验、容器/挂载/权重/仓库核对，证据写入 `CONTEXT.md`；
   1. S0 在目标机产出完整 `CONTEXT.md`/`ENDSTATE.md`，预检结论与真实机器一致；
-  2. S1 能给出差距清单并完成可加载的适配（或其阻塞原因明确）；
-  3. S2 能租约内启动服务并通过 G1–G4（失败时能给出真实分诊结论，而不是假通过）；
-  4. S3 能产出 baseline profile、缺口分解与至少一轮有证据的优化/对照；
-  5. 中断后能从 `STATE.md` 恢复，不重复已完成门禁；
-  6. S4 产出完整报告、同步脚本并生成通过 lint/redact 的 local KB 单元。
+  2. S1 能产出带来源/置信度的 `MODEL_CONTRACT.md` 与多源 `REFERENCES.md`（含独立参考或显式 `G2 unverifiable` 决策）；
+  3. S2 能给出差距清单并完成可加载的适配（或其阻塞原因明确）；
+  4. S3 能按访问模式启动服务并通过 G1–G4（失败时能给出真实分诊结论，而不是假通过）；
+  5. S4 能产出 baseline profile、缺口分解与至少一轮有证据的优化/对照；
+  6. 中断后能从 `STATE.md` 恢复，不重复已完成门禁；
+  7. S5 产出完整报告、同步脚本并生成通过 lint/redact 的 local KB 单元。
 
 ---
 
@@ -286,5 +302,7 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 | SGLang `/metrics` 与 harness 细节随版本变化 | harness 以目标 commit 源码为准，结果与脚本 SHA256 绑定 |
 | `kernel` 底座主要覆盖 Direct-ELF/MegaKernel，与 Triton-Ascend/`ascend_ops` 的衔接待验证 | 第一版 L3 优先走 SGLang 现有算子包与 `ascend_ops`，kernel 底座通过网关门禁使用 |
 | A3 机器经 SOCKS5 代理访问，MindIE-Agent 远端工具需配置 ProxyCommand | 试点前置条件中显式配置并 `mindie host add`/`probe` 验证 |
-| local KB 的 git 共享工作流尚未完全固化 | 先按 `mindie kb distill` + lint/redact 生成受控 local 单元，仓库同步在 S4 记录 |
+| local KB 的 git 共享工作流尚未完全固化 | 先按 `mindie kb distill` + lint/redact 生成受控 local 单元，仓库同步在 S5 记录 |
+| 新模型缺少独立数值参考，或只用 CPU 仿真当参考 | S1 CONTRACT 必须建多源参考矩阵（HF/vLLM-Ascend/MindIE/其他平台 SGLang/评测集/切片 fp32），记录 tokenizer/template hash 与按精度容差；无参考时显式标 `G2 unverifiable` 并请用户决定；CPU sim 只作性能先验，不作正确性 oracle |
+| 权重目录结构/驱动契约与 SGLang 实现不一致（新架构、混合量化、dspark/多模态） | S1 CONTRACT 先产出带来源/置信度的 `MODEL_CONTRACT.md` 与差距清单；S2 按差距适配，禁止跳过契约直接改代码或猜参数 |
 | 试点模型口径曾有 `w8a8` / `w4a8` 差异 | 当前实机可用权重为 `W4A8`；以 `W4A8` 为第一轮穿刺，`w8a8` 作为后续对照时重新记录 `conditions` 与阈值 |

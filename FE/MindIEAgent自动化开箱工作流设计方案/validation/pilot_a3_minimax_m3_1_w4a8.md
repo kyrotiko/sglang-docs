@@ -70,11 +70,21 @@ mindie sim ceiling --model minimax-m3.1-flash --hardware a3 --num-devices 8 --qu
 
 **通过条件**：目标/容器/权重/仓库身份核对无误；`check env` 无阻塞错误；`check checkpoint` 无架构/权重格式不兼容；已记录 `sim` 结果与档位（若 `sim` 对 w4a8 或该模型报缺口，记录后用允许档位继续，不阻塞基线）。
 
-### P1：S1 适配评估（G1）
+### P1：S1 CONTRACT 模型契约与参考源
 
-检查 `config.json`、`quant_model_description.json`、权重 index 与 SGLang 现有 `minimax_m3` 代码的差距（权重键命名、量化格式 W4A8、dspark 草稿模型、多模态字段等）；在目标机 CPU 上做导入/配置解析/权重映射检查；必要时写 patch 并记录 SHA256。**通过条件**：G1 证据齐全（见 skill `references/gates.md`）。
+从权重目录读取 `config.json`、`configuration_minimax_m3_vl.py`、`quant_model_description.json`、两个权重 index、safetensors header、`chat_template.jinja`、`processing_minimax.py`、`image_processor.py`、`video_processor.py`、`MiniMax-M3.1_best_practice.yaml` 等，对照 SGLang `minimax_m3*` 实现、cookbook、`cannbot-knowledge`（`knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/`）、`sglang-kb`（`wiki/运行环境/`、`wiki/推理服务/`、`wiki/算子与编译/`）及可用的 vLLM-Ascend/HF 参考实现，产出：
 
-### P2：S2 基线与 G2–G4
+- `MODEL_CONTRACT.md`：模块/attention/KV/state/MoE/量化布局/prompt 协议/驱动契约/适配差距；每个字段带来源与置信度
+- `OPERATOR_CATALOG.md`：模型所需算子对照 `sgl-kernel-npu`、SGLang、cannbot-knowledge（`apis/sgl_kernel_npu/`、`knowledge/ops/**`）、CANN `ops-transformer`（匹配 CANN 版本分支）、目标镜像实际运行时能力与缺口/工单
+- `REFERENCES.md`：多源黄金参考输出计划（同权重其他引擎/HF/标准评测/切片参考），固定确定性提示、tokenizer/template hash、按 W4A8 精度区分的容差，并在 `ENDSTATE.md` 锁定 G2/G3 阈值；无独立参考则显式标 `G2 unverifiable`。CPU 仿真只作性能先验，不作数值参考
+
+**通过条件**：`MODEL_CONTRACT.md`、`REFERENCES.md` 完整，契约字段有来源/置信度，参考源或 `G2 unverifiable` 已记录。
+
+### P2：S2 适配（G1）
+
+按 `MODEL_CONTRACT.md` 的差距清单检查权重键命名、量化格式 W4A8、dspark 草稿模型、多模态字段等；在目标机 CPU 上做导入/配置解析/权重映射检查；必要时写 patch 并记录 SHA256。**通过条件**：G1 证据齐全（见 skill `references/gates.md`）。
+
+### P3：S3 基线与 G2–G4
 
 按 `sglang-docs/CLAUDE.md` 规范创建首批启动脚本：
 
@@ -90,16 +100,16 @@ sglang-docs/scripts/MiniMax-M3.1-Flash-W4A8/serve/mix/serve.sh
 
 **通过条件**：门禁要么有证据通过，要么给出真实分诊结论/blocker；任何一次失败都保留 trial 目录与日志。
 
-### P3：S3 性能收敛首轮
+### P4：S4 性能收敛首轮
 
 采集短 profile（msprof）→ `mindie profiler analyze --root <path> --auto-step --target a3-214 --json` → 写 `BOTTLENECKS.md`（prefill/decode 分开、形状/dtype/调用者/占比）→ 计算 baseline `r` → 选一个最高杠杆项（L1 配置或 L2 使能；暂不默认动 L3 kernel，除非热点证据明确）→ AB/BA + 回归 → 记录到实验台账。若预算内无法达到 0.8，记录 `stop_budget` 或继续；不得降工作负载凑数。
 
-### P4：S4 交付与恢复验证
+### P5：S5 交付与恢复验证
 
 - 停服、释放租约，确认无残留进程；
 - 产出 `reports/final-report.md`、`reports/gates.md`，同步实际运行脚本回 `sglang-docs/scripts/MiniMax-M3.1-Flash-W4A8/` 并核对 `sha256sum`；
 - 用 `mindie kb distill` 记录本轮发现（如 W4A8 权重映射、Ascend 启动参数、报错签名），`kb lint`/`kb redact` 通过；
-- **恢复测试**：在 S2 或 S3 中人为中断一次（或停掉会话），重新读取 `STATE.md` 确认能定位最近通过的门与在途 lease/trial，不重复已完成步骤。
+- **恢复测试**：在 S3 或 S4 中人为中断一次（或停掉会话），重新读取 `STATE.md` 确认能定位最近通过的门与在途 lease/trial，不重复已完成步骤。
 
 ## 4. 结果记录模板
 
@@ -137,5 +147,5 @@ sglang-docs/scripts/MiniMax-M3.1-Flash-W4A8/serve/mix/serve.sh
 | L3 | **MindIE-Agent v0.2.0 `mindie container create` 生成的远端 provisioning 脚本超过 10 KiB 上限** | 使用 `--framework generic --no-bind --no-privileged --device-ids 0..15 --shm-size 32g --owner ...` 加两个 `--mount` 时返回 `{"error_code":"provision_script_too_large","exit_code":1,"message":"Provision script size 10682 bytes exceeds 10240 bytes."}`；见 Codex 测试 run3 `trials/e0-bootstrap/results/container-create.meta.json` / `container-create.stdout`（同一轮 fallback 目标侧 `docker create` 成功） | Skill 已改为默认只挂载用户指定的模型目录（去掉额外 `work_root` mount，减少脚本长度）；仍超限时精简参数（少传 `--device-ids`/`--owner`/缩短名称等）重试，或回退到目标侧 `docker create`（保留相同挂载策略并记录完整命令）。上游可提高 10 KiB 上限或精简生成脚本 |
 - `mindie check env --framework` 在 v0.2.0 仅支持 `vllm-ascend`：SGLang 环境项需自建检查并如实记录。
 - `sim` 对 `minimax-m3.1-flash` + A3 + `w4a8` 的认证覆盖可能不足：记录档位（`structural_probe`/`counterfactual_hypothesis`），不要伪称认证值。
-- 模型是 W4A8 + 多模态 `minimax_m3_vl` 架构，SGLang Ascend 侧可能缺量化算子/权重映射/dspark 支持：在 S1/G1 阶段如实暴露，不绕过。
+- 模型是 W4A8 + 多模态 `minimax_m3_vl` 架构，SGLang Ascend 侧可能缺量化算子/权重映射/dspark 支持：在 S1/S2/G1 阶段如实暴露，不绕过。
 - 远端工具经 SOCKS5：先验证 `mindie probe`/`remote_Bash` 可用再开始；不要在未验证时假设主机可达。
