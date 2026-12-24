@@ -159,19 +159,15 @@
 - 不改 `ENDSTATE.md` 里的工作负载/阈值来迎合结果；不得在 S5 中修改 S4 锁定的 `PERF_CEILING.md` 口径、工作负载 digest、精度或拓扑；确需更新上限时按 S4 更新策略记录原因/hash/审批人并重开 S4。实验身份（commit/config/script/workload digest）必须随结果一起记录。
 - 发现上游/MindIE 能力缺口如实写入报告与 KB（含证据等级），不把它包装成“已支持”。
 
-## 7. 阶段嵌入式 `@skill` hooks
+## 7. 阶段复用 SGLang 仓库 skills
 
-SGLang 仓库自身的 skills 通过**阶段嵌入式 hook**接入，而不是笼统阅读清单（完整协议见 `references/skill-hooks.md`）：
+在对应阶段直接复用 `<sglang-repo>/.agents/skills/` 的同级 skills（支持原生 `@skill` 就调用，否则读取并执行其 `SKILL.md`）；结果留在当前 trial，NPU 不兼容/偏离记录在 trial/report，不引入额外 hook 元数据协议。
 
-1. **触发点明确**：S2 代码/内核/测试改动、S3 服务故障/分布式 hang、S4/S5 profiling 与 trace 分析、后续 graph/logprob 一致性、S6 cookbook 更新各自绑定具体 skill。
-2. **可执行交接**：每个 hook 先在 `<run_dir>/hooks/<stage>-<skill>/request.json` 记录目标/仓库 commit/SKILL.md SHA/输入/验收；通过原生 `@skill` 或读取并执行其 `SKILL.md`；完成后写 `result.json`（状态、产物、命令/退出码、NPU 适配/降级、缺口），原始证据落到 trial。
-3. **PM 仍做主状态机**：外部 skill 的输出由 PM 核验并写入 `reports/gates.md` / `BOTTLENECKS.md` / `STATE.md`；GPU/CUDA 专用步骤需在 NPU 上验证或记录 `degraded` 并使用等价路径，不能静默跳过或假装通过。
-4. **典型映射**：
-   - S2：`@large-class-style` / `@env-var-conventions` / `@speculative-naming` / `@sglang-runtime-context` / `@kernel-organization` / `@write-sglang-test`
-   - S3：`@sglang-prod-incident-triage`、`@debug-distributed-hang`
-   - S4/S5：`@generate-profile`、`@llm-torch-profiler-analysis`（独立 measurement-only trial，测 profiler 扰动，不能用 profiled step 当 baseline）
-   - S5/后续：`@sglang-multi-graph-check`、`@kl-consistency-test`、`@processor-model-parity`、`@hybrid-cache-checkpoints`（仅混合 recurrent-state 模型）
-   - S6：`@cookbook-add-model` / `@cookbook-migrate-model`
+- **S2 代码/内核/测试改动**：`@large-class-style`、`@env-var-conventions`、`@speculative-naming`、`@sglang-runtime-context`、`@kernel-organization`、`@write-sglang-test`
+- **S3 服务故障/hang**：`@sglang-prod-incident-triage`、`@debug-distributed-hang`
+- **S4/S5 profiling/trace**：`@generate-profile`、`@llm-torch-profiler-analysis`（独立 measurement-only trial，测 profiler 扰动，不能用 profiled step 当 baseline）
+- **S5/后续特性**：`@sglang-multi-graph-check`、`@kl-consistency-test`、`@processor-model-parity`（文本范围跳过 `processor-mm-parity`）、`@hybrid-cache-checkpoints`（仅混合 recurrent-state 模型）
+- **S6 文档**：`@cookbook-add-model` / `@cookbook-migrate-model`
 
 ## 8. 首个实机测试（Skill 验收）
 
