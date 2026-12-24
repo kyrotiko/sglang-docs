@@ -169,9 +169,10 @@ S4 CEILING 位于 G1–G4 通过之后、任何性能调优之前。目标是在
   - **L2 oracle 最佳内核组合上界**：逐算子采用目标机实测最优实现（或已有最强 kernel 组合）拼出的上界，用于判断"继续优化 kernel 还有多少空间"；不把尚未实现的理想 kernel 当作已可达成上限。
 - **容量与上下界分解**：同一工作负载分别计算 prefill 与 decode 的容量 `M_fit`、compute floor、memory floor、communication floor、latency floor，并显式建模 MoE top-k 激活量、混合量化（如 W4A8/W8A8/QK/V 不同精度）、DSpark 接受率、前缀复用与 PD 分离拓扑等因子。单步上界按 `T_step ≥ max(T_comp, T_mem, T_comm) + T_serial_unavoidable` 估计，容量不足或无法驻留的候选拓扑直接排除。
 - **microbench 校准**：在目标镜像/驱动/CANN/PyTorch 版本上实测 HBM 带宽、GEMM（BF16/FP16/INT8/W4A8 等目标精度）、attention prefill/decode、MoE grouped GEMM/dispatch/combine、集合通信、launch/graph replay 开销与 host gap；记录命令、形状、工具版本、原始输出与 SHA256。不得用纸面峰值或其它平台数据替代目标机实测。
-- **trace 对账**：用 S3 baseline 的 profile 检查 `T_obs = L_compulsory + Δ_core + Δ_outer` 残差；若 `L_compulsory` 与 microbench 估计偏差过大，先复核上限模型或算子形状/精度假设，再进入 S5。基线 profile 路径、关键计数器和残差结论写入 `PERF_CEILING.md`。
+- **trace 对账**：用低开销/独立 trace trial 校验 `T_obs = L_compulsory + Δ_core + Δ_outer` 残差并记录 profiler 自身开销，避免把 profiled step 当 baseline；若 `L_compulsory` 与 microbench 估计偏差过大，先复核上限模型/算子形状/精度/覆盖假设并重测，再进入 S5。基线 profile 路径、关键计数器和残差结论写入 `PERF_CEILING.md`。
+- **完整 L1 准入**：lockable L1 需覆盖全部 mandatory 算子族/真实 shape/quant ABI、cold 路由与字节账本、TP/EP 通信延迟与带宽、host/launch、power/frequency 快照，以及残差闭合（预注册容差，如 ≤10% 或明确解释）；覆盖不足是可修复的测量工作，不得遇到首个 harness/ABI 失败就停在 partial；仅完成覆盖后才可标 `calibrated_l1`，否则如实标 `provisional/unavailable`。
 - **`mindie sim ceiling` 只作先验**：用于结构级 sanity check、候选拓扑排序和发现模型档案缺口；其认证档位与误差必须标注，不能把仿真数字直接当作锁定上限。`sim` 的预算耗尽/超时/不支持等异常如实记录，不伪造结果。
-- **目标锁定**：写 `PERF_CEILING.md` 并更新 `ENDSTATE.md`，锁定 metric、workload digest、precision/quant、topology、baseline KPI 与 profile 路径、硬件/软件快照、L0/L1/L2 或明确缺口、微基准证据与 hash、trace 对账结论、`target_ratio`（默认 0.8）、目标 KPI/SLO、准入档位与更新策略。没有该锁定不得开始 S5（除非用户明确记录 provisional target）。
+- **目标锁定**：写 `PERF_CEILING.md` 并更新 `ENDSTATE.md`，锁定 metric、workload digest、precision/quant、topology、baseline KPI 与 profile 路径、硬件/软件快照、L0/L1/L2 或明确缺口、微基准证据与 hash、覆盖矩阵/残差、trace 对账结论、`target_ratio`（默认 0.8）、目标 KPI/SLO、准入档位与更新策略。没有该锁定不得开始 S5（除非用户明确记录 provisional target）。
 - **无法评估时**：标 `ceiling: provisional/unavailable`，写清缺失证据（如 `sim` 不支持、无标定 bundle、microbench 失败、工作负载不完整），向用户请求明确的目标/SLO 或接受 provisional 上限并记录决定；不编造数字，不把 provisional `r` 说成校准比值。若用户要求继续，S5 中所有 `r` 必须带 `provisional` 标签。
 - **更新策略**：只有在工作负载、精度/量化、拓扑、硬件/软件栈或校准证据发生实质变化时才允许重新打开 S4；每次更新记录原因、旧/新 `PERF_CEILING.md` hash 与审批人，禁止在 S5 中为了凑 `r` 下调上限定义。
 
