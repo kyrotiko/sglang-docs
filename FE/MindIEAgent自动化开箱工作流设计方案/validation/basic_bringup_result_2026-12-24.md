@@ -11,6 +11,7 @@
 - 源码基线：官方 SGLang main `82b32b6a4df355a954a7308411a08963a251d1b4`（干净 clone，记录在容器本地 `repos/sglang-main`）
 - 范围：E0 → S0 → S1 → S2(G1) → S3 基础服务 smoke；`stop_after=S3 basic smoke`，不进入 S4/S5
 - 访问模式：`exclusive`（用户确认机器可用；先检查 `npu-smi`，不干扰其他容器/进程）
+- 历史说明：本次容器创建时只映射了 8 张 NPU（davinci0..7），因此基础服务/补丁验证使用 TP8；2026-12-24 后续已修正 skill/设计：**默认使用目标机全部可用 NPU 卡（不硬编码 TP8），映射全部设备**；后续 S4/16 卡复测应使用映射全部设备的容器，本记录保留为 TP8 基础 bring-up 证据。
 
 ## 2. 门禁结果
 

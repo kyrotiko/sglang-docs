@@ -13,7 +13,7 @@
 给定：
 
 - 模型名/权重目录（目标机器上的 `<weights_path>`；权重缺失时可提供 Hugging Face / ModelScope 等来源与 revision）
-- 目标环境（目标 Ascend 主机；已有容器名，或用户授权用于新建隔离容器的镜像；主机地址、SSH 配置、容器名/镜像、挂载由用户提供或从目标配置解析；**默认只把用户指定的模型目录只读挂载进容器，不默认挂载宿主机 `/home`、工作/证据目录或其他用户数据路径**；工具自动挂载的编译器缓存目录如 ccache/compile cache 属于可接受的运行时挂载；**NPU 访问模式**：`shared` 走 HostQueue lease，或 `exclusive` 用户确认独享、无需租约）
+- 目标环境（目标 Ascend 主机；已有容器名，或用户授权用于新建隔离容器的镜像；主机地址、SSH 配置、容器名/镜像、挂载由用户提供或从目标配置解析；**默认只把用户指定的模型目录只读挂载进容器，不默认挂载宿主机 `/home`、工作/证据目录或其他用户数据路径**；工具自动挂载的编译器缓存目录如 ccache/compile cache 属于可接受的运行时挂载；**NPU 访问模式**：`shared` 走 HostQueue lease，或 `exclusive` 用户确认独享、无需租约；**NPU 设备默认使用目标机全部可用卡**：新容器映射全部设备，TP/topology/性能上限按全部可见卡计算，除非用户明确要求限制卡数，不得在工作流或脚本中硬编码 TP8/8 卡子集）
 - 工作负载与 SLO（输入/输出长度、并发、前缀复用、TTFT/TPOT/吞吐约束、精度验收集）
 - 代码仓库（默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 知识库 `https://gitcode.com/cann/cannbot-knowledge.git` @ `master`、SGLang 知识库 `https://gitcode.com/pengpengR/sglang-kb.git` @ `main`，以及 CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 与目标 CANN 版本匹配的分支（如 9.2.0；无匹配分支才用 master）；允许用户覆盖 URL/fork/ref；E0 负责在目标容器内拉取/检出或复用干净检出，知识库与算子库作为 SGLang/Ascend 领域只读参考）
 

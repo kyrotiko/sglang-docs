@@ -24,6 +24,7 @@
 | 权重路径 | 否 | 目标机器上的模型目录；由用户提供或从目标配置/挂载解析，不假设固定根目录；缺失时可由用户提供来源下载并校验 |
 | 代码仓库 | 否 | 默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 知识库 `https://gitcode.com/cann/cannbot-knowledge.git` @ `master`、SGLang 知识库 `https://gitcode.com/pengpengR/sglang-kb.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 匹配目标 CANN 版本的分支（如 `9.2.0`，无匹配分支才用 `master`）；允许用户覆盖 URL/fork/ref；E0 负责在目标容器内拉取/检出或复用干净检出 |
 | NPU 访问模式 | 否 | `shared`（走 HostQueue lease）、`exclusive`（用户确认机器独享，无需租约）或 `static-only`（用户显式要求只读/不执行 NPU 计算，跳过 lease/NPU 计算并记录 `lease: not_required (static_only: no NPU compute)`，不冒充 `exclusive`）；未说明时询问一次，未知默认 `shared`；记录到 `CONTEXT.md` |
+| NPU 设备使用 | 否 | **默认使用目标机全部可用 NPU 设备**：新建容器映射全部设备（`--device-ids 0..N-1` / 全部 `davinci*`），TP/topology/性能上限按全部可见卡计算；只有用户显式要求时才可使用更少卡数；不得硬编码 TP8/8 卡子集；记录 `npu_devices host=N visible=M` 到 `CONTEXT.md` |
 | 停止阶段 `stop_after` | 否 | 可选阶段边界（如 `S1` / `S2` / `S3 basic smoke`）；到达后记录 `status: done` 并停止，不自动推进；写入 `STATE.md` / `ENDSTATE.md` |
 | 工作根 `<work_root>` | 否 | **目标容器内**可写目录（容器本地文件系统，不默认挂载宿主机）；E0 解析并写入 `CONTEXT.md`，不写死绝对路径；如用户显式要求宿主持久化，按其提供的精确额外挂载规格执行 |
 | 源码仓库（目标机内路径）+ commit | 否 | 默认要求用户确认；记录到 `CONTEXT.md`，未指定时先探测并让用户确认基线 |
@@ -82,7 +83,7 @@
 3. **环境/权重预检**：
    - `mindie check env <target> --json`（v0.2.0 的 `--framework` 仅支持 vllm-ascend；SGLang 规则在 L1 另行核对并在结果中注明）
    - `mindie check checkpoint <target>:<权重路径> --arch A3 --tp <候选值> --json`（如权重格式/架构不兼容立即记录 blocker）
-   - 检查 NPU 当前占用（`npu-smi info` / lease status），确认可申请的卡数与 HBM。
+   - 检查 NPU 当前占用（`npu-smi info` / lease status），确认宿主机与容器可见的可用卡数并默认使用**全部可用卡**（除非用户显式限制卡数）；`check checkpoint --tp`、`sim --num-devices` 与后续 topology 均按可见全部卡记录。
 4. **仿真与容量（先验）**：`mindie sim catalog <model-id> --json` 确认模型档案；`mindie sim ceiling --model <catalog-id 或本地 config 目录> --hardware a3 --num-devices <N> --quant <w4a8|...> --prompt-tokens ... --output-tokens ... --json` 得到 `M_fit`/结构级物理上限先验；模型不在 catalog 或仿真超时/预算耗尽时记录缺口，不阻塞基线（可先跑 `structural_probe` 档位并标注）。`sim` 只在 S4 CEILING 中作为先验输入，不能当作校准上限锁定；若已有 `calibrate-stack` 标定 bundle，记录其路径/档位/供 S4 使用。
 5. **知识检索**：通过 MCP `kb_query`（framework=sglang 优先，未命中查 feed 相邻模型类比）/CLI `mindie kb query` 检索；用 `kb_explain` 一次读一个 pinned ref；把 refs 与适用条件写入 `CONTEXT.md`。
 6. **锁定契约草案**：在 `ENDSTATE.md` 写入：工作负载、SLO、G2 阈值（max abs/rel、cosine、top-k 等；若参考源尚未确定可先写草案，在 S1 CONTRACT 结束前锁定）、`target_ratio`（默认 0.8）、`M_fit` 初值、候选拓扑与量化；性能上限与最终 SLO 目标留待 S4 CEILING 锁定。更新 `STATE.md` 为 `S1` 或 `blocked`。
