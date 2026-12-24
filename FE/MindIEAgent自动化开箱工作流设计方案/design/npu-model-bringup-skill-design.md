@@ -116,6 +116,9 @@
 
 ### S4 CEILING（性能上限评估与目标基线锁定，优化前）
 
+> **时间盒**：默认软目标 **30 分钟**、硬上限 **45 分钟**（从 S4 开始到锁定 `calibrated_l1` 或如实 `provisional`，除非用户显式延长）；在 `STATE.md` 记录 `s4_started_at`/`s4_budget_min` 并在 15/30/45 分钟检查点收口。复用 S3 baseline 与既有证据，不反复重载 16 卡；微基准用一份合并脚本（最多一次修复重跑），trace 最多 2 次标准工具尝试（最小采集窗口、代表 rank + 全 rank 计数；禁止自写 native ACL/msprof C-API 探针或自定义 profiler），磁盘安全余量不足 `15 GiB + 预期输出` 时跳过/裁剪 trace。达到时间、扰动或存储上限即保留证据并写 `provisional`；继续投入需用户显式批准。详见 `references/performance-ceiling.md`「S4 time box & anti-overengineering」。
+
+
 详细方法、公式与模板见 skill `references/performance-ceiling.md`；`PERF_CEILING.md` 是 S5 的唯一目标口径。
 
 1. **固定口径**：读取 `MODEL_CONTRACT.md`、`REFERENCES.md`、S3 baseline KPI/profile、`CONTEXT.md` 中的硬件/软件/镜像/CANN/torch_npu 快照；确认 metric、workload digest、precision/quant、候选 topology 与访问模式（prefill/decode 分开，缓存/前缀复用/PD/DSpark/MoE top-k 显式记录）。
