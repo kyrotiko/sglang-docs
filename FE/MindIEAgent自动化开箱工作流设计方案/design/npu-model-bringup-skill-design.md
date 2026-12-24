@@ -10,7 +10,7 @@
 
 - **名称**：`npu-model-bringup`。
 - **调用方式**：显式 `/npu-model-bringup`（frontmatter `disable-model-invocation: true`，避免普通对话误触发）。
-- **职责**：作为 Bring-up PM，执行「环境自举 E0 → 预检 → 适配 → G1–G4 → 性能收敛 → 交付/回流」完整状态机；按热点/瓶颈调度 worker；维护 `STATE.md` 等状态文件；裁决停止条件。E0 包括检查/安装 MindIE-Agent 并接入当前客户端、配置/注册目标机器与核对容器/权重/仓库（详见 skill 内 `references/environment-setup.md`）。
+- **职责**：作为 Bring-up PM，执行「环境自举 E0 → 预检 → 模型契约 → 适配 → G1–G4 → 性能上限评估与目标锁定（S4 CEILING）→ 性能收敛 → 交付/回流」完整状态机；按热点/瓶颈调度 worker；维护 `STATE.md` 等状态文件；裁决停止条件。E0 包括检查/安装 MindIE-Agent 并接入当前客户端、配置/注册目标机器与核对容器/权重/仓库（详见 skill 内 `references/environment-setup.md`）。
 - **不做什么**：不代替 worker 写大量模型/kernel 代码（可并行委派）；不持有 NPU lease；不静默放宽门禁；不自动 commit/push 仓库；不在未获用户授权时重建/删除容器。
 
 ## 2. 输入契约
@@ -29,7 +29,7 @@
 | 工作负载与 SLO | 否 | prompt/output tokens、并发、前缀复用、TTFT/TPOT、目标吞吐；未给时在 S0 与用户确认或采用已有仓库脚本规格并明确标注 |
 | 精度验收集 | 否 | 参考对齐方式/基线精度；未给时用固定 prompt 切片先做 G2/G3，G4 标注为待补 |
 | `target_ratio` | 否 | 停止门收敛比，默认 `0.8` |
-| 预算 | 否 | 时间/尝试轮次上限；未给时在 S3 通过后由 PM 持续循环直至收敛或需升级 |
+| 预算 | 否 | 时间/尝试轮次上限；未给时在 S4 目标锁定后由 PM 持续循环直至收敛或需升级 |
 | 本机 Python / MindIE-Agent 安装信息 | 否 | E0 自动探测 Python>=3.11 与已有 `mindie`；未安装时自动安装（可用 `MINDIE_PYTHON` 指定解释器；发布端点不可用时走源码构建离线安装）；用户也可提供已 clone 的源码目录 |
 
 **核对优先级**：目标地址/容器身份/镜像 ID/源码 commit/权重路径必须先核对并写入 `CONTEXT.md`，否则不得开始任何写操作。
@@ -82,9 +82,9 @@
    - `mindie check env <target> --json`（v0.2.0 的 `--framework` 仅支持 vllm-ascend；SGLang 规则在 L1 另行核对并在结果中注明）
    - `mindie check checkpoint <target>:<权重路径> --arch A3 --tp <候选值> --json`（如权重格式/架构不兼容立即记录 blocker）
    - 检查 NPU 当前占用（`npu-smi info` / lease status），确认可申请的卡数与 HBM。
-4. **仿真与容量**：`mindie sim catalog <model-id> --json` 确认模型档案；`mindie sim ceiling --model <catalog-id 或本地 config 目录> --hardware a3 --num-devices <N> --quant <w4a8|...> --prompt-tokens ... --output-tokens ... --json` 得到 `M_fit`/物理上限；模型不在 catalog 时记录缺口，不阻塞基线（可先跑 `structural_probe` 档位并标注）。若已有 `calibrate-stack` 标定 bundle，传入 `--calibration-bundle` 并在 `ENDSTATE.md` 记录档位。
+4. **仿真与容量（先验）**：`mindie sim catalog <model-id> --json` 确认模型档案；`mindie sim ceiling --model <catalog-id 或本地 config 目录> --hardware a3 --num-devices <N> --quant <w4a8|...> --prompt-tokens ... --output-tokens ... --json` 得到 `M_fit`/结构级物理上限先验；模型不在 catalog 或仿真超时/预算耗尽时记录缺口，不阻塞基线（可先跑 `structural_probe` 档位并标注）。`sim` 只在 S4 CEILING 中作为先验输入，不能当作校准上限锁定；若已有 `calibrate-stack` 标定 bundle，记录其路径/档位/供 S4 使用。
 5. **知识检索**：通过 MCP `kb_query`（framework=sglang 优先，未命中查 feed 相邻模型类比）/CLI `mindie kb query` 检索；用 `kb_explain` 一次读一个 pinned ref；把 refs 与适用条件写入 `CONTEXT.md`。
-6. **锁定契约**：在 `ENDSTATE.md` 写入：工作负载、SLO、G2 阈值（max abs/rel、cosine、top-k 等；若参考源尚未确定可先写草案，在 S1 CONTRACT 结束前锁定）、`target_ratio`（默认 0.8）、`M_fit`/物理上限、候选拓扑与量化；更新 `STATE.md` 为 `S1` 或 `blocked`。
+6. **锁定契约草案**：在 `ENDSTATE.md` 写入：工作负载、SLO、G2 阈值（max abs/rel、cosine、top-k 等；若参考源尚未确定可先写草案，在 S1 CONTRACT 结束前锁定）、`target_ratio`（默认 0.8）、`M_fit` 初值、候选拓扑与量化；性能上限与最终 SLO 目标留待 S4 CEILING 锁定。更新 `STATE.md` 为 `S1` 或 `blocked`。
 
 ### S1 CONTRACT（模型结构、驱动契约与参考输出）
 
@@ -110,29 +110,41 @@
 2. **按访问模式启动**：`shared` 用 `mindie lease run <target> --container <c> --count <N> --service-port auto --wait 60 --background --timeout <s> -- <启动命令>`；`exclusive` 在授权容器内用对应容器的托管后台作业启动（记录 job/pid/log/端口）；两种方式都等待就绪日志并 curl `/health`（或 `/health_generate`）。
 3. **G1–G4 执行**：按 `references/gates.md` 逐项产出证据并更新 `reports/gates.md`；G4 需真实 tokenizer 探针、指标快照与 trial 元数据。
 4. **失败回路**：失败时停在当前门，采集日志/错误码 → `mindie dbg decode-code/triage/exception/sanitize` + `kb_query` → 委派分诊 worker 给最小修复 → 从最早失败门重跑；每次尝试新建 `trials/<id>/`，不覆盖历史。
-5. 全部通过后记录 baseline KPI（TTFT/TPOT/吞吐/指标）和初始 ratio，转 S4。
+5. 全部通过后记录 baseline KPI（TTFT/TPOT/吞吐/指标）、profile 路径与 trial 证据，转 S4 CEILING；此时不得开始任何调优。
 
-### S4 CONVERGE
+### S4 CEILING（性能上限评估与目标基线锁定，优化前）
 
-> **优先复用 `mindie-swarm`**：若当前客户端可加载 MindIE-Agent 的 `mindie-swarm` skill 且用户允许，G1–G4 通过后将优化循环委托给它；交接内容包括已锁定的 `ENDSTATE.md`、工作负载 digest、G2–G4 回归契约、目标/容器/权重/仓库、`target_ratio`（要求其停止裁决显式使用 `--ceiling-target-ratio <target>`，不能沿用其默认 0.65）以及共享工作目录。本 skill 保留外层 PM 职责：核验其产物、拒绝回归 G2–G4 的候选、最终停止裁决；不得让它绕过 E0/S1/S2/S3 或降低门禁阈值。若 `mindie-swarm` 不可用或用户拒绝，执行下面的内置循环。
+详细方法、公式与模板见 skill `references/performance-ceiling.md`；`PERF_CEILING.md` 是 S5 的唯一目标口径。
+
+1. **固定口径**：读取 `MODEL_CONTRACT.md`、`REFERENCES.md`、S3 baseline KPI/profile、`CONTEXT.md` 中的硬件/软件/镜像/CANN/torch_npu 快照；确认 metric、workload digest、precision/quant、候选 topology 与访问模式（prefill/decode 分开，缓存/前缀复用/PD/DSpark/MoE top-k 显式记录）。
+2. **计算上限**：按 3.3 节计算 L0 理论上界、L1 校准后可达成上限（停止门分母）、L2 oracle 最佳内核组合上界；分解容量 `M_fit` 与 compute/memory/communication/latency floor，检查 `T_step ≥ max(T_comp, T_mem, T_comm) + T_serial_unavoidable` 与容量约束，不可行拓扑直接排除。
+3. **目标机校准**：在目标容器内运行 microbench（HBM 带宽、GEMM 目标精度、attention prefill/decode、MoE grouped GEMM/dispatch/combine、集合通信、launch/graph replay/host gap），记录形状/dtype/命令/工具版本/原始输出/SHA256；有可用 `mindie workflow calibrate-stack` bundle 时优先采用并记录 hash 与准入档位；`mindie sim ceiling` 只作先验与 sanity check。
+4. **trace 对账**：用 S3 baseline profile 校验 `T_obs = L_compulsory + Δ_core + Δ_outer`，检查 `L_compulsory` 与 microbench 估计的残差；偏差过大先复核形状/精度/拓扑或上限模型，不带着不可解释的残差进入优化。
+5. **锁定目标**：写 `PERF_CEILING.md`（metric/workload digest/precision/topology/baseline KPI 与 profile 路径/硬件快照/L0/L1/L2/微基准证据与 hash/trace 对账/`target_ratio`/目标 KPI/SLO/准入档位/更新策略），同步锁定 `ENDSTATE.md`；默认 `target_ratio = 0.8`，用户另有目标时以用户目标为准。
+6. **无法评估时**：标 `ceiling: provisional/unavailable`，写清缺失证据并向用户请求明确 target/SLO 或接受 provisional 上限；用户决定写入 `STATE.md`/`ENDSTATE.md` 后才能继续，S5 的 `r` 必须带 `provisional` 标签。不得编造上限或把仿真值/纸面峰值当实测。
+7. 更新 `CONTEXT.md`、`reports/gates.md` 与 `STATE.md`（转 `S5` 或 `blocked`）；S4 锁定前不得进入 S5。
+
+### S5 CONVERGE
+
+> **优先复用 `mindie-swarm`**：若当前客户端可加载 MindIE-Agent 的 `mindie-swarm` skill 且用户允许，G1–G4 通过且 S4 CEILING 目标锁定后，将优化循环委托给它；交接内容包括已锁定的 `PERF_CEILING.md` / `ENDSTATE.md`、工作负载 digest、校准 bundle 与 hash、G2–G4 回归契约、目标/容器/权重/仓库、`target_ratio`（要求其停止裁决显式使用 `--ceiling-target-ratio <target>`，不能沿用其默认 0.65）以及共享工作目录。本 skill 保留外层 PM 职责：核验其产物、拒绝回归 G2–G4 的候选、最终停止裁决；不得让它绕过 E0/S1/S2/S3/S4 或降低门禁阈值。若 `mindie-swarm` 不可用或用户拒绝，执行下面的内置循环。
 
 1. **采 profile & 缺口分解**：在已分配的 NPU 上下文（lease 或独占容器）内采集短 decode/prefill profile（msprof）；`mindie profiler analyze --root <path> --auto-step --target <host> --json`（或捕获后远程分析）；把热点算子/通信/气泡与 `T_obs = L_compulsory + Δ_core + Δ_outer` 写入 `BOTTLENECKS.md`（含 shapes/dtypes/callers/百分比/prefill、decode 分开）。
 2. **选择下一优化**：按优先级选一个可归因、收益潜力最大的项（L1 配置 → L2 使能 → L3 kernel）；在 `STATE.md` 写清假设、验收指标与回滚方式；必要时委派 worker。
 3. **实验执行**：单因子改动 → 使用服务级回归子集（G2/G3 最小集合 + G4 探针）确认无退化 → 测量 → 记录 trial 与实验台账（`mindie exp` / `journal` / `factor-contrast`）；只有通过 AB/BA 与回滚验收的改动才合并为候选；失败则回滚并记录。
 4. **刷新 profile**：出现 ≥5% 步时/吞吐变化或重大合并后重新采集 profile、更新 `BOTTLENECKS.md`，重新排优先级。
-5. **停止检查**：每轮合并后重测同一工作负载的 `r`；满足 `r ≥ target_ratio` 且门禁回归通过、Critic 无未解决高杠杆缺口时，调用 `mindie exp journal critic`（`--verdict stop_converged --achieved-ceiling-ratio <r> --goal-mode ceiling_ratio --ceiling-target-ratio <target>`）；预算/硬件墙/阻塞按 3.4 记录对应 verdict。不得通过降低工作负载或精度凑 `r`。
+5. **停止检查**：每轮合并后重测同一工作负载的 `r = achieved / PERF_CEILING 校准上限`；满足 `r ≥ target_ratio` 且门禁回归通过、Critic 无未解决高杠杆缺口时，调用 `mindie exp journal critic`（`--verdict stop_converged --achieved-ceiling-ratio <r> --goal-mode ceiling_ratio --ceiling-target-ratio <target>`）；预算/硬件墙/阻塞按 3.5 记录对应 verdict。不得通过降低工作负载、精度或改写 S4 上限定义来凑 `r`；provisional 目标的 `r` 必须标注 provisional。
 
-### S5 DELIVER
+### S6 DELIVER
 
 1. 停服并释放租约（确认进程/端口/lease 清空）；保留日志与证据。
-2. 生成 `reports/final-report.md`：最终配置与命令、源码 commit、脚本 SHA256、G1–G4 结果、baseline vs 最终 KPI 与 `r`、实验记录、剩余缺口/阻塞。
+2. 生成 `reports/final-report.md`：最终配置与命令、源码 commit、脚本 SHA256、G1–G4 结果、`PERF_CEILING.md` 锁定摘要（上限层级/校准档位/hash/workload digest/target_ratio/目标 SLO）、baseline vs 最终 KPI 与 `r`、实验记录、剩余缺口/阻塞（provisional 上限须显式标注）。
 3. 把实跑脚本/辅助文件同步回用户指定的脚本/文档仓库位置（若配置了文档仓则按其 `scripts/<完整模型名>/` 规范）并核对 `sha256sum`；更新验证记录与索引。
 4. 知识回流：对可复用结论执行 `mindie kb distill`（带 `conditions`、evidence 文件、根因/修复）→ `mindie kb lint` → `mindie kb redact`（dry-run 先行）；记录单元 refs 与证据等级（实证/hypothesis）。
 5. 输出给用户的最终摘要（表格 + 路径），说明可复现入口、未解决问题与是否自动合入（默认不 commit/push）。
 
 ## 5. 状态文件与证据
 
-- 模板与字段、G1–G4 的详细检查项、证据格式、失败分诊对照表见 skill 目录 `references/gates.md`；PM 与 worker 必须遵守。
+- 模板与字段、G1–G4 的详细检查项、证据格式、失败分诊对照表见 skill 目录 `references/gates.md`；S4 性能上限评估方法与 `PERF_CEILING.md` 模板见 `references/performance-ceiling.md`；PM 与 worker 必须遵守。
 - 状态文件只由 PM 写；任何门禁结论在 `reports/gates.md` 里必须能追到具体 trial 目录/日志/脚本/哈希。
 - 精度评测遵循仓库 `sgl-eval` 规则（独立虚拟环境、固定 harness/设置、显式采样参数）；修改特定组件前按仓库规则读取必读 skill（如 `speculative-naming`、`large-class-style`、`env-var-conventions`、`kernel-organization`）。
 - 上下文节省原则：worker 返回摘要 + 路径；PM 需要细节时按需读取指定文件/行段，避免把大日志整块读入。
@@ -142,7 +154,7 @@
 - 不按芯片名猜主机；先核对 alias/IP、hostname、容器、镜像 digest、时区。
 - `shared` 模式无 lease 不跑 NPU；`exclusive` 模式须用户确认独享并记录访问模式，仍只在授权容器内运行托管作业；不抢占他人卡/端口；不 `docker rm`/重建容器；不全局安装/升级环境；不修改他人文件。
 - 不伪造门禁通过、不跳过 G1–G4、不事后放宽阈值；`waivers` 必须用户确认并记录。
-- 不改 `ENDSTATE.md` 里的工作负载/阈值来迎合结果；实验身份（commit/config/script/workload digest）必须随结果一起记录。
+- 不改 `ENDSTATE.md` 里的工作负载/阈值来迎合结果；不得在 S5 中修改 S4 锁定的 `PERF_CEILING.md` 口径、工作负载 digest、精度或拓扑；确需更新上限时按 S4 更新策略记录原因/hash/审批人并重开 S4。实验身份（commit/config/script/workload digest）必须随结果一起记录。
 - 发现上游/MindIE 能力缺口如实写入报告与 KB（含证据等级），不把它包装成“已支持”。
 
 ## 7. 首个实机测试（Skill 验收）
@@ -153,6 +165,7 @@
 - `/npu-model-bringup` 能否从自然语言参数完成 S0 并产出完整状态文件与预检结论；
 - S1 能否从权重目录与多源参考产出带来源/置信度的 `MODEL_CONTRACT.md` / `REFERENCES.md`（无独立参考时正确标 `G2 unverifiable`）；
 - S2 是否能对准 `MiniMax-M3.1-Flash-W4A8` 与现有 `minimax_m3` 实现给出真实差距；
-- S3/S4 的按访问模式启动、G1–G4 证据、停止裁决是否诚实（失败时给出分诊与 `blocked` 而不是假通过）；
+- S3/S5 的按访问模式启动、G1–G4 证据、停止裁决是否诚实（失败时给出分诊与 `blocked` 而不是假通过）；
+- S4 CEILING 是否在优化前产出 `PERF_CEILING.md`（L0/L1/L2 或显式 provisional、microbench 证据与 hash、trace 对账）并在 `ENDSTATE.md` 锁定 metric/workload/precision/topology/`target_ratio`/目标 SLO；
 - 中断后 resume 是否从 `STATE.md` 正确恢复；
-- S5 交付物、脚本回流、KB distill/lint/redact 是否齐全。
+- S6 交付物、脚本回流、KB distill/lint/redact 是否齐全。

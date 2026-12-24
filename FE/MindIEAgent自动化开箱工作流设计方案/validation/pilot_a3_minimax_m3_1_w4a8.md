@@ -16,7 +16,7 @@
 | 模型档案 | `architectures: MiniMaxM3SparseForConditionalGeneration`，`model_type: minimax_m3_vl`；`sim catalog` 已有 `minimax-m3.1-flash` |
 | SGLang 现状 | `python/sglang/srt/models/` 已有 `minimax_m3.py`、`minimax_m3_vl.py`、`minimax_common/`、`dspark_minimax.py`；启动前需核对目标 commit 与容器内安装版本 |
 | 工作目录 | 目标容器内的工作目录（如容器本地 `/workspace/bringup/<run_id>/`；**不默认挂载宿主机 `/home`**，仅将用户指定的模型目录只读挂载进容器） |
-| 目标收敛比 | 默认 `r ≥ 0.8`（先记录基线，若 `sim` 无认证覆盖则标注档位） |
+| 目标收敛比 | 默认 `r ≥ 0.8`，`r = achieved / S4 CEILING 锁定的校准上限`（先记录基线；`sim` 仅作先验，无法校准时标 `provisional` 并经用户确认） |
 
 ## 2. 上机前置条件（由 skill E0 自动检查/执行）
 
@@ -66,7 +66,7 @@ mindie sim ceiling --model minimax-m3.1-flash --hardware a3 --num-devices 8 --qu
   --prompt-tokens <工作负载> --output-tokens <工作负载> --json
 ```
 
-同时通过 MCP `kb_query` 查询 `sglang`/`minimax`/`A3` 相关知识，`kb_explain` 读取 pinned refs。产出 `CONTEXT.md`、`ENDSTATE.md`、`STATE.md`（阈值、工作负载、`M_fit`/上限、候选拓扑先写死）。
+同时通过 MCP `kb_query` 查询 `sglang`/`minimax`/`A3` 相关知识，`kb_explain` 读取 pinned refs。产出 `CONTEXT.md`、`ENDSTATE.md`、`STATE.md`（阈值、工作负载、`M_fit` 初值与仿真上限先验、候选拓扑先写死；最终性能上限留待 S4 CEILING 校准并锁定）。
 
 **通过条件**：目标/容器/权重/仓库身份核对无误；`check env` 无阻塞错误；`check checkpoint` 无架构/权重格式不兼容；已记录 `sim` 结果与档位（若 `sim` 对 w4a8 或该模型报缺口，记录后用允许档位继续，不阻塞基线）。
 
@@ -98,18 +98,30 @@ sglang-docs/scripts/MiniMax-M3.1-Flash-W4A8/serve/mix/serve.sh
 - **G3**：前缀缓存复用一致性、并发隔离、graph（如启用）replay vs eager、投机（如启用）接受率与输出一致性。
 - **G4**：真实 tokenizer 探针与 `/metrics` 快照、TTFT/TPOT 分位、preemption=0、KV 利用率与 trial 元数据。
 
-**通过条件**：门禁要么有证据通过，要么给出真实分诊结论/blocker；任何一次失败都保留 trial 目录与日志。
+**通过条件**：门禁要么有证据通过，要么给出真实分诊结论/blocker；任何一次失败都保留 trial 目录与日志；记录 baseline KPI 与 profile 路径后转 S4 CEILING。
 
-### P4：S4 性能收敛首轮
+### P4：S4 CEILING 性能上限评估与目标基线锁定
 
-采集短 profile（msprof）→ `mindie profiler analyze --root <path> --auto-step --target a3-214 --json` → 写 `BOTTLENECKS.md`（prefill/decode 分开、形状/dtype/调用者/占比）→ 计算 baseline `r` → 选一个最高杠杆项（L1 配置或 L2 使能；暂不默认动 L3 kernel，除非热点证据明确）→ AB/BA + 回归 → 记录到实验台账。若预算内无法达到 0.8，记录 `stop_budget` 或继续；不得降工作负载凑数。
+在调优前固定指标/workload digest/精度/量化/拓扑，完成：
 
-### P5：S5 交付与恢复验证
+- **L0/L1/L2 上限**：分别计算理论解析上界、目标机校准后可达成上限（S5 停止门分母）与 oracle 最佳内核组合上界；分解 `M_fit`、compute/memory/communication/latency floor，并按 prefill/decode 分开、显式处理 MoE top-k、W4A8/W8A8 混合量化、DSpark 接受率等因子。
+- **目标机 microbench**：实测 HBM 带宽、GEMM（目标精度）、attention prefill/decode、MoE grouped GEMM/dispatch/combine、集合通信、launch/graph/host gap；记录命令、形状、原始输出与 SHA256。若 `mindie workflow calibrate-stack` 可用则记录 bundle hash 与准入档位；`sim ceiling` 只作先验，不直接当锁定上限。
+- **trace 对账**：用 P3 baseline profile 核对 `T_obs = L_compulsory + Δ_core + Δ_outer` 与 `L_compulsory` 残差，偏差过大先复核形状/精度/拓扑假设。
+- **产出与锁定**：写 `PERF_CEILING.md`，更新 `ENDSTATE.md` 锁定 metric/workload digest/precision/topology/baseline KPI 与 profile 路径/硬件软件快照/L0-L2 或显式 `provisional/unavailable`/微基准证据与 hash/admission tier/trace 对账/`target_ratio`/目标 KPI/SLO/更新策略。
+- 若 `sim` 超时或校准证据不足，如实标 `provisional/unavailable` 并向用户请求明确 target/SLO 或记录接受 provisional 的决定；不编造数字。
+
+**通过条件**：`PERF_CEILING.md` 与 `ENDSTATE.md` 已锁定（或用户明确记录 provisional 目标）后，才允许进入 S5。
+
+### P5：S5 性能收敛首轮
+
+采集短 profile（msprof）→ `mindie profiler analyze --root <path> --auto-step --target a3-214 --json` → 基于 P4 锁定上限写 `BOTTLENECKS.md`（prefill/decode 分开、形状/dtype/调用者/占比）→ 计算 baseline `r = achieved / PERF_CEILING 校准上限` → 选一个最高杠杆项（L1 配置或 L2 使能；暂不默认动 L3 kernel，除非热点证据明确）→ AB/BA + 回归 → 记录到实验台账。若预算内无法达到 `target_ratio`，记录 `stop_budget` 或继续；不得降工作负载、精度或改写 S4 上限定义凑数。
+
+### P6：S6 交付与恢复验证
 
 - 停服、释放租约，确认无残留进程；
-- 产出 `reports/final-report.md`、`reports/gates.md`，同步实际运行脚本回 `sglang-docs/scripts/MiniMax-M3.1-Flash-W4A8/` 并核对 `sha256sum`；
+- 产出 `reports/final-report.md`、`reports/gates.md`（含 `PERF_CEILING.md` 锁定摘要：上限层级、校准档位/hash、workload digest、`target_ratio`、目标 SLO、baseline vs 最终 KPI 与 `r`），同步实际运行脚本回 `sglang-docs/scripts/MiniMax-M3.1-Flash-W4A8/` 并核对 `sha256sum`；
 - 用 `mindie kb distill` 记录本轮发现（如 W4A8 权重映射、Ascend 启动参数、报错签名），`kb lint`/`kb redact` 通过；
-- **恢复测试**：在 S3 或 S4 中人为中断一次（或停掉会话），重新读取 `STATE.md` 确认能定位最近通过的门与在途 lease/trial，不重复已完成步骤。
+- **恢复测试**：在 S3 或 S5 中人为中断一次（或停掉会话），重新读取 `STATE.md` 确认能定位最近通过的门与在途 lease/trial，不重复已完成步骤。
 
 ## 4. 结果记录模板
 
@@ -129,6 +141,7 @@ sglang-docs/scripts/MiniMax-M3.1-Flash-W4A8/serve/mix/serve.sh
   "script_sha256": "<sha256>",
   "params": {"tp": 8, "dp": 1, "quant": "w4a8", "model_path": "/home/weights/MiniMax-M3.1-Flash-W4A8"},
   "workload_digest": "<fixed prompt/output/concurrency descriptor>",
+  "perf_ceiling_snapshot": "<PERF_CEILING.md sha256 + admission tier + target_ratio>",
   "exit_code": 0,
   "outputs": ["serve/startup.log", "profiles/", "results/"]
 }

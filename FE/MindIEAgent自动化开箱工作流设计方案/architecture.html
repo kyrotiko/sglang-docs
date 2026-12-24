@@ -221,11 +221,11 @@
     <header>
         <div class="kicker">SGLang × Ascend NPU · 架构设计汇报</div>
         <h1>基于 MindIE-Agent 的新模型全自动开箱工作流</h1>
-        <p class="subtitle">一次调用完成「正确性验证 → 性能收敛 → 知识沉淀」全自动闭环。
+        <p class="subtitle">一次调用完成「正确性验证 → 性能上限锁定 → 性能收敛 → 知识沉淀」全自动闭环。
             MindIE-Agent 提供引擎无关的确定性原语，自建薄层注入 SGLang 领域语义，agent 承担模型适配与 kernel 重写等非确定性工作。</p>
         <div class="stats">
-            <div class="stat"><div class="v target">≥ 0.8×</div><div class="k">硬件物理上限（停止门锚点）</div></div>
-            <div class="stat"><div class="v">12</div><div class="k">能力模块（含横切资源底座）</div></div>
+            <div class="stat"><div class="v target">≥ 0.8×</div><div class="k">校准性能上限（停止门锚点）</div></div>
+            <div class="stat"><div class="v">13</div><div class="k">能力模块（含横切资源底座）</div></div>
             <div class="stat"><div class="v">9</div><div class="k">MindIE-Agent 底座模块</div></div>
             <div class="stat"><div class="v">542 + N</div><div class="k">知识单元：上游 feed + 自建 local</div></div>
         </div>
@@ -245,9 +245,9 @@
             <span class="layer-note">全部自建 —— 环境自举 / 阶段推进 / worker 调度 / 停止裁决，用户只需一次 /npu-model-bringup</span>
         </div>
         <div class="orch">
-            <div class="cell"><span class="badge own">自建</span><h3>环境自举 + 阶段门推进</h3><p>E0 检查/安装 MindIE-Agent、接入客户端、注册机器、核对容器权重；随后预检 → 适配 → G1-G4 正确性门 → 性能循环 → 交付；任一门失败自动进入分诊修复回路</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>调优 worker 调度</h3><p>S4 优先复用 MindIE-Agent <code>mindie-swarm</code> 作为优化引擎并约束门禁/目标；不可用时回退裁剪版 swarm 协议：干净上下文、lease 内验证、三级漏斗后合并</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>停止裁决</h3><p>每轮合并后自动重测 ceiling ratio；r ≥ 0.8 且 critic 无缺口 → 收敛交付，无需人工盯守</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>环境自举 + 阶段门推进</h3><p>E0 检查/安装 MindIE-Agent、接入客户端、注册机器、核对容器权重；随后预检 → 模型契约 → 适配 → G1-G4 正确性门 → S4 性能上限锁定 → S5 性能循环 → S6 交付；任一门失败自动进入分诊修复回路</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>调优 worker 调度</h3><p>S5 优先复用 MindIE-Agent <code>mindie-swarm</code> 作为优化引擎并约束门禁/已锁定的 <code>PERF_CEILING</code> 目标；不可用时回退裁剪版 swarm 协议：干净上下文、lease 内验证、三级漏斗后合并</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>停止裁决</h3><p>每轮合并后自动重测 ceiling ratio；r ≥ target_ratio（默认 0.8）且 critic 无缺口 → 收敛交付，无需人工盯守</p></div>
         </div>
     </section>
 
@@ -286,8 +286,8 @@
         </div>
         <div class="target-row">
             <div class="tcell"><h4>SGLang 服务</h4><p>sglang + torch_npu + CANN，lease run 内启动，--attention-backend ascend</p></div>
-            <div class="tcell"><h4>权重与证据</h4><p>&lt;weights_root&gt;/&lt;model&gt; · &lt;work_root&gt;/&lt;run_id&gt;/（ENDSTATE / BOTTLENECKS / trace / 数值对比）</p></div>
-            <div class="tcell"><h4>物理标定</h4><p>calibrate-stack 实测硅片参数 → sim 上限依据（不用纸面规格）</p></div>
+            <div class="tcell"><h4>权重与证据</h4><p>&lt;weights_root&gt;/&lt;model&gt; · &lt;work_root&gt;/&lt;run_id&gt;/（ENDSTATE / PERF_CEILING / BOTTLENECKS / trace / 数值对比）</p></div>
+            <div class="tcell"><h4>物理标定</h4><p>calibrate-stack + 目标机 microbench 实测硅片参数 → S4 校准上限依据（不用纸面规格）</p></div>
         </div>
     </section>
 
@@ -326,17 +326,18 @@
 
     <!-- closed loop -->
     <section class="loop">
-        <h2>全自动闭环 · 停止门锚定 0.8× 物理上限</h2>
+        <h2>全自动闭环 · 停止门锚定锁定的校准性能上限</h2>
         <div class="loop-track">
             <div class="stage gate"><div class="n">STAGE 0</div><h4>预检 + 检索</h4><p>checkpoint 兼容 / 栈盘点 / KB 命中</p></div>
             <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>结构/驱动/量化布局 + 多源黄金参考</p></div>
             <div class="stage gate"><div class="n">STAGE 2-3</div><h4>适配 + 启动</h4><p>模型 patch / 按访问模式起服务</p></div>
             <div class="stage gate"><div class="n">G1-G4</div><h4>正确性门</h4><p>loader / 数值 / 状态 / serving</p></div>
-            <div class="stage perf"><div class="n">STAGE 4</div><h4>性能收敛循环</h4><p>缺口分解 → L1/L2/L3 优化 → 重测</p></div>
-            <div class="stage perf"><div class="n">CRITIC</div><h4>停止裁决</h4><p>r ≥ 0.8 → 交付；硬件墙 → 证据终止</p></div>
-            <div class="stage gate"><div class="n">STAGE 5</div><h4>交付 + 回流</h4><p>报告 / 脚本 / KB distill / git</p></div>
+            <div class="stage perf"><div class="n">STAGE 4</div><h4>性能上限锁定</h4><p>L0/L1/L2 上限 + microbench 校准 + trace 对账 → PERF_CEILING</p></div>
+            <div class="stage perf"><div class="n">STAGE 5</div><h4>性能收敛循环</h4><p>缺口分解 → L1/L2/L3 优化 → 重测</p></div>
+            <div class="stage perf"><div class="n">CRITIC</div><h4>停止裁决</h4><p>r = achieved / 校准上限 ≥ target_ratio；硬件墙 → 证据终止</p></div>
+            <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>报告 / 脚本 / KB distill / git</p></div>
         </div>
-        <p class="loop-note">性能未达标自动回到循环，不依赖人工干预；撞不可约硬件瓶颈时仅允许附计数器证据的 <b>stop_budget</b>，不伪造 ratio、不降工作点凑数。</p>
+        <p class="loop-note">S4 在优化前锁定口径与目标；性能未达标自动回到 S5 循环，不依赖人工干预；撞不可约硬件瓶颈时仅允许附计数器证据的 <b>stop_budget</b>，不伪造 ratio、不降工作点凑数、不改写上限定义。</p>
     </section>
 
     <footer>
@@ -362,6 +363,8 @@
             kb: [["l","local 精度切片约定"]], tip: "~100-250 行轻量 harness，真实 tokenizer 几何；TTFT/TPOT 分位、preemption=0、KV 利用、投机接受率；只按用户 SLO 裁决。" },
         { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["debugger", "diagnostics"],
             kb: [["f","feed error_signatures"],["l","local pitfalls"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → dbg triage / exception / sanitize 零设备上下文分诊。" },
+        { name: "性能上限模块（S4 CEILING）", own: "统一工作负载的 L0/L1/L2 上限与目标锁定", base: ["sim", "profiler", "workflows"],
+            kb: [["f","calibrate-stack 实测 bundle"]], tip: "在调优前固定口径：容量/算力/显存/通信/latency floor，prefill/decode 分开；microbench 校准 + trace 对账，写 PERF_CEILING.md 并锁定 ENDSTATE；sim 仅作先验。" },
         { name: "缺口分析模块", own: "sglang 步时 Amdahl 归因语义", base: ["profiler", "sim"],
             kb: [["f","calibrate-stack 实测 bundle"]], tip: "T_obs = L_compulsory + Δ_core + Δ_outer；DP 同步气泡 / D2H / 段间 eager 开销归因到 sglang 组件；decode/prefill 分开排序。" },
         { name: "优化执行模块", own: "L1 配置 / L2 使能 / L3 kernel 工单", base: ["kernel", "remote"],
