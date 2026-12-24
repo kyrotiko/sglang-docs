@@ -85,7 +85,7 @@
    - `mindie check checkpoint <target>:<权重路径> --arch A3 --tp <候选值> --json`（如权重格式/架构不兼容立即记录 blocker）
    - 检查 NPU 当前占用（`npu-smi info` / lease status），确认宿主机与容器可见的可用卡数并默认使用**全部可用卡**（除非用户显式限制卡数）；`check checkpoint --tp`、`sim --num-devices` 与后续 topology 均按可见全部卡记录。
 4. **仿真与容量（先验）**：`mindie sim catalog <model-id> --json` 确认模型档案；`mindie sim ceiling --model <catalog-id 或本地 config 目录> --hardware a3 --num-devices <N> --quant <w4a8|...> --prompt-tokens ... --output-tokens ... --json` 得到 `M_fit`/结构级物理上限先验；模型不在 catalog 或仿真超时/预算耗尽时记录缺口，不阻塞基线（可先跑 `structural_probe` 档位并标注）。`sim` 只在 S4 CEILING 中作为先验输入，不能当作校准上限锁定；若已有 `calibrate-stack` 标定 bundle，记录其路径/档位/供 S4 使用。
-5. **知识检索**：通过 MCP `kb_query`（framework=sglang 优先，未命中查 feed 相邻模型类比）/CLI `mindie kb query` 检索；用 `kb_explain` 一次读一个 pinned ref；把 refs 与适用条件写入 `CONTEXT.md`。
+5. **知识检索**：通过 MCP `kb_query`（framework=sglang 优先，未命中查 feed 相邻模型类比）/CLI `mindie kb query` 检索；用 `kb_explain` 一次读一个 pinned ref；把 refs 与适用条件写入 `CONTEXT.md`，把实际查询、命中/未命中、`ready_to_apply`/缺失条件以及克隆知识库/算子仓检索结果和 `knowledge_gap` 写入 `KNOWLEDGE_LOG.md`。
 6. **锁定契约草案**：在 `ENDSTATE.md` 写入：工作负载、SLO、G2 阈值（max abs/rel、cosine、top-k 等；若参考源尚未确定可先写草案，在 S1 CONTRACT 结束前锁定）、`target_ratio`（默认 0.8）、`M_fit` 初值、候选拓扑与量化；性能上限与最终 SLO 目标留待 S4 CEILING 锁定。更新 `STATE.md` 为 `S1` 或 `blocked`。
 
 ### S1 CONTRACT（模型结构、驱动契约与参考输出）
@@ -93,12 +93,12 @@
 详细清单与模板见 skill `references/model-contract.md`。
 
 1. **读权重目录自带契约**（只读，不擅自执行 checkpoint 内任意外部 Python）：`config.json`/`configuration*`、自带 `modeling_*.py`/`processing_*.py`/`image_processor.py`/`video_processor.py`、`quant_model_description.json`/量化配置、tokenizer/chat template/特殊 token/`generation_config.json`、`*_best_practice.yaml`/README、权重 index 与 safetensors 8 字节 header（只读 names/shapes/dtypes，不加载全部 tensor）。
-2. **对照参考实现**：SGLang 模型/后端/量化/spec 代码与 cookbook/cli 配置、`sgl-kernel-npu` API、克隆的 `cannbot-knowledge`（`knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/`、`knowledge/ops/**`）、`sglang-kb`（`wiki/运行环境/`、`wiki/推理服务/`、`wiki/算子与编译/`、`SCHEMA.md`、`wiki/index.md`），以及可用的 HF/官方模型仓/vLLM-Ascend/MindIE 参考实现；记录冲突与适用条件。
+2. **对照参考实现**：SGLang 模型/后端/量化/spec 代码与 cookbook/cli 配置、`sgl-kernel-npu` API、克隆的 `cannbot-knowledge`（`knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/`、`knowledge/ops/**`）、`sglang-kb`（`wiki/运行环境/`、`wiki/推理服务/`、`wiki/算子与编译/`、`SCHEMA.md`、`wiki/index.md`），以及可用的 HF/官方模型仓/vLLM-Ascend/MindIE 参考实现；记录冲突与适用条件，并把查询、命中/未命中及 `knowledge_gap` 记录到 `KNOWLEDGE_LOG.md`。
 3. **必要时的只读运行时探测**：meta-device 配置/模块树、tokenizer/chat template 渲染出的精确 token ids、safetensors header 参数表；不加载完整大权重，不在 CPU 上硬跑整模。
 4. **算子/内核能力检索**（`references/operator-catalog.md`）：从契约推导必需算子；搜索克隆的 `cannbot-knowledge`（`apis/sgl_kernel_npu/`、`knowledge/ops/**`、SGLang kernel guides）、`sglang-kb`（`wiki/算子与编译/**` 等）、CANN `ops-transformer` 算子库（匹配 CANN 版本的分支：attention/MoE/MC2/GMM/MHC/posembedding/docs/tests）、`sgl-kernel-npu` docs/wrappers/csrc/tests、SGLang 现有 ops、**目标容器实际安装的运行时**（源码存在 ≠ 镜像已暴露）以及 MindIE-Agent `kernel`/`profiler inspect-op*`；产出 `OPERATOR_CATALOG.md`（候选 API/kernel、layout/dtype/量化/SKU/ABI 约束、可用性、缺口与内核工单），写新 kernel 前先查已有实现。
 5. 产出 `MODEL_CONTRACT.md`：模型身份/哈希、模块图（attention/KV/state、MoE、norm/RoPE、多模态、spec/dspark）、权重命名与量化布局（W4A8/W8A8/QK/KV 混合条目、packing/scales）、prompt/tokenizer 协议、serving/并行/图约束、未知项与冲突、**适配差距清单**；每个关键字段标注来源与置信度（`authoritative`/`reference-code`/`inferred`/`unverified`）。
 6. 产出 `REFERENCES.md`：多源参考输出矩阵（HF / vLLM-Ascend / MindIE / 其他平台 SGLang / 公开评测集 / 层或切片 fp32 参考 / 引擎内部一致性），固定确定性提示与 token ids、期望证据类型（logits/logprobs/文本/精度分数）、tokenizer/template hash、按量化精度区分的容差与 golden 存放位置，并在 `ENDSTATE.md` 锁定 G2/G3 阈值。**CPU 仿真只作性能先验，不作数值 oracle**；无独立数值参考时记录 `G2 unverifiable` 缺口，不阻塞 S2 适配与模型拉起；最迟在 S3 执行或接受 G2 前补参考或由用户明确确认接受 unverifiable，不伪造通过。
-7. 更新 `CONTEXT.md`、`reports/gates.md` 与 `STATE.md`（转 `S2` 或 `blocked`；G2 参考缺口本身不阻塞 S2）。
+7. 更新 `CONTEXT.md`、`KNOWLEDGE_LOG.md`、`reports/gates.md` 与 `STATE.md`（转 `S2` 或 `blocked`；G2 参考缺口本身不阻塞 S2）。
 
 ### S2 ADAPT
 

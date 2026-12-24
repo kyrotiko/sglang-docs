@@ -228,6 +228,7 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 <container-local work_root>/<run_id>/
 ├── STATE.md            # PM 状态机快照：当前阶段、门禁状态、r、下一步、blockers、waivers
 ├── CONTEXT.md          # 共享锚点：目标/容器/镜像 digest/源码 commit/模型路径/脚本 sha/KB refs
+├── KNOWLEDGE_LOG.md    # 知识检索审计：查询/条件/pinned refs/命中-未命中 + knowledge_gap 条目
 ├── MODEL_CONTRACT.md   # S1：模型结构/权重量化/驱动契约 + 字段来源与置信度 + 适配差距
 ├── REFERENCES.md       # S1：多源参考输出矩阵、黄金提示、容差计划与缺口
 ├── OPERATOR_CATALOG.md # S1/S2/S5：必需算子 vs 可用 API/kernel + 约束 + 缺口/工单
@@ -262,6 +263,7 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 - **外部领域参考（E0 克隆）**：`cannbot-knowledge`（`https://gitcode.com/cann/cannbot-knowledge.git` @ `master`）与 `sglang-kb`（`https://gitcode.com/pengpengR/sglang-kb.git` @ `main`，wiki/运行环境、推理服务、算子与编译、模型支持矩阵、部署配方、FAQ/环境变量/算子开发等）作为只读 SGLang/Ascend 知识参考，含 `knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/` 与 `wiki/**`；查询记录路径与 commit，不直接当作 MindIE `kb_query` 单元。
 - 查询时透明合并；同一 `unit_id` 下 local 实测结论可覆盖 feed。`conditions`（`framework` / `soc` / `revision` / 模型/量化/runtime）决定单元是 `apply` 还是仅作 `reference`。
 - 每次进入 S0 与分诊时检索并精读（一次一个 pinned `refs=["id@REV"]`），将实际使用的单元与 revision 写入 `CONTEXT.md`。
+- **检索必须可审计**：每次运行在 `<run_id>/KNOWLEDGE_LOG.md` 记录实际执行的知识库查询/精读、条件、命中/未命中、`ready_to_apply`/缺失条件、克隆知识库/算子仓搜索路径与 commit；只命中邻接/通用卡或完全没有命中时，记录明确 `knowledge_gap` 条目供知识工程改进。不得只凭“查过了”声称有知识，也不得跳过检索。已有缺口汇总见 [validation/knowledge_retrieval_gaps_2026-12-24.md](../validation/knowledge_retrieval_gaps_2026-12-24.md)。
 
 ### 5.2 回流规则
 
