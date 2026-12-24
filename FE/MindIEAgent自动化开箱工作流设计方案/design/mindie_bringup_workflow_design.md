@@ -21,7 +21,7 @@
 
 0. **E0 环境自举**：在全新机器上也可从零开始：初始化时只向用户收集缺失的必要信息（模型、目标机器、镜像或已有容器、权重路径/来源、仓库/ref、可选工作负载与 SLO），不要求用户预装 MindIE-Agent 或手工配置环境；检查本机 Python>=3.11/git/curl 等前置条件；检查/安装 MindIE-Agent（官方安装脚本，或源码构建离线回退）并接入当前客户端，`mindie doctor` 必须 OK；配置/注册目标机器（SSH/代理/主机指纹校验、`host add`、`probe`）；核对目标容器、挂载、权重与源码仓库身份，缺失时按用户授权创建新的隔离容器、拉取 SGLang/kernel 仓库（默认 `main`）、CANN 知识库 `cannbot-knowledge`（默认 `master`）、SGLang 知识库 `sglang-kb`（默认 `main`）与 CANN 算子库 `ops-transformer`（匹配目标 CANN 版本的分支，如 `9.2.0`）、按需下载权重并校验（不覆盖已有 dirty 检出）。任何一项无法在权限内修复则以明确 blocker 结束，不进入后续阶段。
 1. **S0 预检**：环境/容器/权重/精度方向/dispatch 可用性检查，查询知识库，估算 `M_fit` 与物理上限，写死门禁阈值。
-2. **S1 模型契约与参考源**：读权重目录自带配置/量化描述/tokenizer/chat template/索引与 safetensors header，对照 SGLang/vLLM-Ascend/HF/cannbot-knowledge/算子参考实现，产出 `MODEL_CONTRACT.md`（结构、权重与驱动契约、来源/置信度、适配差距）与 `REFERENCES.md`（多源黄金参考输出、提示、容差计划）；CPU 仿真只作性能先验，不作数值参考。没有独立参考时显式标注 `G2 unverifiable` 并请用户决定。
+2. **S1 模型契约与参考源**：读权重目录自带配置/量化描述/tokenizer/chat template/索引与 safetensors header，对照 SGLang/vLLM-Ascend/HF/cannbot-knowledge/算子参考实现，产出 `MODEL_CONTRACT.md`（结构、权重与驱动契约、来源/置信度、适配差距）与 `REFERENCES.md`（多源黄金参考输出、提示、容差计划）；CPU 仿真只作性能先验，不作数值参考。没有独立参考时记录 `G2 unverifiable` 缺口，不阻塞 S2 适配；最迟在 S3 执行 G2 前补独立参考或由用户明确确认接受 unverifiable。
 3. **S2 适配**：按契约差距清单完成模型代码/权重加载/配置适配，通过 G1 loader 门。
 4. **S3 基线**：按仓库规范写启动脚本，按访问模式启动服务，依次通过 G2 数值、G3 状态/图/投机、G4 serving 门，记录 baseline KPI 与 profile。
 5. **S4 性能上限与目标基线（CEILING）**：在模型适配和基线通过后、任何调优开始前，按统一工作负载计算三层性能上限（L0 理论上界、L1 校准后可达成上限、L2 oracle 最佳内核组合上界），结合容量/算力/显存/通信/latency floor、microbench 实测校准与 trace 对账，产出 `PERF_CEILING.md` 并在 `ENDSTATE.md` 锁定 metric、workload digest、precision、topology、目标 KPI/SLO 与 `target_ratio`；无法建立时显式标 `provisional/unavailable` 并请用户记录目标，不伪造数字。
@@ -128,7 +128,7 @@ E0 ENVIRONMENT ─► S0 PREFLIGHT ─► S1 CONTRACT ─► S2 ADAPT ─► S3 
 | --- | --- | --- | --- |
 | **E0 ENVIRONMENT** | `/npu-model-bringup` 启动（新会话/环境可能漂移时必须执行） | 检查 MindIE-Agent 是否存在并 `mindie doctor`；未安装则按官方/源码离线回退路径安装并接入当前客户端；检查/配置 SSH（含代理/主机指纹校验）并 `host add`/`probe`；核对容器、挂载、权重、源码仓库与 NPU/lease 状态 | 所有 E0 检查通过并把环境证据写入 `CONTEXT.md`；否则记录精确检查项/命令输出与修复建议，以 `blocked` 结束 |
 | **S0 PREFLIGHT** | E0 通过，用户提供模型/目标/工作负载 | 初始化 `work/<run_id>/` 与状态文件；运行 env/checkpoint 预检与 `sim`；查询知识库；写先工作负载、停止目标与 G2 阈值草案到 `ENDSTATE.md` | 预检通过，或记录明确 blocker 并以 `blocked` 结束 |
-| **S1 CONTRACT** | S0 通过 | 读权重目录自带 config/量化描述/自带代码/tokenizer/chat template/索引与 safetensors header；对照 SGLang/vLLM/HF/cannbot-knowledge/算子参考实现；产出 `MODEL_CONTRACT.md`（结构+权重/量化布局+驱动契约+来源/置信度+适配差距）与 `REFERENCES.md`（多源黄金参考输出/提示/容差计划）；检索并产出 `OPERATOR_CATALOG.md`（所需算子 vs 现有 `sgl_kernel_npu`/SGLang/CANN/KB 算子卡/目标镜像运行时能力及内核工单）；锁定 G2/G3 参考与阈值 | 契约字段都有来源/置信度；算子目录记录候选/约束/可用性与缺口；至少一个独立数值参考或显式 `G2 unverifiable` 经用户确认；否则 `blocked` |
+| **S1 CONTRACT** | S0 通过 | 读权重目录自带 config/量化描述/自带代码/tokenizer/chat template/索引与 safetensors header；对照 SGLang/vLLM/HF/cannbot-knowledge/算子参考实现；产出 `MODEL_CONTRACT.md`（结构+权重/量化布局+驱动契约+来源/置信度+适配差距）与 `REFERENCES.md`（多源黄金参考输出/提示/容差计划）；检索并产出 `OPERATOR_CATALOG.md`（所需算子 vs 现有 `sgl_kernel_npu`/SGLang/CANN/KB 算子卡/目标镜像运行时能力及内核工单）；准备 G2/G3 参考与阈值草案 | 契约字段都有来源/置信度；算子目录记录候选/约束/可用性与缺口；参考来源与容差计划已记录（无独立参考时记录 `G2 unverifiable` 缺口）；G2 参考决策最迟在 S3 执行 G2 前完成，不阻塞 S2 适配 |
 | **S2 ADAPT** | S1 通过 | 按契约差距清单编写模型代码/权重映射/量化加载/配置 patch；CPU 侧单测；同步到目标仓库 | G1 loader 门通过；否则在 S2 内迭代或阻塞 |
 | **S3 BASELINE** | G1 通过 | 写 `serve.sh`（按 `scripts/<Model>/serve/mix/` 规范）；按访问模式启动基线服务（`shared` 走 lease，`exclusive` 在授权容器内托管后台作业）；依次执行 G2/G3/G4；失败进入分诊修复回路；记录 baseline KPI 与 profile | G1–G4 全通过，得到基线 KPI 与 trial 证据 |
 | **S4 CEILING** | G1–G4 通过 | 在调优前、固定同一 metric/workload digest/precision/topology 下评估 L0/L1/L2 性能上限：容量 `M_fit`、compute/memory/communication/latency floor、prefill/decode 分开；运行目标机 microbench 校准硬件参数并记录 bundle hash/准入档位；用 baseline trace 做 `L_compulsory`/`Δ_core`/`Δ_outer` 对账；写 `PERF_CEILING.md` 并在 `ENDSTATE.md` 锁定 `target_ratio`、目标 KPI/SLO 与更新策略；无法建立时显式标 `provisional/unavailable` 并请用户确认 | `PERF_CEILING.md` 与 `ENDSTATE.md` 目标锁定；否则以 `blocked` 或用户记录的 provisional target 进入 S5 |
@@ -141,7 +141,7 @@ E0 ENVIRONMENT ─► S0 PREFLIGHT ─► S1 CONTRACT ─► S2 ADAPT ─► S3 
 - `REFERENCES.md`：多源参考矩阵（HF/official 实现、vLLM-Ascend/MindIE/其他平台 SGLang、模型自带 best_practice/demo、公开评测集、层/切片 fp32 参考、引擎内部一致性检查），固定确定性提示与 token ids、期望证据类型（logits/logprobs/文本/精度分数）、tokenizer/template hash、按精度区分的容差与 golden 存放位置
 - **算子/内核能力目录**（`OPERATOR_CATALOG.md`）：把契约中的必需算子映射到 `sgl-kernel-npu` docs/wrappers/csrc、SGLang 现有 ops、`cannbot-knowledge`（`apis/sgl_kernel_npu/`、`knowledge/ops/**`）、`sglang-kb`（`wiki/算子与编译/**` 等）、CANN `ops-transformer` 算子库（attention/MoE/MC2/GMM/MHC/posembedding 等，使用匹配 CANN 版本的分支）、CANN 内置算子及**目标镜像实际安装的运行时**（源码存在 ≠ 镜像已编译/暴露）；记录 layout/dtype/量化/SKU/ABI 约束、可用性与 kernel 工单，先查已有再写新算子
 - **CPU 仿真只作性能先验**：`mindie sim` 不能当数值/正确性 oracle；性能上限也必须结合标定 bundle、实测 microbench/AB 与 trace 交叉验证，具体方法见 3.3（S4 CEILING）
-- 没有独立参考源时必须标 `G2 unverifiable` 并经用户确认，不能伪造参考或通过
+- 没有独立参考源时记录 `G2 unverifiable` 缺口，不阻塞 S2 适配与模型拉起；执行或接受 G2 前必须补独立参考或经用户明确确认接受 unverifiable，不能伪造参考或通过
 
 **PM 约束**：状态文件（`STATE.md`/`CONTEXT.md`/`ENDSTATE.md`/`BOTTLENECKS.md`）只由 PM 写；worker 只写自己的子目录并向 PM 回报摘要 + 产物路径。PM 不持有 NPU lease，不直接执行设备操作。
 
@@ -324,6 +324,6 @@ T_obs = L_compulsory + Δ_core + Δ_outer
 | `kernel` 底座主要覆盖 Direct-ELF/MegaKernel，与 Triton-Ascend/`ascend_ops` 的衔接待验证 | 第一版 L3 优先走 SGLang 现有算子包与 `ascend_ops`，kernel 底座通过网关门禁使用 |
 | A3 机器经 SOCKS5 代理访问，MindIE-Agent 远端工具需配置 ProxyCommand | 试点前置条件中显式配置并 `mindie host add`/`probe` 验证 |
 | local KB 的 git 共享工作流尚未完全固化 | 先按 `mindie kb distill` + lint/redact 生成受控 local 单元，仓库同步在 S6 记录 |
-| 新模型缺少独立数值参考，或只用 CPU 仿真当参考 | S1 CONTRACT 必须建多源参考矩阵（HF/vLLM-Ascend/MindIE/其他平台 SGLang/评测集/切片 fp32），记录 tokenizer/template hash 与按精度容差；无参考时显式标 `G2 unverifiable` 并请用户决定；CPU sim 只作性能先验，不作正确性 oracle |
+| 新模型缺少独立数值参考，或只用 CPU 仿真当参考 | S1 CONTRACT 建多源参考矩阵（HF/vLLM-Ascend/MindIE/其他平台 SGLang/评测集/切片 fp32），记录 tokenizer/template hash 与按精度容差；无参考时标 `G2 unverifiable` 缺口，不阻塞 S2/S3 拉起；执行或接受 G2 前补参考或由用户确认接受 unverifiable；CPU sim 只作性能先验，不作正确性 oracle |
 | 权重目录结构/驱动契约与 SGLang 实现不一致（新架构、混合量化、dspark/多模态） | S1 CONTRACT 先产出带来源/置信度的 `MODEL_CONTRACT.md` 与差距清单；S2 按差距适配，禁止跳过契约直接改代码或猜参数 |
 | 试点模型口径曾有 `w8a8` / `w4a8` 差异 | 当前实机可用权重为 `W4A8`；以 `W4A8` 为第一轮穿刺，`w8a8` 作为后续对照时重新记录 `conditions` 与阈值 |

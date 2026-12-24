@@ -78,7 +78,7 @@ mindie sim ceiling --model minimax-m3.1-flash --hardware a3 --num-devices 8 --qu
 - `OPERATOR_CATALOG.md`：模型所需算子对照 `sgl-kernel-npu`、SGLang、cannbot-knowledge（`apis/sgl_kernel_npu/`、`knowledge/ops/**`）、CANN `ops-transformer`（匹配 CANN 版本分支）、目标镜像实际运行时能力与缺口/工单
 - `REFERENCES.md`：多源黄金参考输出计划（同权重其他引擎/HF/标准评测/切片参考），固定确定性提示、tokenizer/template hash、按 W4A8 精度区分的容差，并在 `ENDSTATE.md` 锁定 G2/G3 阈值；无独立参考则显式标 `G2 unverifiable`。CPU 仿真只作性能先验，不作数值参考
 
-**通过条件**：`MODEL_CONTRACT.md`、`REFERENCES.md` 完整，契约字段有来源/置信度，参考源或 `G2 unverifiable` 已记录。
+**通过条件**：`MODEL_CONTRACT.md`、`REFERENCES.md` 完整，契约字段有来源/置信度，参考源或 `G2 unverifiable` 缺口已记录；G2 参考缺口不阻塞进入 S2，最迟在 S3 执行/接受 G2 前补参考或由用户确认接受 unverifiable。
 
 ### P2：S2 适配（G1）
 

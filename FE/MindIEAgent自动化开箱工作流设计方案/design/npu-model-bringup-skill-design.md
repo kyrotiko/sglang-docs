@@ -95,8 +95,8 @@
 3. **必要时的只读运行时探测**：meta-device 配置/模块树、tokenizer/chat template 渲染出的精确 token ids、safetensors header 参数表；不加载完整大权重，不在 CPU 上硬跑整模。
 4. **算子/内核能力检索**（`references/operator-catalog.md`）：从契约推导必需算子；搜索克隆的 `cannbot-knowledge`（`apis/sgl_kernel_npu/`、`knowledge/ops/**`、SGLang kernel guides）、`sglang-kb`（`wiki/算子与编译/**` 等）、CANN `ops-transformer` 算子库（匹配 CANN 版本的分支：attention/MoE/MC2/GMM/MHC/posembedding/docs/tests）、`sgl-kernel-npu` docs/wrappers/csrc/tests、SGLang 现有 ops、**目标容器实际安装的运行时**（源码存在 ≠ 镜像已暴露）以及 MindIE-Agent `kernel`/`profiler inspect-op*`；产出 `OPERATOR_CATALOG.md`（候选 API/kernel、layout/dtype/量化/SKU/ABI 约束、可用性、缺口与内核工单），写新 kernel 前先查已有实现。
 5. 产出 `MODEL_CONTRACT.md`：模型身份/哈希、模块图（attention/KV/state、MoE、norm/RoPE、多模态、spec/dspark）、权重命名与量化布局（W4A8/W8A8/QK/KV 混合条目、packing/scales）、prompt/tokenizer 协议、serving/并行/图约束、未知项与冲突、**适配差距清单**；每个关键字段标注来源与置信度（`authoritative`/`reference-code`/`inferred`/`unverified`）。
-6. 产出 `REFERENCES.md`：多源参考输出矩阵（HF / vLLM-Ascend / MindIE / 其他平台 SGLang / 公开评测集 / 层或切片 fp32 参考 / 引擎内部一致性），固定确定性提示与 token ids、期望证据类型（logits/logprobs/文本/精度分数）、tokenizer/template hash、按量化精度区分的容差与 golden 存放位置，并在 `ENDSTATE.md` 锁定 G2/G3 阈值。**CPU 仿真只作性能先验，不作数值 oracle**；无独立数值参考时显式标 `G2 unverifiable` 并请用户确认，不伪造通过。
-7. 更新 `CONTEXT.md`、`reports/gates.md` 与 `STATE.md`（转 `S2` 或 `blocked`）。
+6. 产出 `REFERENCES.md`：多源参考输出矩阵（HF / vLLM-Ascend / MindIE / 其他平台 SGLang / 公开评测集 / 层或切片 fp32 参考 / 引擎内部一致性），固定确定性提示与 token ids、期望证据类型（logits/logprobs/文本/精度分数）、tokenizer/template hash、按量化精度区分的容差与 golden 存放位置，并在 `ENDSTATE.md` 锁定 G2/G3 阈值。**CPU 仿真只作性能先验，不作数值 oracle**；无独立数值参考时记录 `G2 unverifiable` 缺口，不阻塞 S2 适配与模型拉起；最迟在 S3 执行或接受 G2 前补参考或由用户明确确认接受 unverifiable，不伪造通过。
+7. 更新 `CONTEXT.md`、`reports/gates.md` 与 `STATE.md`（转 `S2` 或 `blocked`；G2 参考缺口本身不阻塞 S2）。
 
 ### S2 ADAPT
 
