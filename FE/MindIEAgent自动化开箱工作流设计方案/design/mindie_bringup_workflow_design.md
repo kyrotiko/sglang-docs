@@ -165,8 +165,8 @@ S4 CEILING 位于 G1–G4 通过之后、任何性能调优之前。目标是在
 
 - **三层上限**（这里的 L0/L1/L2 指性能上限层级，区别于 S5 优化动作的 L1 配置/L2 使能/L3 kernel）：
   - **L0 理论上界**：由模型结构、峰值算力/带宽/互联带宽与工作负载推出的解析上界，假设所有算子满效率、无气泡；用于发现数量级错误，**不作为停止门分母**。
-  - **L1 校准后可达成上限**：用目标机实测 microbench 与 `mindie workflow calibrate-stack` 的标定 bundle 替换纸面常数后得到的实际硅片可达成上限；**推荐作为 S5 停止门分母**，`r = achieved / L1`。标定 bundle 必须记录 hash、准入档位（如 `certified`/`structural_probe`/`counterfactual_hypothesis`）和误差来源。
-  - **L2 oracle 最佳内核组合上界**：逐算子采用目标机实测最优实现（或已有最强 kernel 组合）拼出的上界，用于判断"继续优化 kernel 还有多少空间"；不把尚未实现的理想 kernel 当作已可达成上限。
+  - **L1 校准后可达成上限（硅片资源包络）**：用目标机峰值型 microbench / 标定 bundle 校准有效 HBM 带宽、Cube/Vector 吞吐、互联带宽/延迟和 launch floor，再按 compulsory 字节/FLOPs/通信量 + 必要串行 floor 组合得到；**不能把当前模型算子耗时直接相加当作 L1**（那会把现有 kernel 低效固化进分母）。**推荐作为 S5 停止门分母**，`r = achieved / L1`。标定 bundle 必须记录 hash、准入档位和误差来源。
+  - **L2 oracle 最佳内核组合上界**：逐算子采用目标机实测最优现有实现（或已有最强 kernel 组合）拼出的实际 kernel 组合上限，用于判断"现有实现组合 / 继续改 kernel 还有多少空间"；当前算子耗时组合只作诊断或 L2 输入，不作为 L1。若优化后超过 L1，说明资源包络/overlap 假设有误，必须按 S4 更新策略重开标定，不能静默移动分母。
 - **容量与上下界分解**：同一工作负载分别计算 prefill 与 decode 的容量 `M_fit`、compute floor、memory floor、communication floor、latency floor，并显式建模 MoE top-k 激活量、混合量化（如 W4A8/W8A8/QK/V 不同精度）、DSpark 接受率、前缀复用与 PD 分离拓扑等因子。单步上界按 `T_step ≥ max(T_comp, T_mem, T_comm) + T_serial_unavoidable` 估计，容量不足或无法驻留的候选拓扑直接排除。
 - **microbench 校准**：在目标镜像/驱动/CANN/PyTorch 版本上实测 HBM 带宽、GEMM（BF16/FP16/INT8/W4A8 等目标精度）、attention prefill/decode、MoE grouped GEMM/dispatch/combine、集合通信、launch/graph replay 开销与 host gap；记录命令、形状、工具版本、原始输出与 SHA256。不得用纸面峰值或其它平台数据替代目标机实测。
 - **trace 对账**：用低开销/独立 trace trial 校验 `T_obs = L_compulsory + Δ_core + Δ_outer` 残差并记录 profiler 自身开销，避免把 profiled step 当 baseline；若 `L_compulsory` 与 microbench 估计偏差过大，先复核上限模型/算子形状/精度/覆盖假设并重测，再进入 S5。基线 profile 路径、关键计数器和残差结论写入 `PERF_CEILING.md`。
