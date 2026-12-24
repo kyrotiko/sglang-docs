@@ -159,15 +159,13 @@
 - 不改 `ENDSTATE.md` 里的工作负载/阈值来迎合结果；不得在 S5 中修改 S4 锁定的 `PERF_CEILING.md` 口径、工作负载 digest、精度或拓扑；确需更新上限时按 S4 更新策略记录原因/hash/审批人并重开 S4。实验身份（commit/config/script/workload digest）必须随结果一起记录。
 - 发现上游/MindIE 能力缺口如实写入报告与 KB（含证据等级），不把它包装成“已支持”。
 
-## 7. 阶段复用 SGLang 仓库 skills
+## 7. 按需复用 SGLang 仓库 skills
 
-在对应阶段直接复用 `<sglang-repo>/.agents/skills/` 的同级 skills（支持原生 `@skill` 就调用，否则读取并执行其 `SKILL.md`）；结果留在当前 trial，NPU 不兼容/偏离记录在 trial/report，不引入额外 hook 元数据协议。
+`sglang` 仓 `.agents/skills/` 里的同级 skill 是可选参考，**按需调用即可，不是必过流程**：有用时用原生 `@skill` 或读取其 `SKILL.md`，结果留在当前 trial，记录 NPU 偏离；不引入额外协议、不因 skill 不可用而阻塞。常见例子：
 
-- **S2 代码/内核/测试改动**：`@large-class-style`、`@env-var-conventions`、`@speculative-naming`、`@sglang-runtime-context`、`@kernel-organization`、`@write-sglang-test`
-- **S3 服务故障/hang**：`@sglang-prod-incident-triage`、`@debug-distributed-hang`
-- **S4/S5 profiling/trace**：`@generate-profile`、`@llm-torch-profiler-analysis`（独立 measurement-only trial，测 profiler 扰动，不能用 profiled step 当 baseline）
-- **S5/后续特性**：`@sglang-multi-graph-check`、`@kl-consistency-test`、`@processor-model-parity`（文本范围跳过 `processor-mm-parity`）、`@hybrid-cache-checkpoints`（仅混合 recurrent-state 模型）
-- **S6 文档**：`@cookbook-add-model` / `@cookbook-migrate-model`
+- S2/S3 修改代码、内核、测试或服务故障时：`@kernel-organization`、`@large-class-style`、`@env-var-conventions`、`@speculative-naming`、`@sglang-prod-incident-triage`、`@debug-distributed-hang` 等按需参考
+- S4/S5 需要 profile/trace 分析时：`@generate-profile`、`@llm-torch-profiler-analysis` 可选使用（独立 measurement-only trial，测扰动，不把 profiled step 当 baseline）
+- 后续 graph/logprob/cookbook 等阶段按需参考相应同级 skill
 
 ## 8. 首个实机测试（Skill 验收）
 
