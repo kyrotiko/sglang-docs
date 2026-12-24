@@ -116,7 +116,7 @@
 
 ### S4 CEILING（性能上限评估与目标基线锁定，优化前）
 
-> **时间盒**：默认软目标 **30 分钟**、硬上限 **45 分钟**（从 S4 开始到锁定 `calibrated_l1` 或如实 `provisional`，除非用户显式延长）；在 `STATE.md` 记录 `s4_started_at`/`s4_budget_min` 并在 15/30/45 分钟检查点收口。复用 S3 baseline 与既有证据，不反复重载 16 卡；微基准用一份合并脚本（最多一次修复重跑），trace 最多 2 次标准工具尝试（最小采集窗口、代表 rank + 全 rank 计数；禁止自写 native ACL/msprof C-API 探针或自定义 profiler），磁盘安全余量不足 `15 GiB + 预期输出` 时跳过/裁剪 trace。达到时间、扰动或存储上限即保留证据并写 `provisional`；继续投入需用户显式批准。详见 `references/performance-ceiling.md`「S4 time box & anti-overengineering」。
+> **精简流程（快速且准确）**：复用 S3 baseline/契约证据，不重复重载 16 卡；先按模型主导项算资源包络再测关键算子，微基准合并为一份脚本并只做代表性/主导 shape 与 rank 对称抽检（失败时只修受影响用例并重跑）；trace 仅作按需诊断，用标准 profiler/msprof 最小采集窗口（代表 rank + 全 rank 计数），不把扰动阈值当锁门条件，也不为追阈值自写 native ACL/msprof C-API 探针；残差按测量不确定性预注册容差并一次对账修正，仍不闭合就如实记录 gap/`provisional`；profiling 前检查磁盘余量（`15 GiB + 预期输出`）。详见 `references/performance-ceiling.md`「Lean S4 workflow」。
 
 
 详细方法、公式与模板见 skill `references/performance-ceiling.md`；`PERF_CEILING.md` 是 S5 的唯一目标口径。
