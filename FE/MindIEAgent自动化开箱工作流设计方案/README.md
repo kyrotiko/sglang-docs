@@ -35,6 +35,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 | [validation/mindie_agent_issues_2026-12-22.md](validation/mindie_agent_issues_2026-12-22.md) | Codex 隔离调试中遇到的 MindIE-Agent v0.2.0 报错/异常清单（反馈开发者用，MA-01～MA-22） |
 | [validation/overall_test_report_2026-12-25.md](validation/overall_test_report_2026-12-25.md) | 整体试验报告（2026-12-25）：E0–S4 基础与自动上限、S5 `/mindie-swarm` 试验条件/目标/过程/结果（当前最佳 348.16 tok/s）、未完成项、问题与阻塞点 |
 | [validation/mindie_swarm_test_report_2026-12-25.md](validation/mindie_swarm_test_report_2026-12-25.md) | `/mindie-swarm` 专项试验报告：官方模板提示词、16 卡 C32 基线/优化/profile/ABBA/质量结果、产出物、观察问题与当前阻塞点 |
+| [validation/tuning_rounds_summary_2026-12-25.md](validation/tuning_rounds_summary_2026-12-25.md) | 2026-12-24 晚—2026-12-25 S5 调优轮次汇总：10 个配置/29 个服务窗口/4 组 ABBA，每轮改动、收益、质量结果与失败尝试 |
 
 ## 建议阅读顺序
 
