@@ -33,6 +33,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 | [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md) | 2026-12-24 基础文本 bring-up 实测结果：E0–S3 门禁、4 个最小补丁、最小服务与基本请求、遗留 gap |
 | [validation/knowledge_retrieval_gaps_2026-12-24.md](validation/knowledge_retrieval_gaps_2026-12-24.md) | 知识库检索行为审计与知识缺口（KG-01～KG-09，给知识工程同事改进用） |
 | [validation/mindie_agent_issues_2026-12-22.md](validation/mindie_agent_issues_2026-12-22.md) | Codex 隔离调试中遇到的 MindIE-Agent v0.2.0 报错/异常清单（反馈开发者用，MA-01～MA-22） |
+| [validation/overall_test_report_2026-12-25.md](validation/overall_test_report_2026-12-25.md) | 整体试验报告（2026-12-25）：E0–S4 基础与自动上限、S5 `/mindie-swarm` 试验条件/目标/过程/结果（当前最佳 348.16 tok/s）、未完成项、问题与阻塞点 |
 
 ## 建议阅读顺序
 
