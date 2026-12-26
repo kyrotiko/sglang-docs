@@ -69,6 +69,8 @@
 
 ### E0 ENVIRONMENT（必须先完成）
 
+**优先脚本化**：skill 提供 `scripts/e0_bootstrap.py`（draft，实机调试验证后再纳入强制流程）和 `assets/templates/e0/e0.example.json`，按 `local/host/container/repos/benchmark/kb` 阶段执行固定 E0 流程并输出紧凑 `E0_RESULT.json`；AI 读取结果并只在 `blockers[]` 上介入。脚本未就绪或失败时回退到下面的手工检查清单。S3/S5 的启动与压测脚本分别从 `assets/templates/serve/mix/serve.sh.tpl` 和 `assets/templates/bench/bench_aisbench.sh.tpl` 渲染，模型专有参数放 profile，避免在提示词/上下文中重复固定流程。
+
 0. **初始化信息收集**：解析用户一句话输入，缺什么问什么（模型名/权重路径或来源、目标机器、已有容器名或镜像、仓库 URL/ref 等）；不要求用户预装 MindIE-Agent 或手工配环境；若用户给了镜像未给容器名，视为授权新建隔离容器；随后全部环境准备由 E0 自动完成。
 1. **MindIE-Agent 检查/安装**：定位 `mindie`（PATH 或默认安装路径，必要时用完整路径）；`mindie --version` + `mindie doctor --json`。若未安装：确认 Python >=3.11（Windows 跳过 `WindowsApps` 0 字节假桩）→ 运行官方 `install.sh`/`install.ps1`（用 Python 校验下载内容不是 HTML）或 `scripts/install.py`；若 GitCode release 端点返回 HTML/404，克隆源码到 SGLang 仓库外，按 `references/environment-setup.md` 执行 `build_release.py` + `install.py --airgap --bundle-dir ... --host auto --json`。已知 v0.2.0 隐私 bug 用 `mindie sharing set local-only --updated-by install --json` 修复并复跑 `mindie doctor --json`。
 2. **当前客户端接入**：检查 `mindie doctor` 的 host 状态；未接入时 `mindie install --host auto --json`（或显式宿主 id，如 `cc`）。若新 MCP 工具/skill 当前会话不可见，提示用户重启客户端；期间用 `mindie` CLI 继续（含 `mindie kb query/explain` CLI 回退），不能因此跳步。

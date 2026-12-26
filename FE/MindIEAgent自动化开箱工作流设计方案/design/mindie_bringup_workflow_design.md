@@ -19,7 +19,7 @@
 
 工作流自动完成：
 
-0. **E0 环境自举**：在全新机器上也可从零开始：初始化时只向用户收集缺失的必要信息（模型、目标机器、镜像或已有容器、权重路径/来源、仓库/ref、可选工作负载与 SLO），不要求用户预装 MindIE-Agent 或手工配置环境；检查本机 Python>=3.11/git/curl 等前置条件；检查/安装 MindIE-Agent（官方安装脚本，或源码构建离线回退）并接入当前客户端，`mindie doctor` 必须 OK；配置/注册目标机器（SSH/代理/主机指纹校验、`host add`、`probe`）；核对目标容器、挂载、权重与源码仓库身份，缺失时按用户授权创建新的隔离容器、在目标容器拉取 SGLang/kernel 仓库（默认 `main`）与 CANN 算子库 `ops-transformer`（匹配目标 CANN 版本的分支，如 `9.2.0`）；**在目标容器准备并验证 benchmark 工具链：AISBench benchmark + `aisbench_auto_tools_prefix`，配置 `config.py` 并验证 CLI**；**在 Codex/协作者机器本地克隆/更新知识库 `cannbot-knowledge`（默认 `master`）与 `sglang-kb`（默认 `main`），记录 `KB_ROOT` 路径与 commit 供 agent 直接检索**；按需下载权重并校验（不覆盖已有 dirty 检出）。任何一项无法在权限内修复则以明确 blocker 结束，不进入后续阶段。
+0. **E0 环境自举（优先脚本化）**：在全新机器上也可从零开始：初始化时只向用户收集缺失的必要信息（模型、目标机器、镜像或已有容器、权重路径/来源、仓库/ref、可选工作负载与 SLO），不要求用户预装 MindIE-Agent 或手工配置环境；**优先执行 E0 bootstrap 脚本（draft，实机调试验证通过后强制）**，脚本固定完成本机 Python/git/curl/ssh、MindIE-Agent 检查/安装/`doctor`、目标机 SSH 校验/`host add`/`probe`、容器/镜像/挂载/权重/NPU 核对（按需创建需用户授权）、目标容器内 SGLang/kernel/ops-transformer 仓库准备、**AISBench benchmark + `aisbench_auto_tools_prefix` 安装与 `config.py` 生成/验证**、Codex 本机知识库克隆，并输出紧凑 `E0_RESULT.json`；AI 仅在脚本报告 blocker/需要用户决策时介入。脚本未启用时按现有 E0 清单继续。按需下载权重并校验（不覆盖已有 dirty 检出）。任何一项无法在权限内修复则以明确 blocker 结束，不进入后续阶段。
 1. **S0 预检**：环境/容器/权重/精度方向/dispatch 可用性检查，查询知识库，估算 `M_fit` 与物理上限，写死门禁阈值。
 2. **S1 模型契约与参考源**：读权重目录自带配置/量化描述/tokenizer/chat template/索引与 safetensors header，对照 SGLang/vLLM-Ascend/HF/cannbot-knowledge/算子参考实现，产出 `MODEL_CONTRACT.md`（结构、权重与驱动契约、来源/置信度、适配差距）与 `REFERENCES.md`（多源黄金参考输出、提示、容差计划）；CPU 仿真只作性能先验，不作数值参考。没有独立参考时记录 `G2 unverifiable` 缺口，不阻塞 S2 适配；最迟在 S3 执行 G2 前补独立参考或由用户明确确认接受 unverifiable。
 3. **S2 适配**：按契约差距清单完成模型代码/权重加载/配置适配，通过 G1 loader 门。
@@ -115,6 +115,25 @@ L3 目标环境（用户指定的 Ascend 主机/容器）
 
 ---
 
+### 2.4 固定流程代码化（脚本化 E0 与测试模板）
+
+为了减少模型上下文和推理消耗，**确定的、可重复的环境步骤不再逐条交给 AI 记忆**，而是沉淀为脚本 + 模板：
+
+- **E0 bootstrap 脚本**：`scripts/e0_bootstrap.py`（draft，先在实机调试验证后再纳入 skill 强制流程；调试通过前保留现有 E0 检查清单作为回退）接收一份 JSON 配置（目标机/容器/权重/仓库/AISBench/知识库路径等），按固定阶段执行并输出紧凑的 `E0_RESULT.json`：
+  - `local`：本机 Python≥3.11/git/curl/ssh、MindIE-Agent 检查/安装/`doctor`
+  - `host`：SSH 主机校验、`mindie host list/probe/add`
+  - `container`：容器/镜像/挂载/设备数/权重/NPU 健康检查（只在显式授权时创建）
+  - `repos`：目标容器内 SGLang/kernel/ops-transformer 与 AISBench benchmark/auto-tools 仓库准备
+  - `benchmark`：AISBench 安装验证、`config.py` 生成
+  - `kb`：Codex 本机知识库仓库准备
+  - 支持 `--phase`、`--dry-run`、`--json`；默认只读/幂等，不写密钥、不挂载宿主 `/home`、不重置设备。
+  - **AI 只读取紧凑结果**：`status=ok` 直接进入 S0；失败时只针对 `blockers[].step` 给出的具体错误/修复建议处理，不再在上下文中背全部固定步骤。
+- **测试脚本模板**（skill `assets/templates/`）：
+  - `serve/mix/serve.sh.tpl`：通用 SGLang-Ascend 启动脚本模板；模型/后端专有参数放 `MODEL_ENV_FILE`/`MODEL_ARGS_FILE`，模板只保留通用参数与 `ENABLE_DSPARK/ENABLE_OVERLAP_SCHEDULE/ENABLE_RADIX_CACHE/ENABLE_EPLB/ENABLE_MEGAMOE` 等开关；支持 `SERVE_DRY_RUN=1` 仅打印 argv。
+  - `bench/bench_aisbench.sh.tpl`：基于 `aisbench_auto_tools_prefix` + AISBench 的通用压测模板；固定 `MODE=P_ONLY`（输出 1 token、normal 数据集、无前缀 → prefill/TTFT）与 `MODE=D_ONLY`（`prefix_cache`、`repeat_rate=100%`、`prefix_test`、固定前缀 seed、服务 radix cache 开启并校验 100% cache 命中 → decode/TPOT），包含锁、日志、SHA256、metrics 采集、正式输出识别和 `stable_stage` 汇总；支持 `BENCH_DRY_RUN=1`。
+  - 两个模板中的占位符由模型/场景配置填充；示例中的 DeepSeek 专有 flag（`dsv4` attention、DeepSeek env、EPLB/MegaMoE DeepSeek 参数等）不进入通用模板，放入模型 profile。
+- **模板/脚本调试流程**：模板和 bootstrap 脚本可先在实机（不占 NPU 的 `--dry-run`/环境检查阶段）验证，通过后再把脚本路径写入 skill 的强制 E0 流程；实机调试证据记录在工作目录。
+
 ## 3. 状态机与门禁
 
 ### 3.1 阶段划分
@@ -131,9 +150,9 @@ E0 ENVIRONMENT ─► S0 PREFLIGHT ─► S1 CONTRACT ─► S2 ADAPT ─► S3 
 | **S0 PREFLIGHT** | E0 通过，用户提供模型/目标/工作负载 | 初始化 `work/<run_id>/` 与状态文件；运行 env/checkpoint 预检与 `sim`；查询知识库；写先工作负载、停止目标与 G2 阈值草案到 `ENDSTATE.md` | 预检通过，或记录明确 blocker 并以 `blocked` 结束 |
 | **S1 CONTRACT** | S0 通过 | 读权重目录自带 config/量化描述/自带代码/tokenizer/chat template/索引与 safetensors header；对照 SGLang/vLLM/HF/cannbot-knowledge/算子参考实现；产出 `MODEL_CONTRACT.md`（结构+权重/量化布局+驱动契约+来源/置信度+适配差距）与 `REFERENCES.md`（多源黄金参考输出/提示/容差计划）；检索并产出 `OPERATOR_CATALOG.md`（所需算子 vs 现有 `sgl_kernel_npu`/SGLang/CANN/KB 算子卡/目标镜像运行时能力及内核工单）；准备 G2/G3 参考与阈值草案 | 契约字段都有来源/置信度；算子目录记录候选/约束/可用性与缺口；参考来源与容差计划已记录（无独立参考时记录 `G2 unverifiable` 缺口）；G2 参考决策最迟在 S3 执行 G2 前完成，不阻塞 S2 适配 |
 | **S2 ADAPT** | S1 通过 | 按契约差距清单编写模型代码/权重映射/量化加载/配置 patch；CPU 侧单测；同步到目标仓库 | G1 loader 门通过；否则在 S2 内迭代或阻塞 |
-| **S3 BASELINE** | G1 通过 | 写 `serve.sh`（按 `scripts/<Model>/serve/mix/` 规范）；按访问模式启动基线服务（`shared` 走 lease，`exclusive` 在授权容器内托管后台作业）；依次执行 G2/G3/G4；失败进入分诊修复回路；记录 baseline KPI 与 profile | G1–G4 全通过，得到基线 KPI 与 trial 证据 |
+| **S3 BASELINE** | G1 通过 | 用 `serve/mix/serve.sh.tpl` 生成启动脚本（按 `scripts/<Model>/serve/mix/` 规范，专有参数进 profile）；按访问模式启动基线服务（`shared` 走 lease，`exclusive` 在授权容器内托管后台作业）；依次执行 G2/G3/G4；失败进入分诊修复回路；记录 baseline KPI 与 profile | G1–G4 全通过，得到基线 KPI 与 trial 证据 |
 | **S4 CEILING** | G1–G4 通过 | 在调优前、固定同一 metric/workload digest/precision/topology 下评估 L0/L1/L2 性能上限：容量 `M_fit`、compute/memory/communication/latency floor、prefill/decode 分开；运行目标机 microbench 校准硬件参数并记录 bundle hash/准入档位；用 baseline trace 做 `L_compulsory`/`Δ_core`/`Δ_outer` 对账；写 `PERF_CEILING.md` 并在 `ENDSTATE.md` 锁定 `target_ratio`、目标 KPI/SLO 与更新策略；无法建立时显式标 `provisional/unavailable` 并请用户确认 | `PERF_CEILING.md` 与 `ENDSTATE.md` 目标锁定；否则以 `blocked` 或用户记录的 provisional target 进入 S5 |
-| **S5 CONVERGE** | S4 目标锁定（或用户确认 provisional） | **优先复用 MindIE-Agent `mindie-swarm` 作为优化执行引擎**（若当前宿主可用且用户允许；传入已锁定的 `PERF_CEILING`/ENDSTATE/工作负载/G2–G4 回归契约/`target_ratio`/工作目录；不可用时执行内置裁剪版循环）：采集 baseline profile → 缺口分解 → L1/L2/L3 优化 → 回归子集 → AB/BA → 合并重测；每轮更新 `BOTTLENECKS.md` 与实验台账；`r = achieved / calibrated ceiling` | 达到停止门（见 3.5）或预算/硬件墙/阻塞 |
+| **S5 CONVERGE** | S4 目标锁定（或用户确认 provisional） | **优先复用 MindIE-Agent `mindie-swarm` 作为优化执行引擎**（若当前宿主可用且用户允许；传入已锁定的 `PERF_CEILING`/ENDSTATE/工作负载/G2–G4 回归契约/`target_ratio`/工作目录；不可用时执行内置裁剪版循环）：采集 baseline profile → 缺口分解 → L1/L2/L3 优化 → 回归子集 → AB/BA → 合并重测；每轮更新 `BOTTLENECKS.md` 与实验台账；**性能测试必须使用 `bench/bench_aisbench.sh.tpl` 基于 AISBench，纯 P（`MODE=P_ONLY`、输出 1 token、无前缀）/纯 D（`MODE=D_ONLY`、`prefix_cache` 100% + `prefix_test` + radix cache）分开测，禁止手写 HTTP 压测**；`r = achieved / calibrated ceiling` | 达到停止门（见 3.5）或预算/硬件墙/阻塞 |
 | **S6 DELIVER** | 停止裁决完成 | 停服、释放租约、清理临时进程；同步脚本/补丁回仓库；写最终报告；`kb distill` + lint/redact；更新验证记录 | 交付物完整、可复现、无残留进程/租约 |
 
 **S1 CONTRACT 产物要点**：
