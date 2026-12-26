@@ -40,7 +40,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 | [validation/pilot_a3_minimax_m3_1_w4a8.md](validation/pilot_a3_minimax_m3_1_w4a8.md) | 首次 A3 实机穿刺计划：前置条件、命令、阶段验收与记录格式（含遗留问题 L1–L3） |
 | [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md) | 2026-12-24 基础文本 bring-up 实测结果：E0–S3 门禁、4 个最小补丁、最小服务与基本请求、遗留 gap |
 | [validation/knowledge_retrieval_gaps_2026-12-24.md](validation/knowledge_retrieval_gaps_2026-12-24.md) | 知识库检索行为审计与知识缺口（KG-01～KG-09，给知识工程同事改进用） |
-| [validation/mindie_agent_issues_2026-12-22.md](validation/mindie_agent_issues_2026-12-22.md) | Codex 隔离调试中遇到的 MindIE-Agent v0.2.0 报错/异常清单（反馈开发者用，MA-01～MA-24） |
+| [validation/mindie_agent_issues_2026-12-22.md](validation/mindie_agent_issues_2026-12-22.md) | Codex 隔离调试中遇到的 MindIE-Agent 报错/异常清单（反馈开发者用，MA-01～MA-25） |
 | [validation/overall_test_report_2026-12-25.md](validation/overall_test_report_2026-12-25.md) | 历史试验报告（2026-12-25）：此前方案、实测结果、未完成项与阻塞点 |
 | [validation/mindie_swarm_test_report_2026-12-25.md](validation/mindie_swarm_test_report_2026-12-25.md) | `/mindie-swarm` 专项试验报告：官方模板提示词、16 卡 C32 基线/优化/profile/ABBA/质量结果、产出物、观察问题与当前阻塞点 |
 | [validation/tuning_rounds_summary_2026-12-25.md](validation/tuning_rounds_summary_2026-12-25.md) | 2026-12-24 晚—2026-12-25 S5 调优轮次汇总：10 个配置/29 个服务窗口/4 组 ABBA，每轮改动、收益、质量结果与失败尝试 |

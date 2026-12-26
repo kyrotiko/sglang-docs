@@ -67,6 +67,7 @@
 | --- | --- | --- | --- | --- |
 | MA-23 | `remote job wait` 返回成功，内层作业失败 | 外层 `outcome=succeeded, exit_code=0`，内层 `payload.state=failed, payload.exit_code=3, drained_clean=false` | 2026-12-26 run20，`run20-v10-dspark-p-only-20261226t0741z` 的 `completed.json`，试验因正式窗口中有编译而未通过 | 属于两层状态语义易误读，并非 CLI 伪造成功。建议帮助和摘要明确并列 `wait`、`job`、`drain` 结果；工作流检查内层回执、试验 gate 与 cleanup |
 | MA-24 | 作业终止时 `hostqueue_release` 钩子失败 | `drain_observation_unavailable: Cannot scan container ...: Helper did not complete before its deadline: docker`；本次服务已回收，但 `lease status` 仍为 `active, ttl_elapsed=true` | 同一试验 `completed.full-payload.json` 的 `exit_hooks_receipt.hooks` 与容器中 `cleanup.json` 对账，设备无计算进程、服务端口无监听，原进程组已退出 | 核实仅本作业后用 `lease release <id> --target <alias> --settle` 正常释放，再查租约、端口、编译槽均为空，未强制回收。建议对观测超时提供可重试核验、清晰的待处理状态和安全恢复指令 |
+| MA-25 | run26 原生 Docker 容器的 `mindie remote` 检查 | 先传完整 ID，再传容器名，均为 `exit=1, container_inspect_failed, effect_state=not_applied, retryable=false`。`message`、`original_error` 在 `Failed to inspect container '<identifier>': ` 后为空 | 2026-12-26 UTC 10:52:50 `op_16f419f6ebf87d2a`、10:53:55 `op_9e964e9c1bf4ae89`。同一 E0 完整回执为 `ok`，独立 SSH 下 `docker inspect` 与只读 `docker exec` 通过 | 通过已核验的 SSH 继续。尚不确定根因，建议区分连接、超时与 Docker 退出，并返回脱敏后的错误详情。后续新线程的 MCP `remote_ls` 只观察到取消，不计为第三次同类报错。 |
 
 **E0 补充复现（2026-12-26）**：run23 和 run24 新装 0.2.0 均复现 MA-02；首次回执 `installed=true, repaired_privacy=true`，仅新安装自动设置 local-only 后 doctor 通过。另一次 A5 只读预检间歇复现 MA-04，独立 SSH 连接复用、仅对 `probe_deadline_exceeded` 重试一次后通过，未证明超时根因。见 [E0 实机记录](e0_bootstrap_2026-12-26.md)。
 
