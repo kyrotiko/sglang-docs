@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>基于 MindIE-Agent 的 SGLang 全自动开箱工作流 · 能力架构</title>
+    <title>SGLang Ascend 全自动开箱工作流 · 能力架构</title>
     <style>
         :root {
             color-scheme: light;
@@ -220,9 +220,9 @@
 
     <header>
         <div class="kicker">SGLang × Ascend NPU · 架构设计汇报</div>
-        <h1>基于 MindIE-Agent 的新模型全自动开箱工作流</h1>
+        <h1>SGLang Ascend 新模型全自动开箱工作流</h1>
         <p class="subtitle">一次调用完成「环境准备 → 正确性验证 → 常用特性适配 → 融合算子复用 → profiling 与定向优化 → 复测交付」。
-            MindIE-Agent 提供主机探测、知识检索、诊断和远端作业；SGLang 工作流负责适配顺序、对照实验与验收。</p>
+            E0 安装并核验 MindIE-Agent，之后仅使用其知识库。SSH、Docker 和 Ascend 原生工具负责执行与诊断。</p>
         <div class="stats">
             <div class="stat"><div class="v target">16K / 1K</div><div class="k">输入 / 输出，纯 P 只输出 1 token</div></div>
             <div class="stat"><div class="v">&lt; 6 s</div><div class="k">纯 P · TTFT p95</div></div>
@@ -231,8 +231,8 @@
         </div>
         <div class="legend">
             <span class="item"><span class="swatch own"></span>自建（SGLang 领域语义）</span>
-            <span class="item"><span class="swatch mindie"></span>MindIE-Agent（引擎无关原语）</span>
-            <span class="item"><span class="swatch mix"></span>组合模块：自建判据 + MindIE 执行</span>
+            <span class="item"><span class="swatch mindie"></span>执行工具与知识库</span>
+            <span class="item"><span class="swatch mix"></span>组合模块：自建判据 + 原生执行</span>
             <button class="theme-btn" onclick="toggleTheme()">切换明暗</button>
         </div>
     </header>
@@ -245,7 +245,7 @@
             <span class="layer-note">全部自建 —— 环境自举 / 阶段推进 / worker 调度 / 停止裁决，用户只需一次 /npu-model-bringup</span>
         </div>
         <div class="orch">
-            <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 安装工具、注册目标、核对容器和权重；随后直接进入 S1 模型契约，再做 S2 适配与 S3 正确性和基线验证。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 安装知识库客户端、通过 SSH 核对设备、容器和权重；随后直接进入 S1 模型契约，再做 S2 适配与 S3 正确性和基线验证。</p></div>
             <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S4 先定并行、缓存和调度，再测图、投机、多流与通信。S5 先复用融合算子，再用 profiling 定位热点，优化设备和 Host，最后调整容量与并发并复测。</p></div>
             <div class="cell"><span class="badge own">自建</span><h3>吞吐择优</h3><p>分别比较达标的 P 输入吞吐和 D 输出吞吐。联合推荐需要同配置同并发两项都达标，且有质量与回退证据；未通过则交付缺口。</p></div>
         </div>
@@ -258,7 +258,7 @@
         <div class="layer-head">
             <span class="layer-tag">L1</span>
             <span class="layer-title">能力模块层 · 自建薄层</span>
-            <span class="layer-note">每个模块 = SGLang 特化判据（自建）+ MindIE 原语（底座）；卡片底部标注所用底座与知识来源</span>
+            <span class="layer-note">卡片标注 SGLang 验收判据、原生执行工具与知识来源</span>
         </div>
         <div class="caps" id="caps"></div>
     </section>
@@ -269,13 +269,13 @@
     <section class="layer">
         <div class="layer-head">
             <span class="layer-tag">L2</span>
-            <span class="layer-title">MindIE-Agent 底座 · 引擎无关原语</span>
-            <span class="layer-note">mindie_agent 包模块，全部 --json 契约输出；不含任何 SGLang 语义</span>
+            <span class="layer-title">原生执行工具与知识库</span>
+            <span class="layer-note">安装验收后，MindIE-Agent 仅用于 KB 查询与精读</span>
         </div>
         <div class="bases" id="bases"></div>
     </section>
 
-    <div class="flow-arrow">▼<small>SSH + 远端托管作业 · 核验设备和端口后直接执行</small></div>
+    <div class="flow-arrow">▼<small>SSH + docker exec · 核验设备和端口后直接执行</small></div>
 
     <!-- L3 -->
     <section class="layer">
@@ -296,7 +296,7 @@
         <div class="layer-head">
             <span class="layer-tag">KB</span>
             <span class="layer-title">知识库 · 双源归属</span>
-            <span class="layer-note">查询时透明合并，conditions 门（framework / soc / revision）决定 apply 还是 reference</span>
+            <span class="layer-note">按模型、设备与版本核对来源和适用条件</span>
         </div>
         <div class="kb-row">
             <div class="kb-col ours">
@@ -314,13 +314,12 @@
                     <li><b>vllm-ascend/*</b> — 101 单元，开箱/调优类比参考</li>
                     <li><b>operators/*</b> — 139 单元，kernel 工单与 ABI 依据</li>
                     <li><b>infer-core/serving/sglang/*</b> — 39 契约，内部机制参考</li>
-                    <li><b>kb sync</b> 原子更新，物理隔离永不触碰 local</li>
+                    <li><b>kb query / explain</b> 只查相关内容，不调用远端工具</li>
                 </ul>
             </div>
         </div>
         <div class="kb-merge">
-            <b>merge_layer_units</b>：同 unit_id 时 local 实测结论覆盖 feed —— 本地经验可修正上游；
-            运行证据经 <b>kb distill</b> 回流 local → lint/redact → 授权后团队共享，<b>每开箱一个模型，下一个更快</b>
+            <b>检索留痕</b>：分别记录 MindIE KB、cannbot-knowledge 和 sglang-kb 的命中、未命中与适用条件。验证结论留在本地报告，不自动发布。
         </div>
     </section>
 
@@ -335,7 +334,7 @@
             <div class="stage perf"><div class="n">STAGE 4</div><h4>常用特性</h4><p>并行 → Attention/KV → 调度 → 图 → 投机 → 多流 → 通信与 MoE</p></div>
             <div class="stage perf"><div class="n">STAGE 5A</div><h4>现成融合算子</h4><p>优先 CANN 官方或模型厂商实现，确认实际调用</p></div>
             <div class="stage perf"><div class="n">STAGE 5B</div><h4>优化与验收</h4><p>profiling → 热点与 Host → 显存、批量与并发 → 复测</p></div>
-            <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>报告 / 脚本 / KB distill / git</p></div>
+            <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>报告 / 脚本 / 证据与知识缺口</p></div>
         </div>
         <p class="loop-note">16K/1K 分阶段测量。纯 P 输出 1 token、TTFT p95 &lt; 6 秒；纯 D 逐条命中全部前缀、TPOT p95 &lt; 20 毫秒。相同并发下对照，逐步查找满足条件的高吞吐点。缺证据的阶段保留缺口，先推进其他独立实验。</p>
     </section>
@@ -349,43 +348,43 @@
 
 <script>
     const CAPS = [
-        { name: "环境自举（E0）", own: "设备、容器、仓库和运行上下文", base: ["host + probe", "install + doctor"],
+        { name: "环境自举（E0）", own: "设备、容器、仓库和运行上下文", base: ["SSH + npu-smi", "安装验收"],
             kb: [["f","feed SoC 量化能力"]], tip: "复用完整 E0 回执，按范围停止或直接交给 S1。实际使用设备前再次核对占用和端口。" },
-        { name: "知识模块", own: "SGLang KB 内容生产 + 检索路由", base: ["knowledge"],
+        { name: "知识模块", own: "SGLang KB 内容生产 + 检索路由", base: ["知识库"],
             kb: [["l","本地两份知识库"],["f","MindIE KB"]], tip: "查本地知识库和 MindIE KB。对照相近架构的首批适配与后续修复，提取最小回归用例。GitHub 不可用时直接检索本地 Git 历史。" },
-        { name: "模型适配模块", own: "模型代码 / patch 编写（agent 核心工作）", base: ["remote"],
+        { name: "模型适配模块", own: "模型代码 / patch 编写（agent 核心工作）", base: ["Docker"],
             kb: [["f","vllm bring-up workflow 类比"]], tip: "读 checkpoint 与模型代码、写 sglang 模型层与 patch；feed 的 Qwen3.5/Kimi-K3 开箱流程作方法论参考，conditions 不匹配只作 reference。" },
-        { name: "启动配置模块", own: "cookbook → ascend flag 映射 / graph 模式选择", base: ["remote"],
+        { name: "启动配置模块", own: "cookbook → ascend flag 映射 / graph 模式选择", base: ["Docker"],
             kb: [["l","local serving SOP"]], tip: "cookbook 推荐配置起步，叠加本地 scripts 的 ascend backend / NPU graph 变体；核对端口和全卡占用，在授权容器直接启动。" },
-        { name: "数值验证模块", own: "MLA/DSA/GDN 对齐 harness（G2/G3）", base: ["remote", "kernel"],
+        { name: "数值验证模块", own: "MLA/DSA/GDN 对齐 harness（G2/G3）", base: ["Docker", "算子仓"],
             kb: [["l","local npu-contracts"]], tip: "G2 用独立参考核对数值。G3 比较整段和分块、跨页缓存复用、图回放与回退，以及投机部分接受后逐 token 重放的状态。" },
-        { name: "服务探针模块", own: "AISBench + 服务计数器", base: ["remote"],
+        { name: "服务探针模块", own: "AISBench + 服务计数器", base: ["AISBench", "Docker"],
             kb: [["l","local 精度切片约定"]], tip: "复用官方 AISBench 脚本，检查实际长度、命中、时延分位与吞吐。" },
-        { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["debugger", "diagnostics"],
-            kb: [["f","feed error_signatures"],["l","local pitfalls"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → dbg triage / exception / sanitize 零设备上下文分诊。" },
-        { name: "特性适配（S4）", own: "并行、缓存、调度、图、投机、多流与通信", base: ["remote","check"],
+        { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["日志 + CANN", "知识库"],
+            kb: [["f","feed error_signatures"],["l","local pitfalls"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → 对照现场日志和代码定位问题。" },
+        { name: "特性适配（S4）", own: "并行、缓存、调度、图、投机、多流与通信", base: ["Docker","SSH + npu-smi"],
             kb: [], tip: "先确定拓扑与缓存路径，固定负载比较分块、图和调度。多流不依赖投机，仅在路由专家负载实测不均时对照 EPLB。" },
-        { name: "融合算子复用（S5）", own: "CANN 官方或模型厂商优先", base: ["kernel","remote"],
+        { name: "融合算子复用（S5）", own: "CANN 官方或模型厂商优先", base: ["算子仓","Docker"],
             kb: [], tip: "核对安装版本、ABI、布局、精度与量化。优先复用，缺适配层则补齐，证明实际分发后才比较性能。" },
-        { name: "热点优化（S5）", own: "profiling 后按证据定向优化", base: ["profiler","kernel"],
+        { name: "热点优化（S5）", own: "profiling 后按证据定向优化", base: ["msprof / torch_npu","算子仓"],
             kb: [], tip: "对照各 rank 的关键路径查隐式同步、重复计算与搬运。分别报告容量、同并发收益、达标最大吞吐。正式对照关闭 profiler。" },
-        { name: "实验台账模块", own: "延迟达标后按实际吞吐选择", base: ["exp"],
+        { name: "实验台账模块", own: "延迟达标后按实际吞吐选择", base: ["试验目录"],
             kb: [], tip: "同设备集合比较并行方案，选定拓扑后重新建立对照。同负载 AB/BA 复测、回滚和质量复核，保留未达标结果。" },
-        { name: "知识回流模块", own: "distill 契约 + lint/redact/git 治理", base: ["knowledge"],
-            kb: [["l","运行证据 → local KB"]], tip: "conditions 必填 framework/soc/revision；证据级诚实标注（未跑实验 = hypothesis）；lint 通过才提交，团队共享。" },
-        { name: "设备与进程管理", own: "授权核实、资源冲突检查、作业回收", base: ["remote"],
+        { name: "知识回流模块", own: "提炼已验证的结论与适用范围", base: ["知识库"],
+            kb: [["l","运行证据 → 本地报告"]], tip: "conditions 必填 framework/soc/revision；证据级诚实标注（未跑实验 = hypothesis）；脱敏并获授权后方可共享。" },
+        { name: "设备与进程管理", own: "授权核实、资源冲突检查、作业回收", base: ["Docker"],
             kb: [], tip: "执行前检查设备和端口，冲突时等待或做独立 CPU 工作；完成后仅清理本轮进程。" },
     ];
     const BASES = [
-        ["check", "环境或权重异常时按需诊断"],
-        ["knowledge", "query / snapshot 双层合并 / distill / sync"],
-        ["host + probe", "目标注册、设备清点与健康检查"],
-        ["profiler", "trace / op-pipe 算子级耗时"],
-        ["debugger + diagnostics", "triage / exception / sanitize 分诊"],
-        ["kernel", "scaffold / init / build / jit / verify / overlay"],
-        ["exp", "record / factor-contrast / promote / journal"],
-        ["install + doctor", "安装与当前客户端体检"],
-        ["remote", "SSH / 远端作业与回执"],
+        ["安装验收", "协调端安装 MindIE-Agent、接入客户端并核验"],
+        ["知识库", "MindIE KB 查询与精读 + 本地两份知识库"],
+        ["SSH + npu-smi", "单目标设备清点、健康与占用"],
+        ["Docker", "容器归属、挂载、PID 和退出码"],
+        ["日志 + CANN", "按 rank 取证、定位错误"],
+        ["msprof / torch_npu", "关键路径与真实算子分发"],
+        ["算子仓", "按仓库规范构建和验证"],
+        ["AISBench", "纯 P/D、时延和全程吞吐"],
+        ["试验目录", "同口径对照、质量、回退和总结"],
     ];
 
     const capsEl = document.getElementById("caps");
@@ -399,7 +398,7 @@
     <div class="cap-top"><h3>${c.name}</h3><span class="badge own">自建</span></div>
     <div class="ours"><b>判据</b> ${c.own}</div>
     ${kbHtml}
-    <div class="base">底座 ${c.base.map(b => `<code>${b}</code>`).join(" ")}</div>`;
+    <div class="base">工具 ${c.base.map(b => `<code>${b}</code>`).join(" ")}</div>`;
         el.addEventListener("mouseenter", e => showTip(e, c));
         el.addEventListener("mousemove", moveTip);
         el.addEventListener("mouseleave", hideTip);
@@ -418,7 +417,7 @@
     function showTip(e, c) {
         tip.innerHTML = `<h5>${c.name}</h5>
     <div class="row"><b>自建：</b>${c.own}</div>
-    <div class="row"><b>MindIE 底座：</b>${c.base.join(" / ")}</div>
+    <div class="row"><b>使用工具：</b>${c.base.join(" / ")}</div>
     <div class="row">${c.tip}</div>`;
         tip.style.display = "block";
         moveTip(e);

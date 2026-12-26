@@ -20,7 +20,7 @@
 | 参数 | 必填 | 说明 / 默认 |
 | --- | --- | --- |
 | 模型名/完整量化名 | 是 | 如 `<ModelName>-<Quant>`；用于脚本目录命名与 KB conditions |
-| 目标机器 / 容器 | 是 | MindIE-Agent 已注册 alias 或 `[user@]host:port`；容器名由用户提供或目标配置的默认绑定给出；若用户只给镜像未给容器名，确认特权及 host 网络/IPC 授权后，由 E0 创建唯一命名的容器（不覆盖/重建已有容器）。不得按芯片名猜目标 |
+| 目标机器 / 容器 | 是 | 已核验的 SSH alias 或 `[user@]host:port`；容器名由用户提供或目标配置的默认绑定给出；若用户只给镜像未给容器名，确认特权及 host 网络/IPC 授权后，由 E0 创建唯一命名的容器（不覆盖/重建已有容器）。不得按芯片名猜目标 |
 | 权重路径 | 否 | 目标机器上的模型目录；由用户提供或从目标配置/挂载解析，不假设固定根目录；缺失时可由用户提供来源下载并校验 |
 | 代码仓库 | 否 | 默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 匹配目标 CANN 版本的分支（如 `9.2.0`，无匹配分支才用 `master`）在目标容器内拉取/检出；知识库 `cannbot-knowledge` @ `master` 与 `sglang-kb` @ `main` 是给 Codex 检索的，默认在 Codex/协作者机器本地拉取/更新并记录 `KB_ROOT`（不要求放目标容器）；允许用户覆盖 URL/fork/ref |
 | 执行范围 | 否 | 从用户意图确定，不额外要求选择资源管理方式。明确授权实跑时 `target.npu_mode=direct`；仅安装、不占卡或授权不明时 `static-only`（缺省），不得启动服务、发压、采集 profiling 或执行 NPU 计算 |
@@ -59,7 +59,7 @@
 ### 3.3 并发与设备使用
 
 - 默认串行执行「改服务配置/重启服务」类实验（共享卡与端口），可并行的只读分析/CPU 侧编译/不占卡的准备任务可并行。
-- 每次使用 NPU 前用 `npu-smi info`、`docker inspect` 和 `ss -ltnp` 复核目标、设备、占用和端口。冲突时等待或转独立 CPU 工作。用远端托管 job 直接执行前台脚本，保存 job ID、PID、进程组、端口和日志。
+- 每次使用 NPU 前用 `npu-smi info`、`docker inspect` 和 `ss -ltnp` 复核目标、设备、占用和端口。冲突时等待或转独立 CPU 工作。用严格 SSH 和原生 `docker exec` 运行前台脚本，保存试验号、PID、进程组、端口、退出码和日志。
 - 同一时刻只允许一套服务使用同一组设备。结束或失败时先检查在途请求、核对进程归属，只停止本轮服务并确认端口及设备释放。
 
 ### 3.4 避免压缩上下文后重复调研
@@ -74,7 +74,7 @@
 
 ## 4. 阶段执行手册
 
-> 以下命令在本地（装有 MindIE-Agent 的机器）或经 MCP `remote_*` 在目标执行；`mindie` 与 `mindie-agent` 等价。所有 CLI 调用优先 `--json`。遇到不认识的参数先 `--help` / `--schema`，不要猜。环境安装统一由 `scripts/e0/e0_bootstrap.py` 执行。
+> E0 在协调端安装并核验 MindIE-Agent。后续仅用它的知识库查询与精读（CLI 使用回执的 `evidence.local.cli`，无需 PATH 或远端注册）。所有目标操作通过已核验 SSH 路由与原生 Docker，断线后先核实在途作业。
 
 ### E0 ENVIRONMENT（必须先完成）
 
@@ -85,12 +85,12 @@ python3 -I "$SKILL/scripts/e0/e0_bootstrap.py" --config e0.json --apply --json
 ```
 
 - 首次安装使用 `--apply`，只做环境安装而不执行 NPU 计算时配合 `static-only`。仅核验时省略 `--apply`。`--dry-run` 不连接目标，不作为通过依据。`--phase` 用于定位失败项，修复后再完整复验。
-- `scripts/e0/e0_bootstrap.py` 是唯一环境入口。六个阶段与 `scripts/e0/` 的六个 Shell 任务一一对应（见[总体设计](mindie_bringup_workflow_design.md#24-环境自举与脚本样例)）。A3/A5 按实际设备 ID 配置并行度，AISBench 单卡指标按实测物理卡数归一化。新容器只使用原生 Docker，参数包括 `--privileged --network host --ipc host`。启动前核对镜像、归属标签、全部设备、只读权重和运行时挂载。`E0_CONTAINER.json` 绑定同一次运行，拒绝名称冲突或重建。已有容器不重启。MindIE 仅负责安装接入、注册与探测。
+- `scripts/e0/e0_bootstrap.py` 是唯一环境入口。六个阶段与 `scripts/e0/` 的六个 Shell 任务一一对应（见[总体设计](mindie_bringup_workflow_design.md#24-环境自举与脚本样例)）。A3/A5 按实际设备 ID 配置并行度，AISBench 单卡指标按实测物理卡数归一化。新容器只使用原生 Docker，参数包括 `--privileged --network host --ipc host`。启动前核对镜像、归属标签、全部设备、只读权重和运行时挂载。`E0_CONTAINER.json` 绑定同一次运行，拒绝名称冲突或重建。已有容器不重启。主机健康与占用通过原生 `npu-smi` 和设备节点核验。
 - 无外网的目标容器由协调端中转浅克隆的 Git 对象，并在容器内检出、核验提交。缺失的压测 CLI 依赖只放在工作目录，不替换镜像推理依赖。
 - AI 只调用 `scripts/e0/e0_bootstrap.py`，不需要逐一读取或执行 Python 模块与 shell 子任务。阶段进度写 stderr，stdout 只给简短回执。成功时归档 `E0_RESULT.json` 并补充 `CONTEXT.md`。仅当回执为 `blocked` 时，按 `blockers[].step` 查询 `references/e0-recovery.md` 的对应行。
 - 工具检出、配置与运行日志留在容器工作目录；知识库保留在协调端。只读环境禁止自行安装、改挂载或抢卡。实测范围见 [验证记录](../validation/e0_bootstrap_2026-12-26.md)。
 - 只有完整回执 `phase=all, status=ok` 才通过。PM 复用清单，按服务计划使用的 Python 环境核对 SGLang 与 kernel 的导入路径，记录与检出版本的差异。新建运行时在容器内初始化 `<work_root>/<run_id>/`、`STATE.md`、`CONTEXT.md`、`ENDSTATE.md` 和试验目录，登记回执摘要和初始化时确定的负载。仅核验时不写目标机。
-- 只做环境准备或指定 `stop_after=E0` 时到此停止，否则直接进入 S1。不重复盘点或执行整套通用检查。`mindie check env` 和 `mindie check checkpoint` 仅在排障需要时使用，不作为阶段门禁。
+- 只做环境准备或指定 `stop_after=E0` 时到此停止，否则直接进入 S1。不重复盘点或执行整套通用检查。
 
 ### S1 CONTRACT（模型结构、驱动契约与参考输出）
 
@@ -108,7 +108,7 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
    - GitHub 不通、限流、只返回部分结果或未命中时，脚本自动检索本地 `git log` 和合入差异。默认从当前目录和 skill 向上查找检出，也可用 `--checkout` 指定已有完整仓库。仅本地模式加 `--local-only`，不访问 GitHub。协调机没有相应仓库时，可同步该脚本到目标容器，以 `--local-only --checkout "$REPO"` 查询对应仓库。浅克隆会标明历史不全，不自动拉取历史。
    - 根据[上游案例](../learn/npu_bringup_pr_survey_2026-12-26.md)的经验，按提交核对代码和测试，区分示例参数、实现、实测及对应版本。为相关缺口保留一项边界测试。在 `KNOWLEDGE_LOG.md` 分开记录线上和本地的命中、提交、适用条件及缺口。本地无 PR 号的提交也能作为线索。未命中时继续核对固定版本源码和本地知识库。
 3. **必要时的只读运行时探测**：meta-device 配置/模块树、tokenizer/chat template 渲染出的精确 token ids、safetensors header 参数表；不加载完整大权重，不在 CPU 上硬跑整模。
-4. **算子/内核能力检索**（`references/operator-catalog.md`）：从契约推导必需算子；搜索克隆的 `cannbot-knowledge`（`apis/sgl_kernel_npu/`、`knowledge/ops/**`、SGLang kernel guides）、`sglang-kb`（`wiki/算子与编译/**` 等）、CANN `ops-transformer` 算子库（匹配 CANN 版本的分支：attention/MoE/MC2/GMM/MHC/posembedding/docs/tests）、`sgl-kernel-npu` docs/wrappers/csrc/tests、SGLang 现有 ops、**目标容器实际安装的运行时**（源码存在 ≠ 镜像已暴露）以及 MindIE-Agent `kernel`/`profiler inspect-op*`；产出 `OPERATOR_CATALOG.md`（候选 API/kernel、layout/dtype/量化/SKU/ABI 约束、可用性、缺口与内核工单），写新 kernel 前先查已有实现。
+4. **算子/内核能力检索**（`references/operator-catalog.md`）：从契约推导必需算子；搜索克隆的 `cannbot-knowledge`（`apis/sgl_kernel_npu/`、`knowledge/ops/**`、SGLang kernel guides）、`sglang-kb`（`wiki/算子与编译/**` 等）、CANN `ops-transformer` 算子库（匹配 CANN 版本的分支：attention/MoE/MC2/GMM/MHC/posembedding/docs/tests）、`sgl-kernel-npu` docs/wrappers/csrc/tests、SGLang 现有 ops、**目标容器实际安装的运行时**（源码存在 ≠ 镜像已暴露）与安装包中的算子签名；产出 `OPERATOR_CATALOG.md`（候选 API/kernel、layout/dtype/量化/SKU/ABI 约束、可用性、缺口与内核工单），写新 kernel 前先查已有实现。
 5. 产出 `MODEL_CONTRACT.md`：模型身份/哈希、模块图（attention/KV/state、MoE、norm/RoPE、多模态、spec/dspark）、权重命名与量化布局（W4A8/W8A8/QK/KV 混合条目、packing/scales）、prompt/tokenizer 协议、serving/并行/图约束、未知项与冲突、**适配差距清单**；每个关键字段标注来源与置信度（`authoritative`/`reference-code`/`inferred`/`unverified`）。
 6. 产出 `REFERENCES.md`：多源参考输出矩阵（HF / vLLM-Ascend / MindIE / 其他平台 SGLang / 公开评测集 / 层或切片 fp32 参考 / 引擎内部一致性），固定确定性提示与 token ids、期望证据类型（logits/logprobs/文本/精度分数）、tokenizer/template hash、按量化精度区分的容差与 golden 存放位置，并在 `ENDSTATE.md` 补齐候选拓扑、参考计划和 G2/G3 阈值。CPU 性能仿真不能作数值参考。缺少独立参考时 G2 标为 `unverifiable`，不阻塞模型适配、基本服务与基线测量。进入优化前需取得用户对该缺口的明确接受，不能把接受写成通过。
 7. 更新 `CONTEXT.md`、`KNOWLEDGE_LOG.md`、`reports/gates.md` 与 `STATE.md`（转 `S2` 或 `blocked`；G2 参考缺口本身不阻塞 S2）。
@@ -117,7 +117,7 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
 
 1. 委派适配 worker（干净上下文）：读取 `MODEL_CONTRACT.md` 的差距清单与权重命名/量化布局；对照 SGLang `python/sglang/srt/models/` 现有实现，逐项完成模型类/权重映射/量化算子/配置字段/processor 适配。**最小可用路径优先**：先用默认/auto KV cache、可用浮点 attention 路径和文本路径跑通基础加载/服务，不要把 checkpoint 量化元数据中的 INT8/FA 字段直接变成强制 CLI 参数；高级特性记录为后续 work order。
    - 按 S1 记录的边界样例，逐投影核对混精度、尺度与偏移、切分顺序和激活公式。合并权重前检查各分支能否共用量化与布局，记录实际安装的算子包版本。基础路径保持模型精度，先推迟非必需加速。
-2. 先做 CPU 可验证检查（配置解析、导入、权重键映射、small-shape CPU 单测），再同步改动到目标机 `$REPO`（`remote_ApplyPatch` / `remote_Edit` / `remote_Write`）；记录 patch 文件、SHA256 与 commit。**模型类/config/key 映射/量化 scheme/算子适配属于适配工作**；遇到报错按“报错 → 查知识库/源码/算子目录 → 打补丁 → 重测”循环，不把首个不支持直接当 blocker。
+2. 先做 CPU 可验证检查（配置解析、导入、权重键映射、small-shape CPU 单测），再同步改动到目标机 `$REPO`（SSH + `docker exec -i`，脚本或补丁通过标准输入传输）；记录 patch 文件、SHA256 与 commit。**模型类/config/key 映射/量化 scheme/算子适配属于适配工作**；遇到报错按“报错 → 查知识库/源码/算子目录 → 打补丁 → 重测”循环，不把首个不支持直接当 blocker。
 3. 运行 G1 loader 证据采集（见 `references/gates.md`）；更新 `reports/gates.md` 与 `STATE.md`。只有真正缺权限/权重/硬件/驱动等外部阻塞，或记录完整适配尝试/预算耗尽后才转 `blocked` 并写清原因。
 
 ### S3 BASELINE
@@ -126,7 +126,7 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
 2. **直接启动**：样例是真实命令，静态任务只读和 `bash -n`，不执行脚本。授权实跑后按 E0 实际设备和模型调整参数。兼容的单组 MoE 优先让 TP、EP、Attention DP 都等于逻辑设备数，示例 A3 为 16；不要再把独立副本 `--dp-size` 也设成 16。AISBench 的 `--npu_num` 按物理卡数（示例 8），纯 D 的 `--dp` 按需要预热的缓存副本数（示例 16）。纯 P 保留 `--disable-radix-cache`，纯 D 在服务副本删除该行后重启。脚本同步并核验 SHA256，核实权重和 KV 缓存的显存需求、设备与端口空闲、`tools/config.py`、`/health` 及 `/server_info` 后发压。
    - `serve.sh` 展示常用调优参数，不是初次拉起必须具备的能力。最小路径先关闭图和可选融合；S4/S5 再逐项叠加。按模型与实机复核上下文、内存、页大小、请求数和图 batch。示例 `30720 / 16 = 1920` 是每个 Attention DP rank 的分块大小，额外 JSON 字段 `fused_op_max_tokens_per_rank` 仅用于明确支持它的版本。`--trust-remote-code` 仅对已审核并获授权的模型代码保留。
 3. **G1–G4 执行**：按 `references/gates.md` 逐项产出证据并更新 `reports/gates.md`；G4 需真实 tokenizer 探针、指标快照与 trial 元数据。G2 缺参考不阻塞基础服务或基线测量，进入调优前遵守 S1 的缺口确认规则。
-4. **失败回路**：失败时停在当前门，采集日志/错误码 → `mindie dbg decode-code/triage/exception/sanitize` + `kb_query` → 委派分诊/适配 worker 给最小修复（模型/loader/quant/kernel/config）→ 从最早失败门重跑；每次尝试新建 `trials/<id>/`，不覆盖历史。不要在首个启动/适配报错处直接停止。
+4. **失败回路**：失败时停在当前门，采集日志/错误码 → 各 rank 日志、CANN 诊断和知识库检索 → 委派分诊/适配 worker 给最小修复（模型/loader/quant/kernel/config）→ 从最早失败门重跑；每次尝试新建 `trials/<id>/`，不覆盖历史。不要在首个启动/适配报错处直接停止。
 5. 以官方 AISBench 记录未采集 profiling 的基线。性能不达标是调优的起点。正确性满足前置条件后进入 S4。
 
 ### S4 FEATURES（按顺序实际适配）
@@ -157,7 +157,7 @@ S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本�
 1. 停止本任务服务，确认进程、端口和设备已清理，保留失败及回滚证据。
 2. 生成 `reports/final-report.md`：配置、源码、脚本 SHA256、G1–G4，逐项改动与收益、两阶段实际吞吐与 p95、可用工作点、未通过项及复现命令。
 3. 把实跑脚本/辅助文件同步回用户指定的脚本/文档仓库位置（若配置了文档仓则按其 `scripts/<完整模型名>/` 规范）并核对 `sha256sum`；更新验证记录与索引。
-4. 知识回流：对可复用结论执行 `mindie kb distill`（带 `conditions`、evidence 文件、根因/修复）→ `mindie kb lint` → `mindie kb redact`（dry-run 先行）；记录单元 refs 与证据等级（实证/hypothesis）。
+4. 知识回流：将可复用结论、适用条件、证据、根因和修复写入本地报告，区分实证和假设；对外发布另需脱敏与授权。
 5. 输出给用户的最终摘要（表格 + 路径），说明可复现入口、未解决问题与是否自动合入（默认不 commit/push）。
 
 ## 5. 状态文件与证据

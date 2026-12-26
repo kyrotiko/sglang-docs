@@ -1,4 +1,4 @@
-# 基于 MindIE-Agent 的 SGLang 新模型全自动开箱工作流设计
+# SGLang Ascend 新模型全自动开箱工作流设计
 
 **简体中文** · [架构总览](../architecture.html) · [Skill 设计](npu-model-bringup-skill-design.md) · [实机穿刺计划](../validation/pilot_a3_minimax_m3_1_w4a8.md)
 
@@ -19,7 +19,7 @@
 
 工作流自动完成：
 
-0. **E0 环境自举**：无论是用户提供镜像还是已有容器，首个环境操作都由 `scripts/e0/e0_bootstrap.py` 执行。MindIE 负责当前客户端安装、主机注册和设备探测；新容器只使用原生 Docker，先核验再按 ID 启动。脚本同时准备运行仓、AISBench 和本地知识库，输出简短回执。
+0. **E0 环境自举**：无论是用户提供镜像还是已有容器，首个环境操作都由 `scripts/e0/e0_bootstrap.py` 执行。在协调端安装并核验 MindIE-Agent，之后仅用其知识库。通过严格 SSH 执行原生设备检查；新容器只使用原生 Docker，先核验再按 ID 启动。脚本同时准备运行仓、AISBench 和本地知识库，输出简短回执。
 1. **S1 模型契约与参考源**：直接使用 E0 已核验的权重路径采集配置、量化、tokenizer、分片头和索引，按摘要检索知识库、核对参考实现，产出 `MODEL_CONTRACT.md`、`OPERATOR_CATALOG.md` 和 `REFERENCES.md`。在 `ENDSTATE.md` 中补齐候选拓扑和精度容差；缺少独立参考按 §3.2 处理。
 2. **S2 适配**：按契约差距清单完成模型代码/权重加载/配置适配，通过 G1 loader 门。
 3. **S3 基线**：启动最小文本服务，检查正确性与状态，分开测量纯 P 和纯 D。
@@ -39,8 +39,8 @@
 
 | 角色 | 负责 | 不负责 |
 | --- | --- | --- |
-| **MindIE-Agent（L2）** | 安装、接入、主机探测、`check`、`kb`、`profiler`、`dbg`、`kernel`、`exp` 与远端作业 | 不决定优化优先级、不接管设备分配 |
-| **自建薄层（L1）** | SGLang 领域判据、G1–G4 门禁与证据格式、serving harness、脚本规范、SGLang local 知识层、编排状态机（L0） | 不重复实现 MindIE 已经提供的底层解析/执行能力 |
+| **原生工具与知识库（L2）** | SSH、Docker、`npu-smi`、官方 AISBench、Ascend 性能分析工具、MindIE KB 和两份本地知识库 | 不接管设备分配或决定优化优先级 |
+| **自建薄层（L1）** | SGLang 领域判据、G1–G4 门禁与证据格式、serving harness、脚本规范、SGLang local 知识层、编排状态机（L0） | 复用官方工具，不重复实现压测客户端 |
 | **Agent / worker** | 执行一个特性或算子的适配、测试、取证和回退 | 不越过授权、改阈值或替 PM 宣布整体通过 |
 | **用户** | 提供模型、目标机器、SLO 与预算；仅在门禁放宽/越权操作/预算终止时确认 | 不需要人工盯守每一轮迭代 |
 
@@ -52,7 +52,7 @@
 
 ```text
 L0 编排层（自建 PM 状态机，skill: npu-model-bringup）
-    环境自举（检查/安装 MindIE-Agent、客户端接入、机器注册）
+    环境自举（检查/安装 MindIE-Agent、客户端接入、SSH 与设备核验）
     · 阶段推进 · worker 调度 · 门禁裁决 · 停止裁决
         │ 判据下发 / 证据上报
         ▼
@@ -61,9 +61,9 @@ L1 能力模块层（自建薄层：SGLang 特化判据）
     调试分诊 · 缺口分析 · 优化执行 · 实验台账 · 知识回流 · 资源底座
         │ 确定性执行下沉
         ▼
-L2 MindIE-Agent 底座（引擎无关原语）
-    check / kb / profiler / dbg+diag / kernel / exp / remote
-        │ SSH + 远端托管作业
+L2 原生工具与知识库
+    SSH / Docker / npu-smi / AISBench / CANN / MindIE KB / 本地知识库
+        │ SSH + docker exec
         ▼
 L3 目标环境（用户指定的 Ascend 主机/容器）
     容器 <container> · N×Ascend（A3/A5）· <weights_root>/<model> · <work_root>/<run_id>/
@@ -73,39 +73,27 @@ L3 目标环境（用户指定的 Ascend 主机/容器）
 
 | 模块 | 自建判据 / 语义 | 使用底座 | 主要产物 |
 | --- | --- | --- | --- |
-| 环境自举 | E0 核验镜像栈、设备与权重目录，记录实际导入来源 | `host/probe`、原生 Docker、目标实测 | 环境清单与运行上下文 |
-| 知识 | SGLang local 域检索路由；条件匹配判 `apply` / `reference` | `kb`、MCP `kb_query` / `kb_explain`、`cannbot-knowledge` 只读参考 | `CONTEXT.md` 中 pinned refs |
-| 模型契约 | 从权重目录自带 config/量化/自带代码/tokenizer/索引+safetensors header 与 SGLang/vLLM/HF/知识库参考，提取结构、权重与驱动契约、来源/置信度、适配差距；规划多源黄金参考与容差；查询已有算子/内核能力 | safetensors header/文件解析、AutoConfig/tokenizer 探测、多源参考实现、`cannbot-knowledge`/`sgl-kernel-npu` 算子检索、目标运行时探测、`mindie kernel`/`profiler inspect-op*` | `MODEL_CONTRACT.md`、`REFERENCES.md`、`OPERATOR_CATALOG.md` |
-| 模型适配 | 模型结构/权重加载/配置差异分析与 patch（agent 核心工作） | `remote`（读写/补丁/搜索） | 模型代码 patch、G1 证据 |
-| 启动配置 | cookbook 与实测适配参数、端口、全卡拓扑 | 远端托管作业 | 服务脚本、PID 与日志 |
-| 数值验证 | 参考对齐（logits/输出/精度切片）、阈值预注册 | `remote`、`kernel`（按需） | G2 报告与原始对比 |
+| 环境自举 | E0 核验镜像栈、设备与权重目录，记录实际导入来源 | SSH、`npu-smi` 与原生 Docker | 环境清单与运行上下文 |
+| 知识 | SGLang local 域检索路由；条件匹配判 `apply` / `reference` | MindIE KB 查询与精读、`cannbot-knowledge` 和 `sglang-kb` | `CONTEXT.md` 中 pinned refs |
+| 模型契约 | 从权重目录自带 config/量化/自带代码/tokenizer/索引+safetensors header 与 SGLang/vLLM/HF/知识库参考，提取结构、权重与驱动契约、来源/置信度、适配差距；规划多源黄金参考与容差；查询已有算子/内核能力 | safetensors header/文件解析、AutoConfig/tokenizer 探测、多源参考实现、`cannbot-knowledge`/`sgl-kernel-npu` 算子检索、目标安装包与 CANN 算子接口 | `MODEL_CONTRACT.md`、`REFERENCES.md`、`OPERATOR_CATALOG.md` |
+| 模型适配 | 模型结构/权重加载/配置差异分析与 patch（agent 核心工作） | SSH、`docker exec -i`、Git 补丁 | 模型代码 patch、G1 证据 |
+| 启动配置 | cookbook 与实测适配参数、端口、全卡拓扑 | 容器前台脚本和进程组 | 服务脚本、PID 与日志 |
+| 数值验证 | 参考对齐（logits/输出/精度切片）、阈值预注册 | 独立参考、原生对照脚本 | G2 报告与原始对比 |
 | 服务测量 | 官方 AISBench 分测、逐条长度与缓存、p95 和全程吞吐 | 脚本、服务计数器 | 原始 total、独立 stable、请求明细 |
 | 常用特性 | 并行与缓存、调度、图、投机、多流、通信及适用的 MoE 优化 | 代码、设备探针 | 特性开关、回退、对照 |
-| 调试分诊 | SGLang 错误签名（HCCL、AICPU 算子拒绝、graph capture、OOM、NaN）路由 | `dbg decode-code/triage/exception/sanitize`、`diag` | 分诊记录、修复补丁 |
+| 调试分诊 | SGLang 错误签名（HCCL、AICPU 算子拒绝、graph capture、OOM、NaN）路由 | 各 rank 日志、CANN 错误码和知识库 | 分诊记录、修复补丁 |
 | 算子复用 | CANN 官方 / 模型厂商优先，核实实际分发 | 算子目录和目标运行时 | 可用性、数值、吞吐 |
-| 热点优化 | 复用后再定位热点，按证据开发必要的融合 | profiler、kernel | 瓶颈和补丁 |
-| 实验台账 | 同负载对照、质量与回滚、延迟达标下的吞吐排序 | exp | 每组原始结果、达标判定 |
-| 知识回流 | distill 契约、evidence 诚实性、lint/redact/git 治理 | `kb distill/lint/redact` | local KB 单元、治理报告 |
+| 热点优化 | 复用后再定位热点，按证据开发必要的融合 | `msprof`、`torch_npu.profiler`、仓库原生测试 | 瓶颈和补丁 |
+| 实验台账 | 同负载对照、质量与回滚、延迟达标下的吞吐排序 | `trials/`、`reports/gates.md` | 每组原始结果、达标判定 |
+| 知识回流 | 保留可复查证据、限制条件与缺口 | 本地报告与脱敏审核 | 待审知识条目 |
 | 资源 | 授权范围、设备与端口核验、进程归属和清理 | 原生 Docker、远端作业 | 容器 ID、PID、端口与设备状态 |
 
-### 2.3 L2 MindIE-Agent 底座对应关系（v0.2.0 核实）
+### 2.3 原生执行与知识库边界
 
-| L2 概念模块 | CLI / 入口 | 在工作流中的用途 |
-| --- | --- | --- |
-| 辅助诊断 | `mindie check env`、`mindie check checkpoint` | 仅在排查具体环境或权重疑点时使用，不作为开箱前置条件或加载成功证据 |
-| 知识 | `mindie kb query/explain/distill/sync/lint/redact`、MCP `kb_query`/`kb_explain` | 知识检索、精读、里程碑蒸馏与治理 |
-| Profiling | `mindie profiler capture/analyze/inspect-op-abi` | S1 查 ABI；S5 复用现成实现后采集和分析 |
-| 诊断 | `mindie dbg decode-code/triage/exception/sanitize/precision/compare-traces/...`、`mindie diag` | CANN/RTS 报错解码、plog 流式分诊、精度与图回放证据 |
-| Kernel | `mindie kernel scaffold/init/tile-solve/check/build/jit/verify/overlay` | L3 热点算子工单、构建、验证与零侵入 overlay |
-| 实验 | `mindie exp record/compare/factor-contrast` | 记录受控比较和回退 |
-| 远端 | `mindie remote ...`、`mindie host/probe` | 注册、核验、托管作业与状态核对；容器创建只走原生 Docker |
-| 生命周期/宿主集成 | `mindie install/uninstall/update/doctor/sharing` | E0 安装/宿主接入/健康体检、双槽位升级与回滚、隐私分级 |
-
-**v0.2.0 已确认的限制/缺口（工作流必须显式处理，不能假装通过）：**
-
-- `mindie check env --framework` 目前只接受 `vllm-ascend`；SGLang 的框架特化检查由 L1 自建（通用 env 检查可复用）。
-- `kernel` 面向 Direct-ELF / MegaKernel 工单与构建；SGLang 侧 Triton-Ascend / `ascend_ops` 的接入需要验证，不预设底座全覆盖。
-- 远端 SSH 在企业代理环境需要 `~/.ssh/config` 的 `ProxyCommand` 等配置，MindIE-Agent 侧才能直接访问 A3（详见试点计划前置条件）。
+- E0 在协调端安装并接入当前客户端，保留本地体检与新安装所需的隐私初始化。安装后只使用 MindIE KB 查询与精读。优先使用 E0 回执的 `evidence.local.cli` 绝对路径，不依赖新 Shell 的 PATH；不注册机器。
+- 远端走已授权的 SSH 路由，严格校验指纹，不转发代理。以 `npu-smi info`、`npu-smi info -l` 与设备节点核对物理卡、设备 ID、健康、占用。设备不健康、映射或占用不明时禁止计算。
+- 通过 `docker inspect` 对账，以容器 ID 执行 `docker exec -i`。用标准输入传递脚本，避免多层字符串转义。保存 PID、进程组、退出码和日志；断线后先查进程、端口和回执，禁止直接重投。
+- 用原生日志、错误码、独立数值测试和知识库排障。算子开发按对应仓库规范；性能分析使用 CANN 或 PyTorch NPU Profiler，结果留在试验目录。
 
 ---
 
@@ -126,7 +114,7 @@ L3 目标环境（用户指定的 Ascend 主机/容器）
 | 阶段 | 文件（相对 `scripts/e0/`） | 工作范围 |
 | --- | --- | --- |
 | local | `install_mindie.sh` | 在协调端安装当前客户端并复核 doctor |
-| host | `setup_host.sh` | 核实 SSH、注册并探测目标机，记录健康情况和繁忙设备 |
+| host | `setup_host.sh` | 通过 SSH 和 `npu-smi` 检查目标机、设备健康和繁忙设备 |
 | container | `create_container.sh` | 在目标宿主机核验或创建容器，核对设备、权重和镜像内运行时 |
 | repos | `prepare_repos.sh` | 准备 SGLang、kernel、CANN 对应版本算子库以及两份 AISBench 仓库，支持协调端中转 |
 | benchmark | `prepare_aisbench.sh` | 生成私有配置和 CLI、按目标架构补齐依赖、只验证入口，不发压 |
@@ -160,7 +148,7 @@ S3 完成基础服务验证并记录初始实测值。S4 和 S5 的先后顺序�
 | **G3** | 状态 / 图 / 投机 | 按启用路径对比整段与分块、前缀命中与新请求、跨页前后、并发与槽位复用。图覆盖未满批及空闲 rank。投机部分接受或拒绝后，与已提交前缀逐 token 重放核对状态和下一 token | 记录容差、状态校验、图回放与回退、接受率与接受长度。内部一致性不能替代 G2 |
 | **G4** | Serving 端到端 | 按模型 cookbook 推荐配置起步（无页面时记录差距并说明偏离）；真实 tokenizer 几何下请求成功；`/health`/`/server_info` 正常；TTFT/TPOT 分位、吞吐、preemption=0、KV 利用率等指标落盘；精度评测使用 `sgl-eval` 并报告所用 harness/设置 | 压测/探针脚本、`/metrics` 前后快照、日志、指标汇总、trial 元数据 |
 
-> **门禁失败处理**：先取报错/日志 → `mindie dbg decode-code` / `triage` / `exception` + KB 错误签名 → 形成假设 → 最小修复 → 从**最早失败的阶段**重跑并保留每次尝试记录。禁止用“先跳过/注释掉检查”的方式过关；任何范围裁剪需用户确认并写入 `STATE.md` 的 `waivers`。
+> **门禁失败处理**：先取报错/日志 → 核对各 rank 日志、错误签名、知识库和源码 → 形成假设 → 最小修复 → 从**最早失败的阶段**重跑并保留每次尝试记录。禁止用“先跳过/注释掉检查”的方式过关；任何范围裁剪需用户确认并写入 `STATE.md` 的 `waivers`。
 
 无独立数值参考时标记 G2 为 `unverifiable`，可继续基础适配与基线；在用户明确接受该缺口前不进入优化，不把接受写成数值通过。
 
@@ -239,7 +227,7 @@ S4 把已验证的可运行配置、对照结果、回退方式和未解决项�
 ### 5.1 双源与合并语义
 
 - **local 层（自建，git 管理）**：`sglang/bringup/*`（开箱流程蒸馏）、`sglang/npu-contracts/*`（L1 契约）、`sglang/serving/*`（启动/门控 SOP）、`sglang/pitfalls/*`（踩坑与错误签名）。
-- **feed 层（MindIE-Agent 上游只读）**：`vllm-ascend/*`、`operators/*`、`infer-core/serving/sglang/*` 等；`kb sync` 原子更新，不碰 local。
+- **feed 层（MindIE-Agent 上游只读）**：`vllm-ascend/*`、`operators/*`、`infer-core/serving/sglang/*` 等；使用已安装内容，不自动更新或发布。
 - **外部领域参考（Codex/协作者机器本地克隆，E0 准备）**：`cannbot-knowledge`（`https://gitcode.com/cann/cannbot-knowledge.git` @ `master`）与 `sglang-kb`（`https://gitcode.com/pengpengR/sglang-kb.git` @ `main`，wiki/运行环境、推理服务、算子与编译、模型支持矩阵、部署配方、FAQ/环境变量/算子开发等）作为只读 SGLang/Ascend 知识参考，含 `knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/` 与 `wiki/**`；**克隆在 Codex 运行所在机器（`KB_ROOT`），因为它们是给 Codex 检索的，不是目标模型运行依赖**；查询记录路径与 commit，不直接当作 MindIE `kb_query` 单元。
 - 查询时透明合并；同一 `unit_id` 下 local 实测结论可覆盖 feed。`conditions`（`framework` / `soc` / `revision` / 模型/量化/runtime）决定单元是 `apply` 还是仅作 `reference`。
 - 在 S1 采集后、失败分诊和选择调优项时检索并精读（一次一个 pinned `refs=["id@REV"]`），将实际使用的单元与 revision 写入 `CONTEXT.md`。
@@ -248,7 +236,7 @@ S4 把已验证的可运行配置、对照结果、回退方式和未解决项�
 ### 5.2 回流规则
 
 - 只有通过门禁或经实机证据验证的结论才能标为实证；未跑实验的推断标记为 hypothesis。
-- 交付阶段（S6）用 `mindie kb distill` 生成 local 单元（必填 `conditions`、证据文件路径、根因与修复），执行 `mindie kb lint`、`mindie kb redact` 后再纳入团队共享流程。
+- S6 把适用条件、证据、根因与修复写入本地报告。脱敏后可提交人工审核，不自动写入知识库。
 - 隐私档位保持 `local-only`（默认）时仅写本地；对外发布需显式授权与脱敏检查。
 
 ---
@@ -256,11 +244,11 @@ S4 把已验证的可运行配置、对照结果、回退方式和未解决项�
 ## 6. 资源、安全与权限纪律
 
 1. **目标确认**：每次操作前确认目标 IP/别名、用户声明的容器名（或目标配置默认绑定，不假设固定名称）、镜像 ID、源码 commit 与工作目录；不得按芯片名猜目标。**挂载纪律**：新建隔离容器默认只把用户指定的模型权重目录作为用户数据只读挂载到容器（`<weights_path>:<weights_path>:ro`），不默认挂载宿主机 `/home`、用户 home、工作目录、证据目录或仓库目录；工具自动挂载的编译器/运行时缓存目录（如 ccache/compile cache）可接受，不视为违规；运行状态/证据/仓库克隆均保存在容器本地文件系统，确需保留到宿主机时必须由用户显式提供精确的额外挂载规格并记录。开始服务/评测前先读模型 cookbook（`sglang/docs/cookbook/...`），遵循仓库 `.claude/rules/*`（cookbook-first、sgl-eval、修改组件前必读 skill 等）。
-   - **环境自举的权限边界**：E0 允许在本机安装/修复 MindIE-Agent、修改当前用户 PATH/宿主集成、注册目标主机与校验 SSH；密码/口令只能由用户交互输入，绝不写入对话/脚本/日志；不允许为了连通性关闭主机密钥校验；容器创建/重建/删除仍需用户显式授权。
+   - **环境自举的权限边界**：E0 允许在本机安装/修复 MindIE-Agent、接入当前客户端并校验 SSH，不修改全局 PATH 或注册目标主机；密码/口令只能由用户交互输入，绝不写入对话/脚本/日志；不允许为了连通性关闭主机密钥校验；容器创建/重建/删除仍需用户显式授权。
 2. **只用个人容器**：不操作他人容器/进程；容器创建、重建、删除需用户显式授权；共享权重只读使用。
 3. **NPU 访问纪律**：仅安装、检查或授权不明确时 `static-only`，不运行计算。授权后采用 `direct`，启动前核对全部设备健康与占用、容器、端口、脚本和工作目录，冲突时等候或做 CPU 工作。只操作授权容器中的本次服务。
 4. **不破坏共享环境**：不全局 `pip install`/升级 CANN/驱动，不改系统 PATH 和他人目录；编译/缓存放 `$HOME/.cache` 下的约定目录。
-5. **破坏性命令先确认**：`rm -rf`、`docker rm`、`pkill` 他人进程等禁止擅自执行；`mindie` 的远端破坏性守卫拒绝时不得绕过。
+5. **破坏性命令先确认**：`rm -rf`、`docker rm`、`pkill` 他人进程等禁止擅自执行；只操作本任务获授权的资源。
 6. **凭据与隐私**：密钥、token、密码不写入脚本、日志或仓库；`local-only` 模式下控制面不对外发数据。
 7. **可观测性**：每次启动与压测有独立目录、作业 ID、PID、进程组和端口记录。保留失败现场，结束时只停止本轮服务，确认设备和端口无残留。
 
@@ -268,10 +256,10 @@ S4 把已验证的可运行配置、对照结果、回退方式和未解决项�
 
 ## 7. 失败与恢复
 
-- **分诊回路**：门禁失败 → 收集报错/日志/退出码 → `mindie dbg`（`decode-code`/`triage`/`exception`/`sanitize`）+ KB 错误签名 → 假设 → 最小修复 → 重跑最早失败门并追加记录。**模型/loader/量化/算子/启动类报错是 S2/S3 适配输入，不是自动 blocker**：先查知识库/源码/算子目录并实现最小适配补丁，再重试；只有真正缺权限/权重/硬件/驱动等外部阻塞，或记录完整适配尝试与预算耗尽后才写 `blocked`。达到单阶段重试/预算上限仍无法推进时，写 `blocked` 并给出可操作建议。
+- **分诊回路**：门禁失败 → 收集报错/日志/退出码 → 各 rank 日志和 KB 错误签名 → 假设 → 最小修复 → 重跑最早失败门并追加记录。**模型/loader/量化/算子/启动类报错是 S2/S3 适配输入，不是自动 blocker**：先查知识库/源码/算子目录并实现最小适配补丁，再重试；只有真正缺权限/权重/硬件/驱动等外部阻塞，或记录完整适配尝试与预算耗尽后才写 `blocked`。达到单阶段重试/预算上限仍无法推进时，写 `blocked` 并给出可操作建议。
 - **恢复**：优先读短状态，核对原作业、实际进程和产物；上一次返回不明时不得重复投递。
 - **不确定结果**：远端写/命令返回 result unknown 时先对账（读回文件/日志/进程状态）再决定是否重试，避免盲目重放。
-- **长任务**：直接托管远端作业，保存真实退出码、验收结论和回收记录。等待命令返回成功不等于作业或指标通过。
+- **长任务**：SSH 进入目标机，在绑定容器内运行并记录 PID、进程组、日志、真实退出码、验收结论与回收记录。启动成功不等于作业或指标通过。
 
 ---
 
@@ -280,13 +268,13 @@ S4 把已验证的可运行配置、对照结果、回退方式和未解决项�
 - **试点实例**：A3 目标机 + 授权容器，模型 `MiniMax-M3.1-Flash-W4A8`（具体机器地址、代理、容器与路径只记录在 [validation/pilot_a3_minimax_m3_1_w4a8.md](../validation/pilot_a3_minimax_m3_1_w4a8.md) 的实例参数中，不应写入通用流程或 skill）。`sglang` 仓库已有 `minimax_m3.py` / `minimax_m3_vl.py` / `minimax_common` / `dspark_minimax.py`，先判断现有实现与 W4A8 权重/配置的差距。
 - **已完成的实测**：2026-12-24 在 A3 2.4 + B091 镜像 + 全新隔离容器/Codex 会话上完成基础文本 bring-up：从环境准备、模型契约、S2(G1) 到 S3 基础文本服务 smoke 跑通，G1=pass、G2=unverifiable、G3/G4 基础范围 pass；产出 4 个最小适配补丁，并验证 TP8 服务响应 `1+1=2` 后干净退出。完整证据、补丁和剩余 gap 见 [validation/basic_bringup_result_2026-12-24.md](../validation/basic_bringup_result_2026-12-24.md)。当前按用户要求只做文本路径，多模态不纳入当前验收。
 - **流程本身的验收**（详见 [validation/pilot_a3_minimax_m3_1_w4a8.md](../validation/pilot_a3_minimax_m3_1_w4a8.md)）：
-  0. E0 能在未安装 MindIE-Agent 的环境完成安装/接入并输出 `mindie doctor` OK；能完成目标机注册、主机指纹校验、容器/挂载/权重/仓库核对，证据写入 `CONTEXT.md`；
+  0. E0 能在未安装 MindIE-Agent 的环境完成安装/接入并输出 `mindie doctor` OK；能完成 SSH 与设备清点、主机指纹校验、容器/挂载/权重/仓库核对，证据写入 `CONTEXT.md`；
   1. S1 直接复用 E0 清单并补齐 `ENDSTATE.md`，产出带来源/置信度的 `MODEL_CONTRACT.md` 与多源 `REFERENCES.md`（含独立参考或显式 `G2 unverifiable` 决策）；
   2. S2 能给出差距清单并完成可加载的适配（或其阻塞原因明确）；报错时按适配循环继续修复，不把首个错误当 blocker；
   3. S3 能按访问模式启动服务并通过 G1–G4（失败时能给出真实分诊结论，而不是假通过）；首次拉起使用最小路径（默认/auto KV cache、文本优先、关闭高级特性）；
   4. S4 逐项记录常见特性的启用证据、最小适配、质量、回退和实测结果；
   5. S5 先复用官方/厂商融合实现，后采集 profiling，按证据完成热点和 Host 优化、容量摸高与复测验收；
-  6. S6 产出完整报告、同步脚本并生成通过 lint/redact 的 local KB 单元。
+  6. S6 产出完整报告、同步脚本并保留可审计的脱敏知识记录。
 
 中断后能从 `STATE.md` 恢复，不重复已完成门禁。
 
@@ -297,15 +285,12 @@ S4 把已验证的可运行配置、对照结果、回退方式和未解决项�
 | 风险/问题 | 当前处理 |
 | --- | --- |
 | 本机未装 MindIE-Agent / 无可用 Python>=3.11 / GitCode release 端点返回 HTML 或 404 | E0 先探测 Python 与已有安装；官方安装脚本用 Python 校验内容不是 HTML；发布端点不可用时走仓库源码 clone + `build_release.py` + `install.py --airgap --bundle-dir` 离线安装；隐私 `consent_schema_invalid` 用 `mindie sharing set local-only` 修复；安装后必须复跑 `mindie doctor` |
-| 目标机未注册/SSH 代理不通/无可用容器 | E0 配置 `~/.ssh/config` 代理别名、校验主机指纹、`host add`/`probe`；用户仅给镜像时确认特权和 host 网络/IPC 授权后创建唯一命名的容器，不覆盖/重建已有容器；无镜像/容器时向用户追问 |
+| SSH 代理不通/无可用容器 | 核对已批准的 SSH 别名和指纹、实测设备清单；用户仅给镜像时确认特权和 host 网络/IPC 授权后创建唯一命名的容器，不覆盖/重建已有容器；无镜像/容器时向用户追问 |
 | 目标镜像自带 dirty 仓库与旧 commit / 仓库缺失 | 保留原 dirty 检出并记录 commit/diff hash，另行 clone 干净的主仓/kernel 仓 `main` 到 `<work_root>/repos/`，通过 `PYTHONPATH` 指向干净检出并记录最终 `sglang.__file__` |
 | 创建时受工具预检或脚本大小限制 | 创建容器只使用原生 Docker，不再经 MindIE 创建或回退到其创建接口。只读挂载指定模型目录和必需的 Ascend 运行时文件；历史问题记录仍供工具开发者参考。 |
 | 主机探测超时或占用信息不完整 | 先复核 SSH、设备、磁盘挂载与进程状态；确认安全前不执行计算 |
-| `check env --framework` v0.2.0 仅支持 `vllm-ascend` | SGLang 专用检查由 L1 自建，按需参考通用诊断结果 |
 | SGLang `/metrics` 与 harness 细节随版本变化 | harness 以目标 commit 源码为准，结果与脚本 SHA256 绑定 |
-| `kernel` 底座主要覆盖 Direct-ELF/MegaKernel，与 Triton-Ascend/`ascend_ops` 的衔接待验证 | 第一版 L3 优先走 SGLang 现有算子包与 `ascend_ops`，kernel 底座通过网关门禁使用 |
-| A3 机器经 SOCKS5 代理访问，MindIE-Agent 远端工具需配置 ProxyCommand | 试点前置条件中显式配置并 `mindie host add`/`probe` 验证 |
-| local KB 的 git 共享工作流尚未完全固化 | 先按 `mindie kb distill` + lint/redact 生成受控 local 单元，仓库同步在 S6 记录 |
+| 知识库不可用或条件不符 | 保留查询失败、条件差异和知识缺口，用已有本地仓库与安装版本继续验证 |
 | 缺少独立数值参考 | 参考源、门禁与已确认例外见 §3.2；CPU 性能仿真不能替代数值参考 |
 | 权重目录结构/驱动契约与 SGLang 实现不一致（新架构、混合量化、dspark/多模态） | S1 CONTRACT 先产出带来源/置信度的 `MODEL_CONTRACT.md` 与差距清单；S2 按差距适配，禁止跳过契约直接改代码或猜参数 |
 | 试点模型口径曾有 `w8a8` / `w4a8` 差异 | 当前实机可用权重为 `W4A8`；以 `W4A8` 为第一轮穿刺，`w8a8` 作为后续对照时重新记录 `conditions` 与阈值 |

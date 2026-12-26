@@ -1,4 +1,4 @@
-# 基于 MindIE-Agent 的 SGLang 新模型全自动开箱工作流
+# SGLang Ascend 新模型全自动开箱工作流
 
 一次 `/npu-model-bringup`：准备环境和权重 → 识别模型契约 → 适配基础文本服务 → 验证正确性并实测基线 → 适配常见优化特性 → 接入现成融合算子 → profiling 定位剩余热点 → 复测交付。
 
@@ -11,7 +11,7 @@
 [工作流版本记录](VERSIONS.md) 关联 skill 提交、配套文档快照与验证范围。
 
 - 架构总览、总体设计、skill 契约和首次实机穿刺计划已落盘。
-- Skill 位于 `sglang/.agents/skills/npu-model-bringup/`。E0 一个 Python 入口调度六个 Shell 任务；MindIE-Agent 负责客户端接入、主机探测、知识检索、诊断和远端作业等能力，容器使用原生 Docker。默认只读挂载指定模型目录作为用户数据，工作目录留在容器内。仅安装或无计算授权时用 `static-only`。
+- Skill 位于 `sglang/.agents/skills/npu-model-bringup/`。E0 一个 Python 入口调度六个 Shell 任务；E0 仍自动安装并核验 MindIE-Agent，后续仅调用它的知识库检索与精读。主机检查、文件传输和远端执行使用严格 SSH 与原生 Docker。默认只读挂载指定模型目录作为用户数据，工作目录留在容器内。仅安装或无计算授权时用 `static-only`。
 - **版本边界**：当前流程从 E0 环境自举直接进入 S1 模型契约，S1～S6 编号不变，S4/S5 的含义已变。历史试验保留当时的步骤、目标和工具记录，不代表新流程或新指标已通过。
 - 首次实机穿刺：A3 目标机 + 授权容器，试点模型 **MiniMax-M3.1-Flash-W4A8**；具体机器地址、代理、容器名与路径属于实例环境参数，只记录在 [validation/pilot_a3_minimax_m3_1_w4a8.md](validation/pilot_a3_minimax_m3_1_w4a8.md)，通用设计与 skill 不包含任何个人机器信息，目标是可在全新机器上按 E0 从零跑通。
 - **基础文本 bring-up 已实测跑通（2026-12-24）**：在 A3 2.4 + `cann9.2.0-a3-B091` + 全新隔离容器/Codex 会话上按当时的流程完成了从环境准备到 S3 基础文本服务的 smoke。G1 通过（8 rank 真实加载）、G3/G4 基础范围通过，G2 按独立参考缺失记为 `unverifiable`；TP8 最小服务成功响应 `1+1=2`，验证后服务已清理。**该次历史容器当时仅映射 8 张卡；后续工作流已改为默认使用目标机全部可用 NPU 卡，不再硬编码 TP8/卡数。** 当前 SGLang 只做文本路径，多模态/视觉塔不作为验收范围。完整结果、4 个最小补丁和遗留 gap 见 [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md)。
@@ -30,7 +30,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 
 | 文档 | 内容 |
 | --- | --- |
-| [architecture.html](architecture.html) | 四层架构（L0 编排 / L1 能力模块 / L2 MindIE 底座 / L3 目标环境）与知识库双源、闭环阶段一页图 |
+| [architecture.html](architecture.html) | 四层架构（L0 编排 / L1 能力模块 / L2 原生工具与知识库 / L3 目标环境）与知识库双源、闭环阶段一页图 |
 | [learn/npu_bringup_pr_survey_2026-12-26.md](learn/npu_bringup_pr_survey_2026-12-26.md) | 13 个首批样本与 47 个相关 PR。如何将上游修复转成边界测试，见 [S1 检索与交接](design/npu-model-bringup-skill-design.md#s1-contract模型结构驱动契约与参考输出) |
 | [design/mindie_bringup_workflow_design.md](design/mindie_bringup_workflow_design.md) | 总体设计：阶段与 G1–G4、特性适配、融合算子与 profiling、延迟约束下的吞吐选择、权限与恢复 |
 | [design/npu-model-bringup-skill-design.md](design/npu-model-bringup-skill-design.md) | `npu-model-bringup` skill 契约：触发方式、输入输出、PM/worker 协议、阶段执行手册、证据与防作弊规则 |
@@ -40,7 +40,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 | [validation/pilot_a3_minimax_m3_1_w4a8.md](validation/pilot_a3_minimax_m3_1_w4a8.md) | 首次 A3 实机穿刺计划：前置条件、命令、阶段验收与记录格式（含遗留问题 L1–L3） |
 | [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md) | 2026-12-24 基础文本 bring-up 实测结果：E0–S3 门禁、4 个最小补丁、最小服务与基本请求、遗留 gap |
 | [validation/knowledge_retrieval_gaps_2026-12-24.md](validation/knowledge_retrieval_gaps_2026-12-24.md) | 知识库检索行为审计与知识缺口（KG-01～KG-09，给知识工程同事改进用） |
-| [validation/mindie_agent_issues_2026-12-22.md](validation/mindie_agent_issues_2026-12-22.md) | Codex 隔离调试中遇到的 MindIE-Agent 报错/异常清单（反馈开发者用，MA-01～MA-25） |
+| [validation/mindie_agent_issues_2026-12-22.md](validation/mindie_agent_issues_2026-12-22.md) | Codex 隔离调试中遇到的 MindIE-Agent 报错/异常清单（反馈开发者用，MA-01～MA-26） |
 | [validation/overall_test_report_2026-12-25.md](validation/overall_test_report_2026-12-25.md) | 历史试验报告（2026-12-25）：此前方案、实测结果、未完成项与阻塞点 |
 | [validation/mindie_swarm_test_report_2026-12-25.md](validation/mindie_swarm_test_report_2026-12-25.md) | `/mindie-swarm` 专项试验报告：官方模板提示词、16 卡 C32 基线/优化/profile/ABBA/质量结果、产出物、观察问题与当前阻塞点 |
 | [validation/tuning_rounds_summary_2026-12-25.md](validation/tuning_rounds_summary_2026-12-25.md) | 2026-12-24 晚—2026-12-25 S5 调优轮次汇总：10 个配置/29 个服务窗口/4 组 ABBA，每轮改动、收益、质量结果与失败尝试 |
