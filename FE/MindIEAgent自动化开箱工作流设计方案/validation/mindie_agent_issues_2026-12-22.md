@@ -21,6 +21,8 @@
 
 ## 3. 容器创建
 
+> **2026-12-26 更新（MA-15 复现）**：run21 的 `IMAGE_CANN_MISMATCH` 回执明确是 `submission=not_sent`、`effect_state=not_applied`。MindIE-Agent 0.2.0 的 `coord/image_resolver.py:209` 比较宿主 Toolkit 与镜像标记的主次版本。本次宿主 Toolkit 8.5.0、驱动 25.5.1，容器 Toolkit 9.2.0，未挂宿主 Toolkit。原生 Docker 用该镜像创建成功；这不代表设备运行时可用，`-8020` 与运行时计数 0 需单独定位。**自 run22 起，工作流只用原生 Docker 创建容器。** 下文保留历史回执供工具开发者复现，不是当前操作指引。
+
 | ID | 能力/命令 | 实际报错 / 输出 | 复现与证据 | 影响与临时绕过 |
 | --- | --- | --- | --- | --- |
 | MA-06 | `mindie container create <alias> --image <image> --name <name> --framework generic --no-bind --no-privileged --device-ids 0..15 --shm-size 32g --owner <run> --mount <weights>:<weights>:ro --mount <work_root>:<work_root>:rw --timeout 180 --json` | exit=1：`{"error_code":"provision_script_too_large","message":"Provision script size 10682 bytes exceeds 10240 bytes."}` | 测试 run3 `trials/e0-bootstrap/results/container-create.*`；同轮目标侧 `docker create` 成功 | 约 10 KiB 上限未在文档体现，参数稍多即失败；最小参数（仅镜像/名称/`--framework generic --no-bind --mount weights:ro`）在 run5 成功；建议提高上限或精简生成脚本/明确说明 |
@@ -58,5 +60,18 @@
 | MA-20 | `mindie dbg triage <startup.log> --json` | 返回 `status: diagnosed` 且成功抽取 Python traceback，但 `root_cause_category: unclassified_error`、`root_cause_code: null`，`next_actions` 仅为“Inspect original traceback...” | 2026-12-24 run12 `reports/triage-s3-basic-01.json`；真实异常为 `AttributeError: 'AscendQuantInfo' object has no attribute 'use_mxfp8'`（SGLang MoE Triton runner 误分发），后续靠代码阅读定位 | 对明显 Python/算子分发异常没有分类，降低自动分诊价值；建议增加 Python exception/架构分发错误类别或保留候选根因；当前保留原始 traceback 并人工/代码分析 |
 | MA-21 | `mindie kb distill`（在 `/workspace` Windows bind mount 上） | exit=10，`error_code: DRVFS_UNSUPPORTED`：`Refusing writable runtime/SQLite WAL on WSL2 DrvFS (drvfs): /workspace/.../knowledge`；改用原生 Linux 路径 `/root/.local/share/mindie-agent/...` 后成功（`ok:true`，local-only，model_calls=0） | 2026-12-24 run12 `reports/kb-distill.json`、`reports/kb-distill-native.json`、`reports/tool-skill-issues.md` | 错误信息和 remediation 明确，但需要调用方知道 `MINDIE_DATA_HOME`/workspace 必须在原生文件系统；建议在文档中更醒目说明或提供显式 locale/data-home 覆盖；当前改用容器原生数据目录 |
 | MA-22 | 源码/离线安装后的 `mindie doctor` / 客户端 MCP 集成 | 源码构建版本字符串带 `0.2.0-local`，`doctor` 报 `restart_required` warning；当前 Codex 会话未热加载 MCP 工具，需重启客户端；同一会话改用 CLI/原生 SSH fallback 可继续 | 2026-12-24 run9/run12 `reports/tool-and-skill-issues.md`、`mindie-doctor-*.json`；run8 I03 同类现象 | 离线源码构建版本与已安装版本字符串不一致时给出 restart 警告但未提供一键刷新/无版本归一化；建议统一版本显示或说明重启范围；当前 CLI fallback，等待客户端重启后使用 MCP |
+
+## 7. 2026-12-26 补充实测（run20 与 E0 复验）
+
+| ID | 能力/命令 | 实际报错 / 输出 | 复现与证据 | 影响与临时绕过 |
+| --- | --- | --- | --- | --- |
+| MA-23 | `remote job wait` 返回成功，内层作业失败 | 外层 `outcome=succeeded, exit_code=0`，内层 `payload.state=failed, payload.exit_code=3, drained_clean=false` | 2026-12-26 run20，`run20-v10-dspark-p-only-20261226t0741z` 的 `completed.json`，试验因正式窗口中有编译而未通过 | 属于两层状态语义易误读，并非 CLI 伪造成功。建议帮助和摘要明确并列 `wait`、`job`、`drain` 结果；工作流检查内层回执、试验 gate 与 cleanup |
+| MA-24 | 作业终止时 `hostqueue_release` 钩子失败 | `drain_observation_unavailable: Cannot scan container ...: Helper did not complete before its deadline: docker`；本次服务已回收，但 `lease status` 仍为 `active, ttl_elapsed=true` | 同一试验 `completed.full-payload.json` 的 `exit_hooks_receipt.hooks` 与容器中 `cleanup.json` 对账，设备无计算进程、服务端口无监听，原进程组已退出 | 核实仅本作业后用 `lease release <id> --target <alias> --settle` 正常释放，再查租约、端口、编译槽均为空，未强制回收。建议对观测超时提供可重试核验、清晰的待处理状态和安全恢复指令 |
+
+**E0 补充复现（2026-12-26）**：run23 和 run24 新装 0.2.0 均复现 MA-02；首次回执 `installed=true, repaired_privacy=true`，仅新安装自动设置 local-only 后 doctor 通过。另一次 A5 只读预检间歇复现 MA-04，独立 SSH 连接复用、仅对 `probe_deadline_exceeded` 重试一次后通过，未证明超时根因。见 [E0 实机记录](e0_bootstrap_2026-12-26.md)。
+
+**run25 外部观测（2026-12-26，非 Codex 安装命令）**：向 A5 传输仓库归档期间，额外发起的 `mindie remote bash --host-only --timeout 45 --json` 只读核验在外层 60 秒截止时仍无回执（`subprocess.TimeoutExpired`）。随后 `remote job list --active-only` 返回 `exit=1, tcp_unreachable`、`tcp_unreachable_not_sent: Stream closed at frame boundary`，不能以空列表证明前一条命令没有执行。同期严格 SSH 连接也变慢，但可查到新容器与原有计算进程。未证明是带宽、代理、SSH 还是工具自身导致；建议将连接、提交及回执等待分别计时，并明确命令超时是否涵盖建连。该观测不能替代 E0 自身的退出码及回执。
+
+**区分工具限制和工作流故障**：复盘时 `remote bash` 拒绝将 shell 脚本从标准输入交给 `bash`，返回 `exit=10, dangerous_command_blocked (shell_stdin_exec)`；未追加确认，改为协调端离线计算库路径，远端只执行直接的设备计数检查。此项是预期安全限制。run24 的 HAL 占位库误加载及复验时 `ops-transformer: ref mismatch` 分别属于镜像环境和开箱脚本，不归为 MindIE 缺陷。
 
 **既有问题补充复现（2026-12-24）**：MA-03/MA-04（`host add` probe deadline / `probe` 10s 上限）在 2.3/2.4 均复现，`host add` 仍返回 `registered:true` 同时 `probe_deadline_exceeded`；MA-09/MA-10（`sim catalog` 对带量化后缀完整名不匹配、`sim ceiling` 报 `SIM_BUDGET_EXHAUSTED` 或超时）在 `run9` S0 仍复现；MA-12（`check env --framework` 仅接受 `vllm-ascend`）仍复现且 `valid:true` 不代表 SGLang 专项通过；MA-13（`remote job wait` 的 SSH/uncertain-11 需通过 status/native 证据对账）在 2.3 的 G1 作业中出现。

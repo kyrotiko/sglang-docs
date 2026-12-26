@@ -221,13 +221,13 @@
     <header>
         <div class="kicker">SGLang × Ascend NPU · 架构设计汇报</div>
         <h1>基于 MindIE-Agent 的新模型全自动开箱工作流</h1>
-        <p class="subtitle">一次调用完成「正确性验证 → 性能上限锁定 → 性能收敛 → 知识沉淀」全自动闭环。
-            MindIE-Agent 提供引擎无关的确定性原语，自建薄层注入 SGLang 领域语义，agent 承担模型适配与 kernel 重写等非确定性工作。</p>
+        <p class="subtitle">一次调用完成「环境准备 → 正确性验证 → 常用特性适配 → 融合算子复用 → profiling 与定向优化 → 复测交付」。
+            MindIE-Agent 提供主机探测、知识检索、诊断和远端作业；SGLang 工作流负责适配顺序、对照实验与验收。</p>
         <div class="stats">
-            <div class="stat"><div class="v target">≥ 0.8×</div><div class="k">校准性能上限（停止门锚点）</div></div>
-            <div class="stat"><div class="v">13</div><div class="k">能力模块（含横切资源底座）</div></div>
-            <div class="stat"><div class="v">9</div><div class="k">MindIE-Agent 底座模块</div></div>
-            <div class="stat"><div class="v">542 + N</div><div class="k">知识单元：上游 feed + 自建 local</div></div>
+            <div class="stat"><div class="v target">16K / 1K</div><div class="k">输入 / 输出，纯 P 只输出 1 token</div></div>
+            <div class="stat"><div class="v">&lt; 6 s</div><div class="k">纯 P · TTFT p95</div></div>
+            <div class="stat"><div class="v">&lt; 20 ms</div><div class="k">纯 D · TPOT p95</div></div>
+            <div class="stat"><div class="v">C32</div><div class="k">起测并发 · 在达标点中择优</div></div>
         </div>
         <div class="legend">
             <span class="item"><span class="swatch own"></span>自建（SGLang 领域语义）</span>
@@ -245,9 +245,9 @@
             <span class="layer-note">全部自建 —— 环境自举 / 阶段推进 / worker 调度 / 停止裁决，用户只需一次 /npu-model-bringup</span>
         </div>
         <div class="orch">
-            <div class="cell"><span class="badge own">自建</span><h3>环境自举 + 阶段门推进</h3><p>E0 检查/安装 MindIE-Agent、接入客户端、注册机器、核对容器权重；随后预检 → 模型契约 → 适配 → G1-G4 正确性门 → S4 性能上限锁定 → S5 性能循环 → S6 交付；任一门失败自动进入分诊修复回路</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>调优 worker 调度</h3><p>S5 优先复用 MindIE-Agent <code>mindie-swarm</code> 作为优化引擎并约束门禁/已锁定的 <code>PERF_CEILING</code> 目标；不可用时回退裁剪版 swarm 协议：干净上下文、lease 内验证、三级漏斗后合并</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>停止裁决</h3><p>每轮合并后自动重测 ceiling ratio；r ≥ target_ratio（默认 0.8）且 critic 无缺口 → 收敛交付，无需人工盯守</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 安装工具、注册目标、核对容器和权重；随后直接进入 S1 模型契约，再做 S2 适配与 S3 正确性和基线验证。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S4 先定并行、缓存和调度，再测图、投机、多流与通信。S5 先复用融合算子，再用 profiling 定位热点，优化设备和 Host，最后调整容量与并发并复测。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>吞吐择优</h3><p>分别比较达标的 P 输入吞吐和 D 输出吞吐。联合推荐需要同配置同并发两项都达标，且有质量与回退证据；未通过则交付缺口。</p></div>
         </div>
     </section>
 
@@ -275,19 +275,19 @@
         <div class="bases" id="bases"></div>
     </section>
 
-    <div class="flow-arrow">▼<small>SSH FastLane + subreaper 托管 job · lease 自动分卡</small></div>
+    <div class="flow-arrow">▼<small>SSH + 远端托管作业 · 核验设备和端口后直接执行</small></div>
 
     <!-- L3 -->
     <section class="layer">
         <div class="layer-head">
             <span class="layer-tag">L3</span>
             <span class="layer-title">目标环境 · Ascend NPU 主机（用户指定主机/容器）</span>
-            <span class="layer-note">N×Ascend（A2/A3/A5）· 只动授权容器，NPU 占用全部走 lease 队列</span>
+            <span class="layer-note">A3 / A5 · 仅在授权容器内使用空闲设备，静态安装不执行 NPU 计算</span>
         </div>
         <div class="target-row">
-            <div class="tcell"><h4>SGLang 服务</h4><p>sglang + torch_npu + CANN，lease run 内启动，--attention-backend ascend</p></div>
-            <div class="tcell"><h4>权重与证据</h4><p>&lt;weights_root&gt;/&lt;model&gt; · &lt;work_root&gt;/&lt;run_id&gt;/（ENDSTATE / PERF_CEILING / BOTTLENECKS / trace / 数值对比）</p></div>
-            <div class="tcell"><h4>物理标定</h4><p>calibrate-stack + 目标机 microbench 实测硅片参数 → S4 校准上限依据（不用纸面规格）</p></div>
+            <div class="tcell"><h4>SGLang 服务</h4><p>sglang + torch_npu + CANN；记录启动命令、PID、端口和设备占用</p></div>
+            <div class="tcell"><h4>权重与证据</h4><p>&lt;weights_root&gt;/&lt;model&gt; · &lt;work_root&gt;/&lt;run_id&gt;/（ENDSTATE / BOTTLENECKS / trace / 数值对比）</p></div>
+            <div class="tcell"><h4>官方 AISBench</h4><p>纯 P 无缓存，纯 D 逐条验证 100% 命中。复用基线语料并校验哈希。</p></div>
         </div>
     </section>
 
@@ -320,28 +320,28 @@
         </div>
         <div class="kb-merge">
             <b>merge_layer_units</b>：同 unit_id 时 local 实测结论覆盖 feed —— 本地经验可修正上游；
-            运行证据经 <b>kb distill</b> 回流 local → lint/redact → git push 团队共享，<b>每开箱一个模型，下一个更快</b>
+            运行证据经 <b>kb distill</b> 回流 local → lint/redact → 授权后团队共享，<b>每开箱一个模型，下一个更快</b>
         </div>
     </section>
 
     <!-- closed loop -->
     <section class="loop">
-        <h2>全自动闭环 · 停止门锚定锁定的校准性能上限</h2>
+        <h2>固定调优流程 · 在延迟要求内提高吞吐</h2>
         <div class="loop-track">
-            <div class="stage gate"><div class="n">STAGE 0</div><h4>预检 + 检索</h4><p>checkpoint 兼容 / 栈盘点 / KB 命中</p></div>
-            <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>结构/驱动/量化布局 + 多源黄金参考</p></div>
-            <div class="stage gate"><div class="n">STAGE 2-3</div><h4>适配 + 启动</h4><p>模型 patch / 按访问模式起服务</p></div>
+            <div class="stage gate"><div class="n">E0</div><h4>环境自举</h4><p>工具、容器、设备与权重目录，输出环境回执</p></div>
+            <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>采集权重头与配置、检索知识、确定精度参考</p></div>
+            <div class="stage gate"><div class="n">STAGE 2-3</div><h4>适配 + 启动</h4><p>模型 patch / 授权后直接起服务</p></div>
             <div class="stage gate"><div class="n">G1-G4</div><h4>正确性门</h4><p>loader / 数值 / 状态 / serving</p></div>
-            <div class="stage perf"><div class="n">STAGE 4</div><h4>性能上限锁定</h4><p>L0/L1/L2 上限 + microbench 校准 + trace 对账 → PERF_CEILING</p></div>
-            <div class="stage perf"><div class="n">STAGE 5</div><h4>性能收敛循环</h4><p>缺口分解 → L1/L2/L3 优化 → 重测</p></div>
-            <div class="stage perf"><div class="n">CRITIC</div><h4>停止裁决</h4><p>r = achieved / 校准上限 ≥ target_ratio；硬件墙 → 证据终止</p></div>
+            <div class="stage perf"><div class="n">STAGE 4</div><h4>常用特性</h4><p>并行 → Attention/KV → 调度 → 图 → 投机 → 多流 → 通信与 MoE</p></div>
+            <div class="stage perf"><div class="n">STAGE 5A</div><h4>现成融合算子</h4><p>优先 CANN 官方或模型厂商实现，确认实际调用</p></div>
+            <div class="stage perf"><div class="n">STAGE 5B</div><h4>优化与验收</h4><p>profiling → 热点与 Host → 显存、批量与并发 → 复测</p></div>
             <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>报告 / 脚本 / KB distill / git</p></div>
         </div>
-        <p class="loop-note">S4 在优化前锁定口径与目标；性能未达标自动回到 S5 循环，不依赖人工干预；撞不可约硬件瓶颈时仅允许附计数器证据的 <b>stop_budget</b>，不伪造 ratio、不降工作点凑数、不改写上限定义。</p>
+        <p class="loop-note">16K/1K 分阶段测量。纯 P 输出 1 token、TTFT p95 &lt; 6 秒；纯 D 逐条命中全部前缀、TPOT p95 &lt; 20 毫秒。相同并发下对照，逐步查找满足条件的高吞吐点。缺证据的阶段保留缺口，先推进其他独立实验。</p>
     </section>
 
     <footer>
-        设计文档：<a href="design/mindie_bringup_workflow_design.md">mindie_bringup_workflow_design.md</a> · Skill 契约：<a href="design/npu-model-bringup-skill-design.md">npu-model-bringup-skill-design.md</a> · 2026-12-24 基础文本 bring-up 已实测跑通（<a href="validation/basic_bringup_result_2026-12-24.md">结果</a>） · 机制均经 MindIE-Agent v0.2.0 源码核实 · 试点：MiniMax-M3.1-Flash-W4A8 @ A3
+        设计文档：<a href="design/mindie_bringup_workflow_design.md">mindie_bringup_workflow_design.md</a> · Skill 契约：<a href="design/npu-model-bringup-skill-design.md">npu-model-bringup-skill-design.md</a> · 2026-12-24 基础文本 bring-up 已实测跑通（<a href="validation/basic_bringup_result_2026-12-24.md">结果</a>） · 新调优流程按实测逐项验收 · 试点：MiniMax-M3.1-Flash-W4A8 @ A3
     </footer>
 </div>
 
@@ -349,43 +349,43 @@
 
 <script>
     const CAPS = [
-        { name: "预检模块", own: "sglang↔torch_npu↔CANN 兼容矩阵判据", base: ["check", "sim"],
-            kb: [["f","feed SoC 量化能力"]], tip: "check env 盘点容器栈；check checkpoint 判架构兼容（A2/A3 INT8 vs A5 FP8/MXFP），不兼容立即停；sim 推 M_fit 容量。" },
+        { name: "环境自举（E0）", own: "设备、容器、仓库和运行上下文", base: ["host + probe", "install + doctor"],
+            kb: [["f","feed SoC 量化能力"]], tip: "复用完整 E0 回执，按范围停止或直接交给 S1。实际使用设备前再次核对占用和端口。" },
         { name: "知识模块", own: "SGLang KB 内容生产 + 检索路由", base: ["knowledge"],
-            kb: [["l","local sglang 域优先"],["f","feed 相邻模型类比"]], tip: "先查 local sglang 域，未命中再查 feed 相邻模型；kb_explain 一次一个 pinned ref，revision 必须当前值。" },
+            kb: [["l","本地两份知识库"],["f","MindIE KB"]], tip: "查本地知识库和 MindIE KB。对照相近架构的首批适配与后续修复，提取最小回归用例。GitHub 不可用时直接检索本地 Git 历史。" },
         { name: "模型适配模块", own: "模型代码 / patch 编写（agent 核心工作）", base: ["remote"],
             kb: [["f","vllm bring-up workflow 类比"]], tip: "读 checkpoint 与模型代码、写 sglang 模型层与 patch；feed 的 Qwen3.5/Kimi-K3 开箱流程作方法论参考，conditions 不匹配只作 reference。" },
-        { name: "启动配置模块", own: "cookbook → ascend flag 映射 / graph 模式选择", base: ["remote", "coord"],
-            kb: [["l","local serving SOP"]], tip: "cookbook 推荐配置起步，叠加本地 scripts 的 ascend backend / NPU graph 变体；lease run 内启动，自动分卡分端口。" },
+        { name: "启动配置模块", own: "cookbook → ascend flag 映射 / graph 模式选择", base: ["remote"],
+            kb: [["l","local serving SOP"]], tip: "cookbook 推荐配置起步，叠加本地 scripts 的 ascend backend / NPU graph 变体；核对端口和全卡占用，在授权容器直接启动。" },
         { name: "数值验证模块", own: "MLA/DSA/GDN 对齐 harness（G2/G3）", base: ["remote", "kernel"],
-            kb: [["l","local npu-contracts"]], tip: "逐层 hidden vs CPU fp32；indexer top-k -1 哨兵归一化；GDN 状态逐行 checksum；graph replay 与 eager 逐位对齐。借用 kernel.target_kit 的 stateful_verify。" },
-        { name: "服务探针模块", own: "sglang harness + /metrics 判读", base: ["remote", "coord"],
-            kb: [["l","local 精度切片约定"]], tip: "~100-250 行轻量 harness，真实 tokenizer 几何；TTFT/TPOT 分位、preemption=0、KV 利用、投机接受率；只按用户 SLO 裁决。" },
+            kb: [["l","local npu-contracts"]], tip: "G2 用独立参考核对数值。G3 比较整段和分块、跨页缓存复用、图回放与回退，以及投机部分接受后逐 token 重放的状态。" },
+        { name: "服务探针模块", own: "AISBench + 服务计数器", base: ["remote"],
+            kb: [["l","local 精度切片约定"]], tip: "复用官方 AISBench 脚本，检查实际长度、命中、时延分位与吞吐。" },
         { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["debugger", "diagnostics"],
             kb: [["f","feed error_signatures"],["l","local pitfalls"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → dbg triage / exception / sanitize 零设备上下文分诊。" },
-        { name: "性能上限模块（S4 CEILING）", own: "统一工作负载的 L0/L1/L2 上限与目标锁定", base: ["sim", "profiler", "workflows"],
-            kb: [["f","calibrate-stack 实测 bundle"]], tip: "在调优前固定口径：容量/算力/显存/通信/latency floor，prefill/decode 分开；microbench 校准 + trace 对账，写 PERF_CEILING.md 并锁定 ENDSTATE；sim 仅作先验。" },
-        { name: "缺口分析模块", own: "sglang 步时 Amdahl 归因语义", base: ["profiler", "sim"],
-            kb: [["f","calibrate-stack 实测 bundle"]], tip: "T_obs = L_compulsory + Δ_core + Δ_outer；DP 同步气泡 / D2H / 段间 eager 开销归因到 sglang 组件；decode/prefill 分开排序。" },
-        { name: "优化执行模块", own: "L1 配置 / L2 使能 / L3 kernel 工单", base: ["kernel", "remote"],
-            kb: [["f","feed operators 139 单元"],["l","local kernel 契约"]], tip: "L1 调 flag/拓扑，L2 启用 prefix cache/投机/PD，L3 重写热点算子（AscendC/Direct-ELF/Triton-Ascend）；kernel scaffold→build→verify 全链。" },
-        { name: "实验台账模块", own: "0.8 停止门参数化 + 工作点标签", base: ["exp"],
-            kb: [], tip: "单因子消融 + serving AB/BA + 回滚验收绑定后才 promote；exp journal critic --goal-mode ceiling_ratio 自动裁决收敛。" },
+        { name: "特性适配（S4）", own: "并行、缓存、调度、图、投机、多流与通信", base: ["remote","check"],
+            kb: [], tip: "先确定拓扑与缓存路径，固定负载比较分块、图和调度。多流不依赖投机，仅在路由专家负载实测不均时对照 EPLB。" },
+        { name: "融合算子复用（S5）", own: "CANN 官方或模型厂商优先", base: ["kernel","remote"],
+            kb: [], tip: "核对安装版本、ABI、布局、精度与量化。优先复用，缺适配层则补齐，证明实际分发后才比较性能。" },
+        { name: "热点优化（S5）", own: "profiling 后按证据定向优化", base: ["profiler","kernel"],
+            kb: [], tip: "对照各 rank 的关键路径查隐式同步、重复计算与搬运。分别报告容量、同并发收益、达标最大吞吐。正式对照关闭 profiler。" },
+        { name: "实验台账模块", own: "延迟达标后按实际吞吐选择", base: ["exp"],
+            kb: [], tip: "同设备集合比较并行方案，选定拓扑后重新建立对照。同负载 AB/BA 复测、回滚和质量复核，保留未达标结果。" },
         { name: "知识回流模块", own: "distill 契约 + lint/redact/git 治理", base: ["knowledge"],
             kb: [["l","运行证据 → local KB"]], tip: "conditions 必填 framework/soc/revision；证据级诚实标注（未跑实验 = hypothesis）；lint 通过才提交，团队共享。" },
-        { name: "资源底座（横切）", own: "共享机器纪律 / 独占窗口约定", base: ["coord", "remote", "core"],
-            kb: [], tip: "lease 队列自动分卡/分端口/30s 心跳/退出释放；Coordinator 永不持卡；只动授权容器；长任务用托管 job（nohup 会被 subreaper 清理）。" },
+        { name: "设备与进程管理", own: "授权核实、资源冲突检查、作业回收", base: ["remote"],
+            kb: [], tip: "执行前检查设备和端口，冲突时等待或做独立 CPU 工作；完成后仅清理本轮进程。" },
     ];
     const BASES = [
-        ["check", "env / checkpoint / fabric 预检"],
+        ["check", "环境或权重异常时按需诊断"],
         ["knowledge", "query / snapshot 双层合并 / distill / sync"],
-        ["sim", "ceiling 物理上限 / reconcile / formula-score"],
+        ["host + probe", "目标注册、设备清点与健康检查"],
         ["profiler", "trace / op-pipe 算子级耗时"],
         ["debugger + diagnostics", "triage / exception / sanitize 分诊"],
         ["kernel", "scaffold / init / build / jit / verify / overlay"],
         ["exp", "record / factor-contrast / promote / journal"],
-        ["workflows", "calibrate-stack 可恢复标定流水线"],
-        ["remote + coord + core", "SSH FastLane / subreaper / lease 队列"],
+        ["install + doctor", "安装与当前客户端体检"],
+        ["remote", "SSH / 远端作业与回执"],
     ];
 
     const capsEl = document.getElementById("caps");

@@ -22,7 +22,7 @@
 
 > 以下每一步都包含在 `/npu-model-bringup` 的 E0 环境自举中；上机前不需要手工准备，只需在 E0 报 `blocked` 时按提示处理。当前已知状态：本机已安装 MindIE-Agent 0.2.0（`mindie doctor` OK），但 `C:\Users\admin\.mindie\machines.json` 尚未注册 214/212；`~/.ssh/config` 尚未配置 A3 代理别名。
 
-1. **本地 MindIE-Agent 可用**：`mindie doctor` 为 OK；如缺失，E0 按 `references/environment-setup.md` 自动安装/修复（GitCode release 端点不可用时走源码构建离线安装）。
+1. **本地 MindIE-Agent 可用**：`mindie doctor` 为 OK；如缺失，由 `scripts/e0/e0_bootstrap.py` 自动安装；若回执为 `blocked`，再查 `references/e0-recovery.md`。
 2. **SSH 代理配置（让 MindIE-Agent 的 ssh 子进程能直连 A3）**：在 `~/.ssh/config` 增加（或者直接使用 PowerShell/cmd 验证过的相同配置）：
 
    ```sshconfig
