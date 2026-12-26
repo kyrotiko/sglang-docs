@@ -97,8 +97,10 @@ python3 -I "$SKILL/scripts/e0/e0_bootstrap.py" --config e0.json --apply --json
 详细清单见 skill `references/model-contract.md`。将 `scripts/s1/` 三个文件一起同步到目标容器本次运行目录，核对哈希。使用容器内 Python 3.11+，设置 `RUN` 为运行目录，`WEIGHTS` 为 E0 已核验的只读模型目录，`TRIAL` 为新试验 ID。
 
 ```bash
-python3 -I -B "$RUN/scripts/s1/collect.py" --weights "$WEIGHTS" --out "$RUN/trials/$TRIAL/s1"
+python3 -I -B "$RUN/scripts/s1/collect.py" --weights "$WEIGHTS" --run "$RUN" --out "$RUN/trials/$TRIAL/s1"
 ```
+
+v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）。`--run` 在静态采集后自动写入证据摘要、SHA256、试验号和下一步。`MODEL_CONTRACT.md` 只补充静态事实，不覆盖已有判断；`invalid` 只记录失败。确认原始采集绑定和版本后，沿用原试验号并加 `--resume-summary-sha256 "$SAVED_SHA256"` 可直接恢复交接，不重扫权重。
 
 1. **先读摘要再查缺口**：`collect.py` 提取配置、量化和逐层例外；`weights.py` 仅读取 safetensors 的 8 字节长度和 JSON 头，按各索引实际引用的分片核对；`prompts.py` 用本地 tokenizer 和沙箱模板记录固定输入。只把简短回执和 `summary.json` 放入上下文。按需查 `metadata.json`、`weights.json`、`prompts.json` 或筛选 `tensors.jsonl`；不要全量打印。`partial` 保留已采到的证据，按项复核；`invalid` 先定位损坏或缺失的文件。禁止执行未授权的权重目录 Python。静态结果不等于 G1 通过，也不提供独立数值答案。见 [A3/A5 静态实测](../validation/s1_contract_2026-12-26.md)。
 2. **检索与对照**：根据采集结果中的架构、量化和硬件查询 MindIE KB（优先 `framework=sglang`，`kb_explain` 一次只读一个固定版本的引用），并检索协调端两份知识库；对照 SGLang 模型/后端/量化/spec 代码与 cookbook/cli 配置、`sgl-kernel-npu` API、克隆的 `cannbot-knowledge`（`knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/`、`knowledge/ops/**`）、`sglang-kb`（`wiki/运行环境/`、`wiki/推理服务/`、`wiki/算子与编译/`、`SCHEMA.md`、`wiki/index.md`），以及可用的 HF/官方模型仓/vLLM-Ascend/MindIE 参考实现；记录冲突与适用条件，并把查询、命中/未命中及 `knowledge_gap` 记录到 `KNOWLEDGE_LOG.md`。
