@@ -242,10 +242,10 @@
         <div class="layer-head">
             <span class="layer-tag">L0</span>
             <span class="layer-title">编排层 · PM 状态机</span>
-            <span class="layer-note">主线程负责授权、调度、核对证据和裁决。按任务选择上下文，设备任务串行。</span>
+            <span class="layer-note">Worker 在授权内自主上卡，同组设备互斥。主线程分解任务、协调冲突、核验门禁。</span>
         </div>
         <div class="orch">
-            <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 单独委派。S1 采集一次，分结构、知识与算子三路分析。S2 按缺口派工，S3 由 PM 核验门禁与基线。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 单独委派。S1 采集一次，分结构、知识与算子三路分析。S2 可用 CPU 或授权 NPU 实测，S3 接续服务并正式验收。</p></div>
             <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S4 先定并行、缓存和调度，再测图、投机、多流与通信。S5 先复用融合算子，再用 profiling 定位热点，优化设备和 Host，最后调整容量与并发并复测。</p></div>
             <div class="cell"><span class="badge own">自建</span><h3>吞吐择优</h3><p>分别比较达标的 P 输入吞吐和 D 输出吞吐。联合推荐需要同配置同并发两项都达标，且有质量与回退证据；未通过则交付缺口。</p></div>
         </div>
@@ -329,8 +329,8 @@
         <div class="loop-track">
             <div class="stage gate"><div class="n">E0</div><h4>环境自举</h4><p>工具、容器、设备与权重目录，输出环境回执</p></div>
             <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>采集权重头与配置、检索知识、确定精度参考</p></div>
-            <div class="stage gate"><div class="n">STAGE 2-3</div><h4>适配 + 启动</h4><p>模型 patch / 授权后直接起服务</p></div>
-            <div class="stage gate"><div class="n">G1-G4</div><h4>正确性门</h4><p>loader / 数值 / 状态 / serving</p></div>
+            <div class="stage gate"><div class="n">STAGE 2</div><h4>适配与实测</h4><p>CPU / 授权 NPU 算子、加载或最小服务</p></div>
+            <div class="stage gate"><div class="n">STAGE 3</div><h4>验收与基线</h4><p>复用服务，核验 G1–G4，分测 P / D</p></div>
             <div class="stage perf"><div class="n">STAGE 4</div><h4>常用特性</h4><p>并行 → Attention/KV → 调度 → 图 → 投机 → 多流 → 通信与 MoE</p></div>
             <div class="stage perf"><div class="n">STAGE 5A</div><h4>现成融合算子</h4><p>优先 CANN 官方或模型厂商实现，确认实际调用</p></div>
             <div class="stage perf"><div class="n">STAGE 5B</div><h4>优化与验收</h4><p>profiling → 热点与 Host → 显存、批量与并发 → 复测</p></div>
