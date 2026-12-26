@@ -27,47 +27,46 @@
 | 设备使用 | 否 | 默认核验并使用全部逻辑设备，物理封装数用于归一化。指定设备繁忙时不抢占、不自行缩卡 |
 | 停止阶段 `stop_after` | 否 | 可选阶段边界（如 `S1` / `S2` / `S3 basic smoke`）；到达后记录 `status: done` 并停止，不自动推进；写入 `STATE.md` / `ENDSTATE.md` |
 | 工作根 `<work_root>` | 否 | **目标容器内**可写目录（容器本地文件系统，不默认挂载宿主机）；E0 解析并写入 `CONTEXT.md`，不写死绝对路径；如用户显式要求宿主持久化，按其提供的精确额外挂载规格执行 |
-| 源码仓库（目标机内路径）+ commit | 否 | 默认要求用户确认；记录到 `CONTEXT.md`，未指定时先探测并让用户确认基线 |
+| 源码仓库（目标机内路径）+ commit | 否 | 默认使用 E0 核验的检出，记录提交与实际导入路径；不为默认分支额外追问 |
 | 负载与 SLO | 否 | 初始化时确定采样、负载、延迟门槛与并发搜索范围。默认 GSM8K，16,384/1,024，起点 C32/N64；纯 P TTFT p95 < 6 s，纯 D TPOT p95 < 20 ms，分别提高达标的输入与输出吞吐 |
 | 精度验收集 | 否 | 参考对齐方式/基线精度；未给时用固定 prompt 切片先做 G2/G3，G4 标注为待补 |
 | 试验范围 | 否 | 尊重显式预算和停止阶段。默认走完整固定顺序，不设自动时间截断 |
 | 本机 Python / MindIE-Agent 安装信息 | 否 | E0 自动探测 Python>=3.11 与已有 `mindie`；未安装时自动安装（可用 `MINDIE_PYTHON` 指定解释器；发布端点不可用时走源码构建离线安装）；用户也可提供已 clone 的源码目录 |
 
-**核对优先级**：目标地址/容器身份/镜像 ID/源码 commit/权重路径必须先核对并写入 `CONTEXT.md`，否则不得开始任何写操作。
+**核对优先级**：E0 Worker 先核对目标、镜像、容器与挂载，完成环境建档；进入 S1 前由 PM 核验回执。未通过前不得修改模型或启动服务。
 
-## 3. PM / Worker 协议
+## 3. PM 与专项 Worker（v0.3.0）
 
-### 3.1 PM 职责
+### 3.1 上下文隔离
 
-1. 初始化并在每次阶段转换时更新 `<work_root>/<run_id>/` 状态文件；PM 是这些文件的唯一写者。
-2. 用并行 worker（Claude `Agent` 子代理或等价机制）处理可独立的子任务（模型适配、错误分诊、kernel/配置优化、文档/报告整理）；给每个 worker 干净上下文和明确验收条件。
-3. 对 worker 回报**核验落盘产物**（文件存在、大小/哈希、命令输出）后才采信；不只看文字总结。
-4. 在门禁与停止裁决上保持严格：证据不足 = 未通过；需要放宽时只向用户确认并记录 `waivers`。
-5. 所有重任务在目标机器执行；本地只做轻量阅读、汇总与决策。
+PM 负责需求与授权、阶段转换、资源调度、验收和向用户报告。优先用客户端原生子代理。**是否继承主线程历史由 PM 按任务决定**。例如，独立环境准备通常只需授权和输入；连续排障若依赖多轮试验中排除的假设，可以继承相关历史。Codex 的 `fork_context` 不设固定值。继承不扩大授权，不向无关 Worker 传递私有资料。需要时可在新会话使用 `codex exec --subagents`。不嵌套启动其他 CLI。客户端不支持、用户禁止或权限不足时，记录原因，按相同边界串行执行；创建结果不明先对账。
 
-### 3.2 Worker Brief 必含字段
+| 阶段 | 分给谁 | PM 做什么 |
+| --- | --- | --- |
+| E0 | 一个独立环境 Worker，包含配置、首次完整执行、修复、资料准备和运行目录初始化 | 提供明确授权与运行标识。只核验本地摘要、绑定和产物，不读安装器、不重复探测 |
+| S1 | 结构与驱动、知识库与历史修复、算子与 ABI 三个只读分析 Worker，容量允许时并行。独立参考复杂时另派 | 运行一次采集器，按证据合并差距、确定参考与最小 S2 测试。未完成的依赖不伪装成已有结论 |
+| S2 | 每个实质缺口一个 Worker，例如加载映射或量化路径，负责最小复现、补丁与 CPU 回归 | 指定文件范围、核验提交和补丁，串行集成，共享文件不得并写 |
+| S3 | 启动与取证、失败分诊、独立数值对照、AISBench 结果核对，按需要分派 | 串行发放设备任务，决定 G1–G4；管理运行中服务的唯一负责人 |
+| S4 | 按七个固定方向逐个派适用的特性 Worker | 保持已验收基线和单变量对照；决定保留或回退后再派下一项 |
+| S5 | 现成融合、独立 Profiling 分析、单热点修复、容量与吞吐实测、独立复核 | 审查关键路径、质量与回退；区分同负载收益与最大达标工作点 |
+| S6 | 交付 Worker 只读整理报告草稿和复现清单 | 核实进程清理与证据，签发最终结论，不自动发布 |
 
-```text
-作用域：本轮唯一目标（例如「定位 G2 logits 偏差来源」）
-目标/身份：target alias、container、权重路径、源码路径与 commit、run_id
-输入：相关文件/日志/证据路径、已知 KB refs
-约束：只在已授权容器直接运行，检查设备与端口，静态任务不执行计算，不更改 ENDSTATE 阈值
-交付：改动文件/patch、命令、原始证据路径、结论与未解决问题
-返回：≤200 字摘要 + 产物路径列表（不要粘贴大日志/完整 trace）
-```
+### 3.2 交接与核验
+
+工单只给一个目标、授权范围、必要路径和版本、指定章节、可写目录、验收条件和停止点。Worker 不递归派工，按需阅读指定章节。每份返回不超过 200 字的结论、未解决项和证据路径，大文件留在负责机器。PM 验证文件、哈希、进程状态及关键数字，疑点只查对应片段。无新增任务协议或统一 JSON 模板。
 
 ### 3.3 并发与设备使用
 
-- 默认串行执行「改服务配置/重启服务」类实验（共享卡与端口），可并行的只读分析/CPU 侧编译/不占卡的准备任务可并行。
-- 每次使用 NPU 前用 `npu-smi info`、`docker inspect` 和 `ss -ltnp` 复核目标、设备、占用和端口。冲突时等待或转独立 CPU 工作。用严格 SSH 和原生 `docker exec` 运行前台脚本，保存试验号、PID、进程组、端口、退出码和日志。
-- 同一时刻只允许一套服务使用同一组设备。结束或失败时先检查在途请求、核对进程归属，只停止本轮服务并确认端口及设备释放。
+- 配置及输出使用本次独占目录。E0 仅负责初始环境资料；PM 接管后独占状态、门禁、阈值与正式交付文件。S1 采集器由 PM 调用。多个 Worker 只写分开的试验目录，不共享写同一份契约或知识日志。
+- 每次发放设备操作前，核对授权、所有设备、占用、端口和容器。一个服务仅有一个执行负责人。运行中的服务只有在明确交接 PID、进程组、端口、容器 ID 和日志并确认接收后才可移交。关闭子代理不代表其远端作业退出。
+- 同一组设备、服务脚本、共享 AISBench 工具目录、运行代码和构建缓存有写冲突时串行。按 `npu-smi info`、`docker inspect/top`、`ss -ltnp` 和回执对账；断线或等待超时不重投，不动其他进程。
 
 ### 3.4 避免压缩上下文后重复调研
 
 **以新证据判断进展，不限制总耗时。** 提交前分配唯一试验 ID。提交、确认、失败或排除假设后，PM 更新短 `STATE.md`，只保留当前阶段与对照项、最后一条已验证事实及证据路径、在途作业、PID 和端口、下一条具体动作和未解决的依赖。完整日志保留在试验目录，不把它们当作恢复入口。
 
 - 压缩或换会话后先看短状态与相关证据片段。已提交或结果不明时先查原作业，正在编译、加载、发压时等待回执，不重新投递、不重启、不把耗时记为空转。
-- 同一问题第二次排查没有新证据时，改为能区分两个假设的最小探针、测试或可回退补丁。如果问题只影响某个指标，独立记录复现、影响面和下一条验证动作，先做不受影响的对照。再次陷入时，由 PM 核实无在途后换干净 worker，交接一个任务，不把旧会话的全部历史带进去。
+- 同一问题第二次排查没有新证据时，改为能区分两个假设的最小探针、测试或可回退补丁。如果问题只影响某个指标，独立记录复现、影响面和下一条验证动作，先做不受影响的对照。再次陷入时，由 PM 核实无在途后更换 Worker，按任务决定是否继承历史，避免重复无效排查。
 - 常规开箱不依赖外部监控。复盘 Codex 行为时，可在文档仓单独使用[事件回放工具](../validation/tools/watch_progress.py)，用法见 [run20 记录](../validation/run20_progress_2026-12-26.md)。
 
 [run20 实例和检测器回放](../validation/run20_progress_2026-12-26.md)：纯 D 探针两臂都少命中一页，先完成不受影响的纯 P 对照。
@@ -78,7 +77,7 @@
 
 ### E0 ENVIRONMENT（必须先完成）
 
-协调端在独立运行目录从 `assets/config/e0.example.json` 生成私有配置。用户只给镜像时填 `container.image`，确认授权后设置 `container.privileged=true`；已有授权容器改填 `container.name`。Codex 自动识别客户端，不把主机名用作客户端 ID。两种路径都先执行以下脚本，不让 AI 预先手动安装、探测、创建或拉仓：
+PM 派出单个 E0 Worker，在协调端独立运行目录从 `assets/config/e0.example.json` 生成私有配置。用户只给镜像时填 `container.image`，确认授权后设置 `container.privileged=true`；已有授权容器改填 `container.name`。Codex 自动识别客户端，不把主机名用作客户端 ID。两种路径都先执行以下脚本，不让 AI 预先手动安装、探测、创建或拉仓：
 
 ```bash
 python3 -I "$SKILL/scripts/e0/e0_bootstrap.py" --config e0.json --apply --json
@@ -87,14 +86,14 @@ python3 -I "$SKILL/scripts/e0/e0_bootstrap.py" --config e0.json --apply --json
 - 首次安装使用 `--apply`，只做环境安装而不执行 NPU 计算时配合 `static-only`。仅核验时省略 `--apply`。`--dry-run` 不连接目标，不作为通过依据。`--phase` 用于定位失败项，修复后再完整复验。
 - `scripts/e0/e0_bootstrap.py` 是唯一环境入口。六个阶段与 `scripts/e0/` 的六个 Shell 任务一一对应（见[总体设计](mindie_bringup_workflow_design.md#24-环境自举与脚本样例)）。A3/A5 按实际设备 ID 配置并行度，AISBench 单卡指标按实测物理卡数归一化。新容器只使用原生 Docker，参数包括 `--privileged --network host --ipc host`。启动前核对镜像、归属标签、全部设备、只读权重和运行时挂载。`E0_CONTAINER.json` 绑定同一次运行，拒绝名称冲突或重建。已有容器不重启。主机健康与占用通过原生 `npu-smi` 和设备节点核验。
 - 无外网的目标容器由协调端中转浅克隆的 Git 对象，并在容器内检出、核验提交。缺失的压测 CLI 依赖只放在工作目录，不替换镜像推理依赖。
-- AI 只调用 `scripts/e0/e0_bootstrap.py`，不需要逐一读取或执行 Python 模块与 shell 子任务。阶段进度写 stderr，stdout 只给简短回执。成功时归档 `E0_RESULT.json` 并补充 `CONTEXT.md`。仅当回执为 `blocked` 时，按 `blockers[].step` 查询 `references/e0-recovery.md` 的对应行。
+- E0 Worker 只调用 `scripts/e0/e0_bootstrap.py`，不需要逐一读取或执行 Python 模块与 shell 子任务。阶段进度写 stderr，stdout 只给简短回执。成功时归档 `E0_RESULT.json` 并补充 `CONTEXT.md`。仅当回执为 `blocked` 时，按 `blockers[].step` 查询 `references/e0-recovery.md` 的对应行。
 - 工具检出、配置与运行日志留在容器工作目录；知识库保留在协调端。只读环境禁止自行安装、改挂载或抢卡。实测范围见 [验证记录](../validation/e0_bootstrap_2026-12-26.md)。
-- 只有完整回执 `phase=all, status=ok` 才通过。PM 复用清单，按服务计划使用的 Python 环境核对 SGLang 与 kernel 的导入路径，记录与检出版本的差异。新建运行时在容器内初始化 `<work_root>/<run_id>/`、`STATE.md`、`CONTEXT.md`、`ENDSTATE.md` 和试验目录，登记回执摘要和初始化时确定的负载。仅核验时不写目标机。
+- 只有完整回执 `phase=all, status=ok` 才通过。Worker 核实导入路径差异，初始化容器内独占运行目录和 `CONTEXT.md`。PM 使用同一入口的 `--handoff <回执SHA256>` 离线核对摘要，与授权和运行位置比对，接管后初始化 `STATE.md` 和 `ENDSTATE.md`。仅核验时不写目标机，预演不当通过。
 - 只做环境准备或指定 `stop_after=E0` 时到此停止，否则直接进入 S1。不重复盘点或执行整套通用检查。
 
 ### S1 CONTRACT（模型结构、驱动契约与参考输出）
 
-详细清单见 skill `references/model-contract.md`。将 `scripts/s1/` 三个文件一起同步到目标容器本次运行目录，核对哈希。使用容器内 Python 3.11+，设置 `RUN` 为运行目录，`WEIGHTS` 为 E0 已核验的只读模型目录，`TRIAL` 为新试验 ID。
+详细清单见 skill `references/model-contract.md`。PM 将 `scripts/s1/` 三个文件一起同步到目标容器本次运行目录，核对哈希。使用容器内 Python 3.11+，设置 `RUN` 为运行目录，`WEIGHTS` 为 E0 已核验的只读模型目录，`TRIAL` 为新试验 ID。
 
 ```bash
 python3 -I -B "$RUN/scripts/s1/collect.py" --weights "$WEIGHTS" --run "$RUN" --out "$RUN/trials/$TRIAL/s1"
@@ -102,7 +101,7 @@ python3 -I -B "$RUN/scripts/s1/collect.py" --weights "$WEIGHTS" --run "$RUN" --o
 
 v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）。`--run` 在静态采集后自动写入证据摘要、SHA256、试验号和下一步。`MODEL_CONTRACT.md` 只补充静态事实，不覆盖已有判断；`invalid` 只记录失败。确认原始采集绑定和版本后，沿用原试验号并加 `--resume-summary-sha256 "$SAVED_SHA256"` 可直接恢复交接，不重扫权重。
 
-1. **先读摘要再查缺口**：`collect.py` 提取配置、量化和逐层例外；`weights.py` 仅读取 safetensors 的 8 字节长度和 JSON 头，按各索引实际引用的分片核对；`prompts.py` 用本地 tokenizer 和沙箱模板记录固定输入。只把简短回执和 `summary.json` 放入上下文。按需查 `metadata.json`、`weights.json`、`prompts.json` 或筛选 `tensors.jsonl`；不要全量打印。`partial` 保留已采到的证据，按项复核；`invalid` 先定位损坏或缺失的文件。禁止执行未授权的权重目录 Python。静态结果不等于 G1 通过，也不提供独立数值答案。见 [A3/A5 静态实测](../validation/s1_contract_2026-12-26.md)。
+1. **先读摘要再分派三个专项**：`collect.py` 提取配置、量化和逐层例外；`weights.py` 仅读取 safetensors 的 8 字节长度和 JSON 头，按各索引实际引用的分片核对；`prompts.py` 用本地 tokenizer 和沙箱模板记录固定输入。只把简短回执和 `summary.json` 放入上下文。按需查 `metadata.json`、`weights.json`、`prompts.json` 或筛选 `tensors.jsonl`；不要全量打印。`partial` 保留已采到的证据，按项复核；`invalid` 先定位损坏或缺失的文件。禁止执行未授权的权重目录 Python。静态结果不等于 G1 通过，也不提供独立数值答案。见 [A3/A5 静态实测](../validation/s1_contract_2026-12-26.md)。
 2. **检索与对照**：根据采集结果中的架构、量化和硬件查询 MindIE KB（优先 `framework=sglang`，`kb_explain` 一次只读一个固定版本的引用），并检索协调端两份知识库；对照 SGLang 模型/后端/量化/spec 代码与 cookbook/cli 配置、`sgl-kernel-npu` API、克隆的 `cannbot-knowledge`（`knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/`、`knowledge/ops/**`）、`sglang-kb`（`wiki/运行环境/`、`wiki/推理服务/`、`wiki/算子与编译/`、`SCHEMA.md`、`wiki/index.md`），以及可用的 HF/官方模型仓/vLLM-Ascend/MindIE 参考实现；记录冲突与适用条件，并把查询、命中/未命中及 `knowledge_gap` 记录到 `KNOWLEDGE_LOG.md`。
    - 允许公开检索时，在协调端用 `python3 -I -B "$SKILL/scripts/lookup_prs.py" --public-topic "$PUBLIC_TOPIC"` 查同类模型的早期适配、后续修复和优化。按需加 `--repo sgl-kernel-npu` 查相关算子。仅使用已知公开的模型族、架构或特性词，禁止发送内部模型名、权重路径、日志或配置。工具独立于容器里的三份采集脚本，无需登录或预装 `gh`。
    - GitHub 不通、限流、只返回部分结果或未命中时，脚本自动检索本地 `git log` 和合入差异。默认从当前目录和 skill 向上查找检出，也可用 `--checkout` 指定已有完整仓库。仅本地模式加 `--local-only`，不访问 GitHub。协调机没有相应仓库时，可同步该脚本到目标容器，以 `--local-only --checkout "$REPO"` 查询对应仓库。浅克隆会标明历史不全，不自动拉取历史。
@@ -115,7 +114,7 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
 
 ### S2 ADAPT
 
-1. 委派适配 worker（干净上下文）：读取 `MODEL_CONTRACT.md` 的差距清单与权重命名/量化布局；对照 SGLang `python/sglang/srt/models/` 现有实现，逐项完成模型类/权重映射/量化算子/配置字段/processor 适配。**最小可用路径优先**：先用默认/auto KV cache、可用浮点 attention 路径和文本路径跑通基础加载/服务，不要把 checkpoint 量化元数据中的 INT8/FA 字段直接变成强制 CLI 参数；高级特性记录为后续 work order。
+1. 按每个待验证的缺口委派专项适配 worker：读取 `MODEL_CONTRACT.md` 的差距清单与权重命名/量化布局；对照 SGLang `python/sglang/srt/models/` 现有实现，逐项完成模型类/权重映射/量化算子/配置字段/processor 适配。**最小可用路径优先**：先用默认/auto KV cache、可用浮点 attention 路径和文本路径跑通基础加载/服务，不要把 checkpoint 量化元数据中的 INT8/FA 字段直接变成强制 CLI 参数；高级特性记录为后续 work order。
    - 按 S1 记录的边界样例，逐投影核对混精度、尺度与偏移、切分顺序和激活公式。合并权重前检查各分支能否共用量化与布局，记录实际安装的算子包版本。基础路径保持模型精度，先推迟非必需加速。
 2. 先做 CPU 可验证检查（配置解析、导入、权重键映射、small-shape CPU 单测），再同步改动到目标机 `$REPO`（SSH + `docker exec -i`，脚本或补丁通过标准输入传输）；记录 patch 文件、SHA256 与 commit。**模型类/config/key 映射/量化 scheme/算子适配属于适配工作**；遇到报错按“报错 → 查知识库/源码/算子目录 → 打补丁 → 重测”循环，不把首个不支持直接当 blocker。
 3. 运行 G1 loader 证据采集（见 `references/gates.md`）；更新 `reports/gates.md` 与 `STATE.md`。只有真正缺权限/权重/硬件/驱动等外部阻塞，或记录完整适配尝试/预算耗尽后才转 `blocked` 并写清原因。

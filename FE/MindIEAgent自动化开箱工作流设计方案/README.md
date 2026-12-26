@@ -8,6 +8,8 @@
 
 ## 当前状态
 
+**v0.3.0 分工**：[PM 与专项 Worker](design/npu-model-bringup-skill-design.md#31-上下文隔离)。E0 整体委派，S1 只采一次、分三路分析。后续按缺口与优化方向分工，设备执行串行；PM 保留验收权。
+
 [工作流版本记录](VERSIONS.md) 关联 skill 提交、配套文档快照与验证范围。
 
 - 架构总览、总体设计、skill 契约和首次实机穿刺计划已落盘。
