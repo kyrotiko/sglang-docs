@@ -72,6 +72,8 @@
 
 **run26 安装与客户端边界**：E0 `evidence.local` 显示 `mindie-agent 0.2.0`、`installed=true, repaired_privacy=true, doctor_ok=true`。安装脚本仅在新装且 `privacy` 命中 `consent_schema_invalid` 时设置此修复标记，按 MA-02 复现记录，并非 E0 最终失败。另两项单列为集成限制，不计作 MindIE 后端错误：UTC 11:18:34，`remote_ls` 被 Codex 取消，`interactive approval is unavailable in exec mode`（`v011.rollout.jsonl:21`）；11:18:38，`mindie --help` 返回 `command not found`（127，`:33`），该次安装使用 `--no-shell-rc`，私有 CLI 文件存在，通过绝对路径可运行。4 份 `kb query` 和 2 份 `kb explain` 留存回执均成功，其中 2 份查询有 `stripped_l3_ids_truncated` 警告，未计为失败。
 
+**run27 安装复现（2026-12-26）**：工作流 v0.3.0 新环境 E0 原始回执 `evidence.local` 为 `mindie-agent 0.2.0`、`client=codex`、`installed=true`、`repaired_privacy=true`、`doctor_ok=true`。按安装脚本的判断条件记录为 MA-02 再现，非新的后端报错。交接校验的 `KeyError: 'benchmark'` 属于工作流字段错配；`unsupported call: update_plan` 和派工参数缺少 `type` 属于 Codex 工具调用，均不计入 MindIE 错误。
+
 **E0 补充复现（2026-12-26）**：run23 和 run24 新装 0.2.0 均复现 MA-02；首次回执 `installed=true, repaired_privacy=true`，仅新安装自动设置 local-only 后 doctor 通过。另一次 A5 只读预检间歇复现 MA-04，独立 SSH 连接复用、仅对 `probe_deadline_exceeded` 重试一次后通过，未证明超时根因。见 [E0 实机记录](e0_bootstrap_2026-12-26.md)。
 
 **run25 外部观测（2026-12-26，非 Codex 安装命令）**：向 A5 传输仓库归档期间，额外发起的 `mindie remote bash --host-only --timeout 45 --json` 只读核验在外层 60 秒截止时仍无回执（`subprocess.TimeoutExpired`）。随后 `remote job list --active-only` 返回 `exit=1, tcp_unreachable`、`tcp_unreachable_not_sent: Stream closed at frame boundary`，不能以空列表证明前一条命令没有执行。同期严格 SSH 连接也变慢，但可查到新容器与原有计算进程。未证明是带宽、代理、SSH 还是工具自身导致；建议将连接、提交及回执等待分别计时，并明确命令超时是否涵盖建连。该观测不能替代 E0 自身的退出码及回执。
