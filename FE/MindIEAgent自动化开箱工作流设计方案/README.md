@@ -8,7 +8,7 @@
 
 ## 当前状态
 
-**v0.4.0 分工**：[PM 与专项 Worker](design/npu-model-bringup-skill-design.md#31-上下文隔离)。E0 整体委派，S1 只采一次、分三路分析。S2 自选 CPU 或经授权的 NPU 实测，可直接加载模型、起最小服务。Worker 自主安排实测，PM 只在资源冲突时协调。S3 复用有效服务并正式验收。
+**v0.4.1 分工**：[PM 与专项 Worker](design/npu-model-bringup-skill-design.md#31-上下文隔离)。E0 整体委派，S1 采集一次、分三路分析。S2 起 Worker 在授权内自主实测，独立探针[按逻辑设备加锁](design/npu-model-bringup-skill-design.md#33-并发与设备使用)，可并行使用不同卡。整模服务和正式测量默认使用全部授权设备。S3 复用有效服务并正式验收。
 
 [工作流版本记录](VERSIONS.md) 关联 skill 提交、配套文档快照与验证范围。
 

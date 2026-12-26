@@ -242,7 +242,7 @@
         <div class="layer-head">
             <span class="layer-tag">L0</span>
             <span class="layer-title">编排层 · PM 状态机</span>
-            <span class="layer-note">Worker 在授权内自主上卡，同组设备互斥。主线程分解任务、协调冲突、核验门禁。</span>
+            <span class="layer-note">Worker 按逻辑设备 ID 加锁，独立验证可并行。主线程分解任务、协调冲突、核验门禁。</span>
         </div>
         <div class="orch">
             <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 单独委派。S1 采集一次，分结构、知识与算子三路分析。S2 可用 CPU 或授权 NPU 实测，S3 接续服务并正式验收。</p></div>
