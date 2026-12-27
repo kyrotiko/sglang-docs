@@ -29,7 +29,7 @@
 | 工作根 `<work_root>` | 否 | **目标容器内**可写目录（容器本地文件系统，不默认挂载宿主机）；E0 解析并写入 `CONTEXT.md`，不写死绝对路径；如用户显式要求宿主持久化，按其提供的精确额外挂载规格执行 |
 | 源码仓库（目标机内路径）+ commit | 否 | 默认使用 E0 核验的检出，记录提交与实际导入路径；不为默认分支额外追问 |
 | 负载与 SLO | 否 | 初始化时确定采样、负载、延迟门槛与并发搜索范围。默认 GSM8K，目标 16K/1K（模板小幅开销按实记录），起点 C32/N64；纯 P TTFT p95 < 6 s，纯 D TPOT p95 < 20 ms，分别提高达标的输入与输出吞吐 |
-| 精度验收集 | 否 | 参考对齐方式/基线精度；未给时用固定 prompt 切片先做 G2/G3，G4 标注为待补 |
+| 精度验收 | 否 | 固定 EvalScope GPQA-Diamond 全量 198 题，内置 `acc` 默认 ≥70% 正常；模型采样参数与阈值须在看到结果前锁定。短提示、逐 Token 比较和独立参考不作为准确率门槛 |
 | 试验范围 | 否 | 尊重显式预算和停止阶段。默认走完整固定顺序，不设自动时间截断 |
 | 本机 Python / MindIE-Agent 安装信息 | 否 | E0 自动探测 Python>=3.11 与已有 `mindie`；未安装时自动安装（可用 `MINDIE_PYTHON` 指定解释器；发布端点不可用时走源码构建离线安装）；用户也可提供已 clone 的源码目录 |
 
@@ -44,9 +44,9 @@ PM 负责确认授权范围、分解任务、协调冲突、阶段转换、验�
 | 阶段 | 分给谁 | PM 做什么 |
 | --- | --- | --- |
 | E0 | 一个独立环境 Worker，包含配置、首次完整执行、修复、资料准备和运行目录初始化 | 提供明确授权与运行标识。只核验本地摘要、绑定和产物，不读安装器、不重复探测 |
-| S1 | 结构与驱动、知识库与历史修复、算子与 ABI 三个只读分析 Worker，容量允许时并行。独立参考复杂时另派 | 运行一次采集器，知识 Worker 负责三库和历史检索，算子 Worker 聚焦已安装 ABI，按证据合并差距、确定参考与最小 S2 测试。未完成的依赖不伪装成已有结论 |
+| S1 | 结构与驱动、知识库与历史修复、算子与 ABI 三个只读分析 Worker，容量允许时并行 | 运行一次采集器，按证据合并差距、确定 GPQA 生成参数与最小 S2 测试。不为常规验收另建独立推理栈 |
 | S2 | 在授权内自主安排 CPU、真实 NPU 算子、模型加载或最小服务，复现、修复并回归 | 明确缺口、验收条件和代码修改范围；核对组合补丁，协调冲突，不逐个调度设备操作 |
-| S3 | 接续或启动服务，独立数值对照、状态验证和 AISBench 基线 | 核对运行中服务归属和实际配置，复用有效证据、补测缺项，正式判定 G1–G4 |
+| S3 | 接续或启动服务，EvalScope GPQA-Diamond、状态验证和 AISBench 基线 | 核对运行中服务归属和实际配置，复用有效证据、补测缺项，正式判定 G1–G4 |
 | S4 | 按七个固定方向逐个派适用的特性 Worker | 保持已验收基线和单变量对照；决定保留或回退后再派下一项 |
 | S5 | 现成融合、独立 Profiling 分析、单热点修复、容量与吞吐实测、独立复核 | 审查关键路径、质量与回退；区分同负载收益与最大达标工作点 |
 | S6 | 交付 Worker 只读整理报告草稿和复现清单 | 核实进程清理与证据，签发最终结论，不自动发布 |
@@ -87,7 +87,7 @@ python3 -I "$SKILL/scripts/e0/e0_bootstrap.py" --config e0.json --apply --json
 
 - 私有目录用于保存本轮产物。需要安装时，PM 应保留用户已授权的协调端 MindIE-Agent 安装路径和所选客户端接入路径。沿用已有隔离，不额外封装执行器；如写入权限冲突，先报告，不自行绕过。SSH 临时目录过长时，仅关闭连接复用，仍使用原主机密钥校验、代理与身份配置。
 - 首次安装使用 `--apply`，只做环境安装而不执行 NPU 计算时配合 `static-only`。仅核验时省略 `--apply`。`--dry-run` 不连接目标，不作为通过依据。`--phase` 用于定位失败项，修复后再完整复验。
-- `scripts/e0/e0_bootstrap.py` 是唯一环境入口。六个阶段与 `scripts/e0/` 的六个 Shell 任务一一对应（见[总体设计](mindie_bringup_workflow_design.md#24-环境自举与脚本样例)）。A3/A5 按实际设备 ID 配置并行度，AISBench 单卡指标按实测物理卡数归一化。新容器只使用原生 Docker，参数包括 `--privileged --network host --ipc host`。启动前核对镜像、归属标签、全部设备、只读权重和运行时挂载。`E0_CONTAINER.json` 绑定同一次运行，拒绝名称冲突或重建。已有容器不重启。主机健康与占用通过原生 `npu-smi` 和设备节点核验。
+- `scripts/e0/e0_bootstrap.py` 是唯一环境入口。七个步骤包括六个 Shell 任务和协调端 Python `accuracy` 预装验收（见[总体设计](mindie_bringup_workflow_design.md#24-环境自举与脚本样例)）。A3/A5 按实际设备 ID 配置并行度，AISBench 单卡指标按实测物理卡数归一化。新容器只使用原生 Docker，参数包括 `--privileged --network host --ipc host`。启动前核对镜像、归属标签、全部设备、只读权重和运行时挂载。`E0_CONTAINER.json` 绑定同一次运行，拒绝名称冲突或重建。已有容器不重启。主机健康与占用通过原生 `npu-smi` 和设备节点核验。
 - 无外网的目标容器由协调端中转浅克隆的 Git 对象，并在容器内检出、核验提交。压测依赖只放在工作目录。用实际 CLI 的模块路径验证 GSM8K 与流式客户端，不以 `--help` 成功代替。模型级 `stream` 与所选客户端一致，不改上游模板。
 - E0 Worker 只调用 `scripts/e0/e0_bootstrap.py`，不需要逐一读取或执行 Python 模块与 shell 子任务。阶段进度写 stderr，stdout 只给简短回执。成功时归档 `E0_RESULT.json` 并补充 `CONTEXT.md`。仅当回执为 `blocked` 时，按 `blockers[].step` 查询 `references/e0-recovery.md` 的对应行。
 - 工具检出、配置与运行日志留在容器工作目录；知识库保留在协调端。只读环境禁止自行安装、改挂载或抢卡。实测范围见 [验证记录](../validation/e0_bootstrap_2026-12-26.md)。
@@ -112,8 +112,8 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
 3. **必要时的只读运行时探测**：meta-device 配置/模块树、tokenizer/chat template 渲染出的精确 token ids、safetensors header 参数表；不加载完整大权重，不在 CPU 上硬跑整模。
 4. **算子/内核能力检索**（`references/operator-catalog.md`）：从契约推导必需算子；搜索克隆的 `cannbot-knowledge`（`apis/sgl_kernel_npu/`、`knowledge/ops/**`、SGLang kernel guides）、`sglang-kb`（`wiki/算子与编译/**` 等）、CANN `ops-transformer` 算子库（匹配 CANN 版本的分支：attention/MoE/MC2/GMM/MHC/posembedding/docs/tests）、`sgl-kernel-npu` docs/wrappers/csrc/tests、SGLang 现有 ops、**目标容器实际安装的运行时**（源码存在 ≠ 镜像已暴露）与安装包中的算子签名；产出 `OPERATOR_CATALOG.md`（候选 API/kernel、layout/dtype/量化/SKU/ABI 约束、可用性、缺口与内核工单），写新 kernel 前先查已有实现。
 5. 产出 `MODEL_CONTRACT.md`：模型身份/哈希、模块图（attention/KV/state、MoE、norm/RoPE、多模态、spec/dspark）、权重命名与量化布局（W4A8/W8A8/QK/KV 混合条目、packing/scales）、prompt/tokenizer 协议、serving/并行/图约束、未知项与冲突、**适配差距清单**；每个关键字段标注来源与置信度（`authoritative`/`reference-code`/`inferred`/`unverified`）。
-6. 产出 `REFERENCES.md`：多源参考输出矩阵（HF / vLLM-Ascend / MindIE / 其他平台 SGLang / 公开评测集 / 层或切片 fp32 参考 / 引擎内部一致性），固定确定性提示与 token ids、期望证据类型（logits/logprobs/文本/精度分数）、tokenizer/template hash、按量化精度区分的容差与 golden 存放位置，并在 `ENDSTATE.md` 补齐候选拓扑、参考计划和 G2/G3 阈值。CPU 性能仿真不能作数值参考。缺少独立参考时 G2 标为 `unverifiable`，不阻塞模型适配、基本服务与基线测量。进入优化前需取得用户对该缺口的明确接受，不能把接受写成通过。
-7. 更新 `CONTEXT.md`、`KNOWLEDGE_LOG.md`、`reports/gates.md` 与 `STATE.md`（转 `S2` 或 `blocked`；G2 参考缺口本身不阻塞 S2）。
+6. 在 `REFERENCES.md` 记录模型推荐的模板、采样、思考模式和生成预算及来源。`ENDSTATE.md` 锁定拓扑、EvalScope 版本、题集摘要、正确率下限和上述参数。独立 logits、FP32 切片和同输入重复性仅用于有针对性的诊断，不作为准入要求。
+7. 更新 `CONTEXT.md`、`KNOWLEDGE_LOG.md`、`reports/gates.md` 与 `STATE.md`（转 `S2` 或 `blocked`）。
 
 ### S2 ADAPT
 
@@ -127,15 +127,15 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
 1. **复用或启动**：优先接续 S2 已验证的服务。核对实际加载的版本和补丁、权重、拓扑、启动参数、PID/进程组、端口与健康状态。保留原负责人，或明确完成所有权转移。变更影响运行路径、残留调试钩子或服务已退出时才重启；归属不明先对账。需要新脚本时先读模型 cookbook、S1 契约和成功的 E0 完整回执。Agent 参考 `assets/serve/serve.sh`，以及 `assets/bench/` 下的纯 P（`bench_16k_0k_r0_p0_cc32_rr0_n64.sh`）和纯 D（`bench_16k_1k_r100_p1_cc32_rr0_n64.sh`），在独立试验目录中编写本模型的实际脚本，不改公共样例。启动脚本写清路径、模型名、平台环境、并行度、后端和真实特性参数；压测脚本核实工具目录、服务端点、DP、物理卡数与场景。保存为 `scripts/<完整模型名>/serve/mix/serve.sh`、`bench/bench_<规格>.sh`，两份压测脚本均固定并发 32、正式 64 条，不传阶段参数。变体另存，不覆盖基线。
 2. **实跑核验**：样例是真实命令，静态任务只读和 `bash -n`，不执行脚本。授权实跑后按 E0 实际设备和模型调整参数。兼容的单组 MoE 优先让 TP、EP、Attention DP 都等于逻辑设备数，示例 A3 为 16；不要再把独立副本 `--dp-size` 也设成 16。AISBench 的 `--npu_num` 按物理卡数（示例 8），纯 D 的 `--dp` 按需要预热的缓存副本数（示例 16）。纯 P 保留 `--disable-radix-cache`，纯 D 在服务副本删除该行后重启。脚本同步并核验 SHA256，核实权重和 KV 缓存的显存需求、设备与端口空闲、`tools/config.py`、`/health` 及 `/server_info` 后发压。
    - `serve.sh` 展示常用调优参数，不是初次拉起必须具备的能力。最小路径先关闭图和可选融合；S4/S5 再逐项叠加。按模型与实机复核上下文、内存、页大小、请求数和图 batch。示例 `30720 / 16 = 1920` 是每个 Attention DP rank 的分块大小，额外 JSON 字段 `fused_op_max_tokens_per_rank` 仅用于明确支持它的版本。`--trust-remote-code` 仅对已审核并获授权的模型代码保留。
-3. **G1–G4 执行**：按 `references/gates.md` 逐项产出证据并更新 `reports/gates.md`；G4 需真实 tokenizer 探针、指标快照与 trial 元数据。G2 缺参考不阻塞基础服务或基线测量，进入调优前遵守 S1 的缺口确认规则。
+3. **G1–G4 执行**：按 `references/gates.md` 逐项留证。G2 在协调端复制 `assets/eval/eval_gpqa.sh`，通过已核验的服务端点或仅绑定回环的 SSH 隧道执行。保留 198 条预测和评审、原生报告及退出码，按[统一判据](mindie_bringup_workflow_design.md#32-正确性门-g1g4)判定。G4 需真实 tokenizer 探针、最终答案、指标快照与试验元数据。
 4. **失败回路**：失败时停在当前门，采集日志/错误码 → 各 rank 日志、CANN 诊断和知识库检索 → 委派分诊/适配 worker 给最小修复（模型/loader/quant/kernel/config）→ 从最早失败门重跑；每次尝试新建 `trials/<id>/`，不覆盖历史。不要在首个启动/适配报错处直接停止。
-5. 以官方 AISBench 记录未采集 profiling 的基线。性能不达标是调优的起点。派发或启动任何 S4/S5 探针前（含恢复），PM 核对原始判据与门禁报告：基础 G1、G3、G4 全通过，且 G2 通过或用户已明确接受本轮独立参考不可得。实测 G2 `fail` 必须留在 S3，定位偏差、修复并按锁定标准重测，不得当作缺参考。阶段标签不替代证据。
+5. 以官方 AISBench 记录未采集 profiling 的基线。性能不达标是调优的起点。派发或启动任何 S4/S5 探针前（含恢复），PM 核对原始判据与门禁报告：基础 G1–G4 全通过。G2 实测低分或评测无效时必须留在 S3，分别修复模型或评测问题并全量重跑。最终推荐配置若改变推理路径，交付前必须用同一口径复验。
 
 ### S2/S3 按需分支：定位第一个数值分歧
 
-触发条件是数值对照失败、输出异常，或相同请求不一致。不是新阶段，不要求正常模型采集全量 Dump。PM 将原始失败样本、锁定标准和服务归属交给一个精度负责人。继续使用原授权；未修复前不调优。具体操作以 skill 的 `references/precision-debugging.md` 为准。
+只有 GPQA 有效低分、明确数值或状态缺陷，或用户单独要求可复现性测试时，才进行该诊断。温度为 0 时的自然生成差异不能单独触发失败或阻塞验收。PM 将失败样本、标准和服务归属交给一名负责人。具体操作以 skill 的 `references/precision-debugging.md` 为准。
 
-1. **分类**：先验证相同形状重复推理，再改变批大小、行序和相邻请求，最后按需比较状态复用、图和并行路径。相同条件已失败就先查这一对，不继续枚举开关。模型自身对照可定位 G3，不能替代 G2 独立参考。
+1. **分类**：先验证相同形状重复推理，再改变批大小、行序和相邻请求，最后按需比较状态复用、图和并行路径。相同条件已失败就先查这一对，不继续枚举开关。模型自身对照可辅助定位 G3，不能替代 G2 的正式 GPQA 评测。
 2. **固定历史**：冻结实际输入与生成 Token ID、位置及采样。逐步检查采样前后的分数与决策；出现分歧后向两侧喂入同一串 Token，不让不同历史混入下一步。首次选词差异不等于首次数值差异。
 3. **从层到算子**：先对齐逻辑行、分片及归约边界，验证 embedding。按层保留小摘要，找最后相同、首次不同的位置，再对异常层的算子输入、输出和隐含状态取证。区分微小舍入、离散选择翻转与状态错误。检查干预后问题仍能复现。
 4. **独立重放**：在最小必要设备组重放捕获输入，只改变一个变量，检查差异消失并能重新引入。结论区分“已复现”“已定位”“已验证修复”，用原用例与原阈值复验；探针未命中、参考不等价或未能复现的部分明确留空。
@@ -152,7 +152,7 @@ S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本�
 2. 按长度、批量、稀疏率和页表形状核对 Attention 路径。检查索引展开、重复排序和可复用结果，保持注意力语义及精度。
 3. 固定并发，分别比较分块预填充和准入策略。检查排队、抢占和实际批量，以及分块边界的状态传递。
 4. 先试 Decode 图，再按适用性试 Prefill 图。检查未满批、空闲 rank、图回放时元数据更新和回退。
-5. 对投机方案分别检查草稿、验证、草稿扩展。比较有效验证行与填充，按条件试紧凑验证。部分接受或拒绝后，用已提交前缀逐 token 重放核对状态和下一 token。
+5. 对投机方案分别检查草稿、验证、草稿扩展。比较有效验证行与填充，按条件试紧凑验证。部分接受或拒绝后，用已提交前缀核对缓存位置、有效长度与回滚，不比对自由生成的下一 token。
 6. 独立检查调度、传输及通信计算重叠。共享专家多流与融合分开测，核对图捕获时流是否正确汇合。
 7. 先看集合通信，再验证专家分发与合并。有负载不均证据时，在相同 EP 拓扑对照 EPLB 和冗余专家，计入迁移成本及尾延迟，复核迁移后的量化布局和图地址。
 
@@ -177,7 +177,7 @@ S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本�
 
 - 状态与证据按 skill `references/gates.md`，固定执行次序与复测标准见 S4、S5。
 - 状态文件只由 PM 写；任何门禁结论在 `reports/gates.md` 里必须能追到具体 trial 目录/日志/脚本/哈希。
-- 精度评测遵循仓库 `sgl-eval` 规则（独立虚拟环境、固定 harness/设置、显式采样参数）；修改特定组件前按仓库规则读取必读 skill（如 `speculative-naming`、`large-class-style`、`env-var-conventions`、`kernel-organization`）。
+- 本开箱工作流按指定的 EvalScope GPQA-Diamond 协议验收，不改变仓库其他 CI 评测规则；修改特定组件前按仓库规则读取必读 skill（如 `speculative-naming`、`large-class-style`、`env-var-conventions`、`kernel-organization`）。
 - 上下文节省原则：worker 返回摘要 + 路径；PM 需要细节时按需读取指定文件/行段，避免把大日志整块读入。
 
 ## 6. 防误用 / 红线
@@ -209,7 +209,7 @@ S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本�
 
 仍需按 [实机穿刺计划](../validation/pilot_a3_minimax_m3_1_w4a8.md) 继续验收：
 
-- 独立 G2 参考；
+- 按现行 G2 协议完成 EvalScope GPQA-Diamond 整模评测；上述历史 smoke 不补判；
 - INT8 KV/attention/indexer/FAKQuant、DSpark/投机、NPU Graph、prefix/cache、PD/Router 等高级特性（逐项启用并回归）；
 - S4 按实际能力验证并行、Attention/KV、调度、图、投机、多流与通信，适用时再测 MoE 负载均衡；
 - S5 验证融合、profiling、定向优化与并发择优，S6 交付、脚本回流与知识治理。

@@ -8,14 +8,14 @@
 
 ## 当前状态
 
-**v0.5.0 精度定位**：数值异常时按需进入[首个分歧定位](design/npu-model-bringup-skill-design.md#s2s3-按需分支定位第一个数值分歧)。先区分重复性、批量与状态复用，再固定历史、逐层取证、隔离算子重放。只有原用例和原标准复验通过才算修复。
+**v1.0.0 准确率验收**：E0 在协调端预装 EvalScope 和 GPQA-Diamond；S3 复制 `assets/eval/eval_gpqa.sh` 跑完整 198 题，默认正确率 ≥70% 为正常。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#s2s3-按需分支定位第一个数值分歧)。
 
 **分工**：[PM 与专项 Worker](design/npu-model-bringup-skill-design.md#31-上下文隔离)。E0 整体委派，S1 采集一次、分三路分析。S2 起 Worker 在授权内自主实测，独立探针[按逻辑设备加锁](design/npu-model-bringup-skill-design.md#33-并发与设备使用)，可并行使用不同卡。整模服务和正式测量默认使用全部授权设备。S3 复用有效服务并正式验收。
 
 [工作流版本记录](VERSIONS.md) 关联 skill 提交、配套文档快照与验证范围。
 
 - 架构总览、总体设计、skill 契约和首次实机穿刺计划已落盘。
-- Skill 位于 `sglang/.agents/skills/npu-model-bringup/`。E0 一个 Python 入口调度六个 Shell 任务；E0 仍自动安装并核验 MindIE-Agent，后续仅调用它的知识库检索与精读。主机检查、文件传输和远端执行使用严格 SSH 与原生 Docker。默认只读挂载指定模型目录作为用户数据，工作目录留在容器内。仅安装或无计算授权时用 `static-only`。
+- Skill 位于 `sglang/.agents/skills/npu-model-bringup/`。E0 一个 Python 入口调度七个步骤（六个 Shell 任务和协调端准确率准备）；E0 仍自动安装并核验 MindIE-Agent，后续仅调用它的知识库检索与精读。主机检查、文件传输和远端执行使用严格 SSH 与原生 Docker。默认只读挂载指定模型目录作为用户数据，工作目录留在容器内。仅安装或无计算授权时用 `static-only`。
 - **版本边界**：当前流程从 E0 环境自举直接进入 S1 模型契约，S1～S6 编号不变，S4/S5 的含义已变。历史试验保留当时的步骤、目标和工具记录，不代表新流程或新指标已通过。
 - 首次实机穿刺：A3 目标机 + 授权容器，试点模型 **MiniMax-M3.1-Flash-W4A8**；具体机器地址、代理、容器名与路径属于实例环境参数，只记录在 [validation/pilot_a3_minimax_m3_1_w4a8.md](validation/pilot_a3_minimax_m3_1_w4a8.md)，通用设计与 skill 不包含任何个人机器信息，目标是可在全新机器上按 E0 从零跑通。
 - **基础文本 bring-up 已实测跑通（2026-12-24）**：在 A3 2.4 + `cann9.2.0-a3-B091` + 全新隔离容器/Codex 会话上按当时的流程完成了从环境准备到 S3 基础文本服务的 smoke。G1 通过（8 rank 真实加载）、G3/G4 基础范围通过，G2 按独立参考缺失记为 `unverifiable`；TP8 最小服务成功响应 `1+1=2`，验证后服务已清理。**该次历史容器当时仅映射 8 张卡；后续工作流已改为默认使用目标机全部可用 NPU 卡，不再硬编码 TP8/卡数。** 当前 SGLang 只做文本路径，多模态/视觉塔不作为验收范围。完整结果、4 个最小补丁和遗留 gap 见 [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md)。
