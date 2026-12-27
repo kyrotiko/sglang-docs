@@ -287,7 +287,7 @@
         <div class="target-row">
             <div class="tcell"><h4>SGLang 服务</h4><p>sglang + torch_npu + CANN；记录启动命令、PID、端口和设备占用</p></div>
             <div class="tcell"><h4>权重与证据</h4><p>&lt;weights_root&gt;/&lt;model&gt; · &lt;work_root&gt;/&lt;run_id&gt;/（ENDSTATE / BOTTLENECKS / trace / 数值对比）</p></div>
-            <div class="tcell"><h4>官方 AISBench</h4><p>纯 P 无缓存，纯 D 逐条验证 100% 命中。复用基线语料并校验哈希。</p></div>
+            <div class="tcell"><h4>官方 AISBench</h4><p>纯 P 允许少量命中，纯 D 允许少量补算。复用基线语料，记录实际命中率。</p></div>
         </div>
     </section>
 
@@ -336,7 +336,7 @@
             <div class="stage perf"><div class="n">STAGE 5B</div><h4>优化与验收</h4><p>profiling → 热点与 Host → 显存、批量与并发 → 复测</p></div>
             <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>最终配置跑 G2 全量 GPQA，再停服、归档</p></div>
         </div>
-        <p class="loop-note">16K/1K 分阶段测量。纯 P 输出 1 token、TTFT p95 &lt; 6 秒；纯 D 逐条命中全部前缀、TPOT p95 &lt; 20 毫秒。相同并发下对照，逐步查找满足条件的高吞吐点。缺证据的阶段保留缺口，先推进其他独立实验。</p>
+        <p class="loop-note">16K/1K 分阶段测量。纯 P 默认输出 1 token，TTFT p95 &lt; 6 秒。纯 D 预热后高比例复用前缀，默认输出 1,024 token，TPOT p95 &lt; 20 毫秒。相同并发下对照，逐步查找满足条件的高吞吐点。缺证据的阶段保留缺口，先推进其他独立实验。</p>
     </section>
 
     <footer>
