@@ -8,7 +8,9 @@
 
 ## 当前状态
 
-**v0.4.2 分工**：[PM 与专项 Worker](design/npu-model-bringup-skill-design.md#31-上下文隔离)。E0 整体委派，S1 采集一次、分三路分析。S2 起 Worker 在授权内自主实测，独立探针[按逻辑设备加锁](design/npu-model-bringup-skill-design.md#33-并发与设备使用)，可并行使用不同卡。整模服务和正式测量默认使用全部授权设备。S3 复用有效服务并正式验收。
+**v0.5.0 精度定位**：数值异常时按需进入[首个分歧定位](design/npu-model-bringup-skill-design.md#s2s3-按需分支定位第一个数值分歧)。先区分重复性、批量与状态复用，再固定历史、逐层取证、隔离算子重放。只有原用例和原标准复验通过才算修复。
+
+**分工**：[PM 与专项 Worker](design/npu-model-bringup-skill-design.md#31-上下文隔离)。E0 整体委派，S1 采集一次、分三路分析。S2 起 Worker 在授权内自主实测，独立探针[按逻辑设备加锁](design/npu-model-bringup-skill-design.md#33-并发与设备使用)，可并行使用不同卡。整模服务和正式测量默认使用全部授权设备。S3 复用有效服务并正式验收。
 
 [工作流版本记录](VERSIONS.md) 关联 skill 提交、配套文档快照与验证范围。
 
