@@ -330,11 +330,11 @@
             <div class="stage gate"><div class="n">E0</div><h4>环境自举</h4><p>工具、容器、设备与权重目录，输出环境回执</p></div>
             <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>采集权重头与配置、检索知识、确定精度参考</p></div>
             <div class="stage gate"><div class="n">STAGE 2</div><h4>适配与实测</h4><p>CPU / 授权 NPU 算子、加载或最小服务</p></div>
-            <div class="stage gate"><div class="n">STAGE 3</div><h4>验收与基线</h4><p>复用服务，核验 G1–G4，分测 P / D</p></div>
+            <div class="stage gate"><div class="n">STAGE 3</div><h4>验收与基线</h4><p>一次问答，核验 G1、G3、G4，分测 P / D</p></div>
             <div class="stage perf"><div class="n">STAGE 4</div><h4>常用特性</h4><p>并行 → Attention/KV → 调度 → 图 → 投机 → 多流 → 通信与 MoE</p></div>
             <div class="stage perf"><div class="n">STAGE 5A</div><h4>现成融合算子</h4><p>优先 CANN 官方或模型厂商实现，确认实际调用</p></div>
             <div class="stage perf"><div class="n">STAGE 5B</div><h4>优化与验收</h4><p>profiling → 热点与 Host → 显存、批量与并发 → 复测</p></div>
-            <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>报告 / 脚本 / 证据与知识缺口</p></div>
+            <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>最终配置跑 G2 全量 GPQA，再停服、归档</p></div>
         </div>
         <p class="loop-note">16K/1K 分阶段测量。纯 P 输出 1 token、TTFT p95 &lt; 6 秒；纯 D 逐条命中全部前缀、TPOT p95 &lt; 20 毫秒。相同并发下对照，逐步查找满足条件的高吞吐点。缺证据的阶段保留缺口，先推进其他独立实验。</p>
     </section>
@@ -357,7 +357,7 @@
         { name: "启动配置模块", own: "cookbook → ascend flag 映射 / graph 模式选择", base: ["Docker"],
             kb: [["l","local serving SOP"]], tip: "cookbook 推荐配置起步，叠加本地 scripts 的 ascend backend / NPU graph 变体；核对端口和全卡占用，在授权容器直接启动。" },
         { name: "准确率与状态验证", own: "GPQA-Diamond（G2）与状态检查（G3）", base: ["EvalScope", "Docker"],
-            kb: [["l","local npu-contracts"]], tip: "E0 预装工具和题集。G2 全量 198 题，默认准确率 ≥70% 正常。G3 核对缓存、图、隔离和回滚，不要求逐 Token 一致。" },
+            kb: [["l","local npu-contracts"]], tip: "S3 看一次真实回答。S6 在最终配置上跑 G2 全量 198 题，默认准确率 ≥70% 正常。G3 核对缓存、图、隔离和回滚，不要求逐 Token 一致。" },
         { name: "服务探针模块", own: "AISBench + 服务计数器", base: ["AISBench", "Docker"],
             kb: [["l","local 精度切片约定"]], tip: "复用官方 AISBench 脚本，检查实际长度、命中、时延分位与吞吐。" },
         { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["日志 + CANN", "知识库"],
