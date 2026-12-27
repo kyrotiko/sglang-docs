@@ -85,6 +85,7 @@ PM 派出单个 E0 Worker，在协调端独立运行目录从 `assets/config/e0.
 python3 -I "$SKILL/scripts/e0/e0_bootstrap.py" --config e0.json --apply --json
 ```
 
+- 私有目录用于保存本轮产物。需要安装时，PM 应保留用户已授权的协调端 MindIE-Agent 安装路径和所选客户端接入路径。沿用已有隔离，不额外封装执行器；如写入权限冲突，先报告，不自行绕过。SSH 临时目录过长时，仅关闭连接复用，仍使用原主机密钥校验、代理与身份配置。
 - 首次安装使用 `--apply`，只做环境安装而不执行 NPU 计算时配合 `static-only`。仅核验时省略 `--apply`。`--dry-run` 不连接目标，不作为通过依据。`--phase` 用于定位失败项，修复后再完整复验。
 - `scripts/e0/e0_bootstrap.py` 是唯一环境入口。六个阶段与 `scripts/e0/` 的六个 Shell 任务一一对应（见[总体设计](mindie_bringup_workflow_design.md#24-环境自举与脚本样例)）。A3/A5 按实际设备 ID 配置并行度，AISBench 单卡指标按实测物理卡数归一化。新容器只使用原生 Docker，参数包括 `--privileged --network host --ipc host`。启动前核对镜像、归属标签、全部设备、只读权重和运行时挂载。`E0_CONTAINER.json` 绑定同一次运行，拒绝名称冲突或重建。已有容器不重启。主机健康与占用通过原生 `npu-smi` 和设备节点核验。
 - 无外网的目标容器由协调端中转浅克隆的 Git 对象，并在容器内检出、核验提交。压测依赖只放在工作目录。用实际 CLI 的模块路径验证 GSM8K 与流式客户端，不以 `--help` 成功代替。模型级 `stream` 与所选客户端一致，不改上游模板。
