@@ -8,7 +8,7 @@
 
 ## 当前状态
 
-**v1.1.0 准确率验收**：E0 优先复用 SGLang 镜像内的 EvalScope，缺失或不兼容才回退到协调端。S3 复制 `assets/eval/eval_gpqa.sh`，按模型确认思考开关生效；GPQA-Diamond 全量 198 题，并发 16，最大输出 65,536 Token，默认正确率 ≥70% 为正常。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#s2s3-按需分支定位第一个数值分歧)。
+**准确率验收**：E0 优先复用 SGLang 镜像内的 EvalScope，缺失或不兼容才回退到协调端。S3 复制 `assets/eval/eval_gpqa.sh`，使用 GPQA-Diamond 全量 198 题，并发 16，最大输出 65,536 Token，默认正确率 ≥70% 为正常。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#s2s3-按需分支定位第一个数值分歧)。
 
 **分工**：[PM 与专项 Worker](design/npu-model-bringup-skill-design.md#31-上下文隔离)。E0 整体委派，S1 采集一次、分三路分析。S2 起 Worker 在授权内自主实测，独立探针[按逻辑设备加锁](design/npu-model-bringup-skill-design.md#33-并发与设备使用)，可并行使用不同卡。整模服务和正式测量默认使用全部授权设备。S3 复用有效服务并正式验收。
 
