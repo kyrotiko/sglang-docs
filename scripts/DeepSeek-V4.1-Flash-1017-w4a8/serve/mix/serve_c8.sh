@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-REPO="$HOME/repos/sglang-kyrotiko-48cc843e-hccl-b58d9186"
+REPO=${REPO:-"$HOME/repos/sglang-kyrotiko-7b3c53a2-csa608"}
 MODEL=/home/weights/DeepSeek-V4.1-Flash-1017-w4a8
+KERNEL_BUILD=${KERNEL_BUILD:-"$HOME/logs/build-a3-csa608-kernel-20261224-013223-MWkNMg"}
+MAIN_KV=${MAIN_KV:-int8}
+INDEX_K=${INDEX_K:-int8}
 ENABLE_DSPARK=${ENABLE_DSPARK:-1}
 cd "$REPO"
 
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
-export PYTHONPATH="$REPO/python${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$KERNEL_BUILD/python:$REPO/python${PYTHONPATH:+:$PYTHONPATH}"
 export XDG_CACHE_HOME="$HOME/.cache"
 export TRITON_CACHE_DIR="$XDG_CACHE_HOME/triton"
 export TORCH_EXTENSIONS_DIR="$XDG_CACHE_HOME/torch"
@@ -72,6 +75,13 @@ case "$ENABLE_DSPARK" in
     *) printf 'ENABLE_DSPARK must be 0 or 1, got %s\n' "$ENABLE_DSPARK" >&2; exit 2 ;;
 esac
 
+index_args=()
+case "$INDEX_K" in
+    int8) index_args=(--indexer-kv-cache-dtype int8) ;;
+    bfloat16) ;;
+    *) printf 'INDEX_K must be int8 or bfloat16, got %s\n' "$INDEX_K" >&2; exit 2 ;;
+esac
+
 exec python3 -m sglang.launch_server \
     --model-path "$MODEL" \
     --served-model-name dsv4 \
@@ -81,7 +91,10 @@ exec python3 -m sglang.launch_server \
     --attention-backend dsv4 \
     --quantization modelslim \
     --dtype bfloat16 \
-    --kv-cache-dtype int8 \
+    --kv-cache-dtype "$MAIN_KV" \
+    "${index_args[@]}" \
+    --random-seed 42 \
+    --pre-warm-nccl \
     --tp-size 16 \
     --ep-size 16 \
     --attn-dp-size 16 \
@@ -116,5 +129,5 @@ exec python3 -m sglang.launch_server \
     --trust-remote-code \
     --enable-metrics \
     --enable-cache-report \
-    --tokenizer-worker-num 8 \
+    --tokenizer-worker-num 1 \
     --detokenizer-worker-num 4

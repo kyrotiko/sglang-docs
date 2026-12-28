@@ -42,6 +42,7 @@ scripts/<完整模型名>/
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `1017-w4a8` | 128k / 0k | 1 | 16 | 不限 | 160 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_0k_r90_p1_cc16_rr0_n160.sh) |
 | `1017-w4a8` | 128k / 0k | 16 | 16 | 不限 | 160 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_0k_r90_p16_cc16_rr0_n160.sh) |
+| `1017-w4a8` | 128k / 1k | 1 | 32 | 不限 | 160 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_1k_r90_p1_cc32_rr0_n160.sh) |
 | `1017-w4a8` | 128k / 1k | 1 | 104 | 5.33 | 4096 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_1k_r90_p1_cc104_rr5.33_n4096.sh) |
 | `1017-w4a8` | 128k / 1k | 1 | 128 | 7.5 | 512 | [脚本](DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_1k_r90_p1_cc128_rr7.5_n512.sh) |
 | `1017` | 64k / 0k | 1 | 32 | 不限 | 128 | [脚本](DeepSeek-V4.1-Flash-1017/bench/bench_64k_0k_r90_p1_cc32_rr0_n128.sh) |
@@ -86,17 +87,19 @@ Router 连接 `PREFILL_IP:30001` 和 `DECODE_IP:30002`。两端的 SDMA 传输�
 
 进入 `scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/` 后直接执行 `bash serve.sh`。默认使用 L1 设备缓存并开启 DSpark，每轮提出 5 个候选 token。主模型使用 MegaMoE，草稿模型使用独立的 `alltoallv` 和 `low_latency` 通信配置。
 
-三个推理入口均关闭 Prefill 图，开启 Decode 全图，捕图批量为 `1 2 4 8 10`。DP16 共设 160 个请求槽，每组 10 个。开启 DSpark 后，每组最多同时验证 10 × 6 个位置，通信容量设为 64。请求槽上限和压测并发分别配置，长请求的实际并发还取决于可用 KV 缓存。
+下表的混合部署入口均关闭 Prefill 图，开启 Decode 全图，捕图批量为 `1 2 4 8 10`。DP16 共设 160 个请求槽，每组 10 个。开启 DSpark 后，每组最多同时验证 10 × 6 个位置，通信容量设为 64。请求槽上限和压测并发分别配置，长请求的实际并发还取决于可用 KV 缓存。
 
 与 `serve_l3.sh` 做纯 Prefill 对照时，运行 `ENABLE_DSPARK=0 bash serve.sh`。这个开关只关闭推测解码。两个入口都使用 `$HOME/repos/sglang-ascend-1633629b`，采用相同的 DP16 轮询调度。运行 `serve_l3.sh` 前，先在同机另一个终端运行 `bash l3_mooncake.sh`，并保留同目录的 `memfabric_tent.json`。
 
 | 入口 | 用途 |
 | --- | --- |
 | [serve.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve.sh) | 默认使用设备端 KV 缓存和 DSpark，设置 `ENABLE_DSPARK=0` 可关闭推测解码。 |
-| [serve_c8.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_c8.sh) | 基于 `serve.sh` 的 INT8 主 KV 缓存版本。默认开启 DSpark，草稿 KV 为 BF16，支持 `ENABLE_DSPARK=0`。 |
+| [serve_c8.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_c8.sh) | A3 主 KV 和索引 K 可独立量化，DSpark 草稿保持 BF16。 |
 | [serve_l3.sh](DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_l3.sh) | 启用 HiCache 和 Mooncake，用于 HBM 与 DRAM 命中对照。 |
 
-`serve_c8.sh` 沿用 `serve.sh` 的上下文上限 139264、全局分块 30720、轮询调度和 EPLB 参数。它使用带 HCCL 预热补丁的 `$HOME/repos/sglang-kyrotiko-48cc843e-hccl-b58d9186`。该版在 A3 上不支持这组 DP16 的 SWA 双回放，主模型与草稿模型共用 `alltoallv` / `low_latency`，也不读取发布分支专有的 A3 调优开关。两份入口的吞吐差异不能单独归因于 KV 精度。
+`serve_c8.sh` 默认将主 KV 和索引 K 都设为 INT8。只量化主 KV 时用 `INDEX_K=bfloat16 bash serve_c8.sh`。用同一份脚本比较 BF16 和 INT8，换机时核对 `REPO` 和 `KERNEL_BUILD`。
+
+该入口使用主线的 ModelSlim、BF16 计算、内置 `--pre-warm-nccl`、固定种子 42、单 tokenizer 和 `alltoallv` / `low_latency`，省略发布分支专用开关。服务就绪后，按[压测规格](#按参数找脚本)选择客户端。GPQA 直接用 [EvalScope 原生命令](../FE/A3DSV4.1KVCacheINT8适配设计方案/validation/reproduction.md#gpqa)。
 
 ## DeepSeek-V4.1-Flash-1017
 
