@@ -1,6 +1,8 @@
 # SGLang Ascend 新模型全自动开箱工作流
 
-一次 `/npu-model-bringup` 完成环境准备、模型识别、文本服务适配、基线测量、特性与算子优化及复测交付。
+一次 `/npu-model-bringup` 完成环境准备、模型识别、文本服务适配、基线测量、基础性能诊断、特性与算子优化及复测交付。
+
+**[S3.5 基础性能诊断](design/mindie_bringup_workflow_design.md#s35-基础性能诊断)** 在 S3 正式基线后、S4 特性适配前执行。分开短采 P 和 D，沿关键路径检查 Host、通信、Attention 与缓存，审计 S2 补丁。先修复已确认的基础瓶颈，关闭采集复测，保留原始成绩和 S4 采用的对照。
 
 **调优全程用 profiling 指导排查。** 特性实测持平或变慢时，先保留可用配置。只有对照和候选的性能轨迹能证明特性实际生效、解释端到端结果，且未开启采集的正式测量支持该结论，才能判定该特性在当前场景无收益。证据不足时标明待查原因。
 
@@ -18,7 +20,7 @@
 
 - 架构总览、总体设计、skill 契约和首次实机穿刺计划已落盘。
 - Skill 位于 `sglang/.agents/skills/npu-model-bringup/`。E0 一个 Python 入口调度七个步骤（六个 Shell 任务和准确率环境准备）；E0 仍自动安装并核验 MindIE-Agent，后续仅调用它的知识库检索与精读。主机检查、文件传输和远端执行使用严格 SSH 与原生 Docker。默认只读挂载指定模型目录作为用户数据，工作目录留在容器内。仅安装或无计算授权时用 `static-only`。
-- **版本边界**：当前流程从 E0 环境自举直接进入 S1 模型契约，S1～S6 编号不变，S4/S5 的含义已变。历史试验保留当时的步骤、目标和工具记录，不代表新流程或新指标已通过。
+- **版本边界** 从 v5.0.0 起增加 S3.5，保留 S1～S6 的原编号。历史试验按当时的步骤、目标和工具记录，不能据此认定新流程已通过。
 - 首次实机穿刺：A3 目标机 + 授权容器，试点模型 **MiniMax-M3.1-Flash-W4A8**；具体机器地址、代理、容器名与路径属于实例环境参数，只记录在 [validation/pilot_a3_minimax_m3_1_w4a8.md](validation/pilot_a3_minimax_m3_1_w4a8.md)，通用设计与 skill 不包含任何个人机器信息，目标是可在全新机器上按 E0 从零跑通。
 - **基础文本 bring-up 已实测跑通（2026-12-24）**：在 A3 2.4 + `cann9.2.0-a3-B091` + 全新隔离容器/Codex 会话上按当时的流程完成了从环境准备到 S3 基础文本服务的 smoke。G1 通过（8 rank 真实加载）、G3/G4 基础范围通过，G2 按独立参考缺失记为 `unverifiable`；TP8 最小服务成功响应 `1+1=2`，验证后服务已清理。**该次历史容器当时仅映射 8 张卡；后续工作流已改为默认使用目标机全部可用 NPU 卡，不再硬编码 TP8/卡数。** 当前 SGLang 只做文本路径，多模态/视觉塔不作为验收范围。完整结果、4 个最小补丁和遗留 gap 见 [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md)。
 - **知识检索审计**：已回查 run8/run9/run12 均实际查询 MindIE KB + 克隆知识库/算子仓，并把检索不到的知识缺口整理给知识工程同事，见 [validation/knowledge_retrieval_gaps_2026-12-24.md](validation/knowledge_retrieval_gaps_2026-12-24.md)；skill 已要求每次运行产出 `KNOWLEDGE_LOG.md` 记录查询、命中/未命中与 `knowledge_gap`。

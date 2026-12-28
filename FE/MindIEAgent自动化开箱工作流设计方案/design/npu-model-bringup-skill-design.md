@@ -10,7 +10,7 @@
 
 - **名称**：`npu-model-bringup`。
 - **调用方式**：显式 `/npu-model-bringup`（frontmatter `disable-model-invocation: true`，避免普通对话误触发）。
-- **职责**：PM 按 E0 环境自举 → S1 模型契约 → S2 适配 → S3 正确性与基线 → S4 特性适配 → S5 融合算子与 profiling → S6 交付推进。按可测的独立目标分派，不把优化方向交给自由探索。
+- **职责**：PM 按 E0 环境自举 → S1 模型契约 → S2 适配 → S3 正确性与基线 → S3.5 基础性能诊断 → S4 特性适配 → S5 融合算子与 profiling → S6 交付推进。按可测的独立目标分派，不把优化方向交给自由探索。
 - **边界**：只在授权容器内运行。未授权计算时只做静态工作；不调整用户要求，不干扰已有任务。
 
 ## 2. 输入契约
@@ -47,6 +47,7 @@ PM 负责确认授权范围、分解任务、协调冲突、阶段转换、验�
 | S1 | 结构与驱动、知识库与历史修复、算子与 ABI 三个只读分析 Worker，容量允许时并行 | 运行一次采集器，按证据合并差距、确定 GPQA 生成参数与最小 S2 测试。不为常规验收另建独立推理栈 |
 | S2 | 在授权内自主安排 CPU、真实 NPU 算子、模型加载或最小服务，复现、修复并回归 | 明确缺口、验收条件和代码修改范围；核对组合补丁，协调冲突，不逐个调度设备操作 |
 | S3 | 接续或启动服务，一次真实问答、状态验证和 AISBench 基线 | 核对服务归属和实际配置，复用有效证据，判定 G1、G3、G4，G2 保留 `pending` |
+| S3.5 | 服务负责人分别短采 P 和 D，审计基础路径和 S2 补丁，优先修复已确认的瓶颈并复验 | 核查关键路径、未解释区间和正式复测，保留原始基线并指定 S4 对照 |
 | S4 | 按七个固定方向逐个派适用的特性 Worker | 保持单变量对照。S4/S5 工单均写明持平或退化时的 profiling 要求，分别记录配置选择和原因核验状态 |
 | S5 | 现成融合、独立 Profiling 分析、单热点修复、容量与吞吐实测、独立复核 | 审查关键路径、质量与回退；区分同负载收益与最大达标工作点 |
 | S6 | 服务负责人在最终配置上跑完整 G2，再停服；交付 Worker 整理报告和复现清单 | 核实 G1–G4、进程清理与证据，签发最终结论，不自动发布 |
@@ -129,7 +130,7 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
    - `serve.sh` 展示常用调优参数，不是初次拉起必须具备的能力。最小路径先关闭图和可选融合；S4/S5 再逐项叠加。按模型与实机复核上下文、内存、页大小、请求数和图 batch。示例 `30720 / 16 = 1920` 是每个 Attention DP rank 的分块大小，额外 JSON 字段 `fused_op_max_tokens_per_rank` 仅用于明确支持它的版本。`--trust-remote-code` 仅对已审核并获授权的模型代码保留。
 3. **基础验收**：S3 检查 G1 加载、G3 状态、G4 服务。复用 S2 同配置的真实问答，否则按 `references/gates.md` 用一次 `curl` 提问。最终回答应正常结束、切题且正确，措辞不限。空答、乱码、循环或仅 HTTP 200 不算通过。截断则增加输出预算再试。
 4. **失败回路**：失败时停在当前门，采集日志/错误码 → 各 rank 日志、CANN 诊断和知识库检索 → 委派分诊/适配 worker 给最小修复（模型/loader/quant/kernel/config）→ 从最早失败门重跑；每次尝试新建 `trials/<id>/`，不覆盖历史。不要在首个启动/适配报错处直接停止。
-5. 以官方 AISBench 记录未采集 profiling 的基线。性能不达标是调优的起点。派发或启动 S4/S5 前（含恢复），PM 核实 G1、G3、G4 均通过，已知故障均已解决。G2 按计划留待 S6，不需豁免。推理路径改变时，复查一次问答和受影响的检查项，不逐个候选跑 GPQA。
+5. 以官方 AISBench 记录未采集 profiling 的基线。性能不达标是调优的起点。派发或启动 S3.5、S4 或 S5 前（含恢复），PM 核实 G1、G3、G4 均通过，已知故障均已解决。G2 按计划留待 S6，不需豁免。推理路径改变时，复查一次问答和受影响的检查项，不逐个候选跑 GPQA。
 
 ### S2/S3 按需分支：定位第一个数值分歧
 
@@ -141,6 +142,12 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
 4. **独立重放**：在最小必要设备组重放捕获输入，只改变一个变量，检查差异消失并能重新引入。结论区分“已复现”“已定位”“已验证修复”，用原用例与原阈值复验；探针未命中、参考不等价或未能复现的部分明确留空。
 
 参考上游实证：[逐算子摘要定位 Top-K](https://github.com/sgl-project/sglang/pull/49815)、[固定输入比较 Logprob](https://github.com/sgl-project/sglang/pull/42611)、[MoE 跨块重排](https://github.com/sgl-project/sglang/pull/58404)、[Ascend 路由回读与确定性](https://github.com/sgl-project/sglang/pull/50295)、[A3 激活隔离](https://github.com/sgl-project/sglang/pull/58326)。这些是诊断方法的来源，不是其他模型、量化或硬件的根因证明。
+
+### S3.5 BASELINE DIAGNOSIS
+
+PM 复用 S3 服务负责人，按[基础性能诊断](mindie_bringup_workflow_design.md#s35-基础性能诊断)分别短采 P、D，核查 Host 下发与设备空闲、通信及同步、Attention、Indexer、KV 和 S2 补丁。分析者读轨迹，服务仍由原负责人控制。先修复有实测依据的基础瓶颈，再复查受影响的门禁、轨迹和关闭采集后的正式成绩。没有可验证的修复时保留 S3 对照。
+
+PM 在 `BOTTLENECKS.md` 保留两阶段证据与配置选择，在 `STATE.md` 记录 `stage: S3.5`、在途试验和未决项。进入 S4 或恢复时核对已验证的对照、证据路径和适用形状，只补缺失或已失效的部分。`stop_after=S3` 在基线后停，`stop_after=S3.5` 在诊断及修复复验后停，均不提前派发下一阶段。
 
 ### S4 FEATURES（按顺序实际适配）
 
@@ -177,7 +184,7 @@ S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本�
 
 ## 5. 状态文件与证据
 
-- 状态与证据按 skill `references/gates.md`，固定执行次序与复测标准见 S4、S5。
+- 状态与证据按 skill `references/gates.md`，固定执行次序与复测标准见 S3.5、S4、S5。
 - 状态文件只由 PM 写；任何门禁结论在 `reports/gates.md` 里必须能追到具体 trial 目录/日志/脚本/哈希。
 - 本开箱工作流按指定的 EvalScope GPQA-Diamond 协议验收，不改变仓库其他 CI 评测规则；修改特定组件前按仓库规则读取必读 skill（如 `speculative-naming`、`large-class-style`、`env-var-conventions`、`kernel-organization`）。
 - 上下文节省原则：worker 返回摘要 + 路径；PM 需要细节时按需读取指定文件/行段，避免把大日志整块读入。
@@ -195,7 +202,7 @@ S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本�
 `sglang` 仓 `.agents/skills/` 里的同级 skill 是可选参考，**按需调用即可，不是必过流程**：有用时用原生 `@skill` 或读取其 `SKILL.md`，结果留在当前 trial，记录 NPU 偏离；不引入额外协议、不因 skill 不可用而阻塞。常见例子：
 
 - S2/S3 修改代码、内核、测试或服务故障时：`@kernel-organization`、`@large-class-style`、`@env-var-conventions`、`@speculative-naming`、`@sglang-prod-incident-triage`、`@debug-distributed-hang` 等按需参考
-- S4/S5 可以使用 `@generate-profile`、`@llm-torch-profiler-analysis` 辅助采集和分析。工具可选，持平或退化时仍须按特性诊断规则取证，正式计时关闭采集。
+- S3.5 至 S5 可以使用 `@generate-profile`、`@llm-torch-profiler-analysis` 辅助采集和分析。工具可选。S3.5 必须分析基础路径，后续持平或退化时按特性诊断规则取证。正式计时关闭采集。
 - 后续 graph/logprob/cookbook 等阶段按需参考相应同级 skill
 
 ## 8. 首个实机测试（Skill 验收）
@@ -213,5 +220,6 @@ S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本�
 
 - 按现行 G2 协议完成 EvalScope GPQA-Diamond 整模评测；上述历史 smoke 不补判；
 - INT8 KV/attention/indexer/FAKQuant、DSpark/投机、NPU Graph、prefix/cache、PD/Router 等高级特性（逐项启用并回归）；
-- S4 按实际能力验证并行、Attention/KV、调度、图、投机、多流与通信，适用时再测 MoE 负载均衡；
+- S3.5 验证基线短采、关键路径归因、S2 补丁审计、修复复测和中断恢复。
+- S4 按实际能力验证并行、Attention/KV、调度、图、投机、多流与通信，适用时再测 MoE 负载均衡。
 - S5 验证融合、profiling、定向优化与并发择优，S6 交付、脚本回流与知识治理。

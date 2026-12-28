@@ -170,12 +170,19 @@
         /* ---------- closed loop strip ---------- */
         .loop { margin-top: 26px; }
         .loop h2 { font-size: 16px; margin-bottom: 12px; }
-        .loop-track { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
-        .stage {
-            flex: 1; min-width: 128px; background: var(--surface); border: 1px solid var(--ring);
-            border-radius: 10px; padding: 10px 12px; position: relative; margin-right: 22px;
+        .loop-track { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 14px 22px; }
+        @media (max-width: 1200px) {
+            .loop-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .loop-track .stage:nth-child(3n)::after { content: ""; }
         }
-        .stage:last-child { margin-right: 0; }
+        @media (max-width: 520px) {
+            .loop-track { grid-template-columns: 1fr; gap: 8px; }
+            .loop-track .stage::after { content: ""; }
+        }
+        .stage {
+            background: var(--surface); border: 1px solid var(--ring);
+            border-radius: 10px; padding: 10px 12px; position: relative;
+        }
         .stage::after {
             content: "→"; position: absolute; right: -19px; top: 50%; transform: translateY(-50%);
             color: var(--ink-2); font-size: 15px;
@@ -221,7 +228,7 @@
     <header>
         <div class="kicker">SGLang × Ascend NPU · 架构设计汇报</div>
         <h1>SGLang Ascend 新模型全自动开箱工作流</h1>
-        <p class="subtitle">一次调用完成「环境准备 → 正确性验证 → 常用特性适配 → 融合算子复用 → 热点优化 → 复测交付」。profiling 贯穿调优过程。
+        <p class="subtitle">一次调用完成「环境准备 → 正确性验证 → 基线与诊断 → 常用特性适配 → 融合算子复用 → 热点优化 → 复测交付」。profiling 贯穿调优过程。
             E0 安装并核验 MindIE-Agent，之后仅使用其知识库。SSH、Docker 和 Ascend 原生工具负责执行与诊断。</p>
         <div class="stats">
             <div class="stat"><div class="v target">16K / 1K</div><div class="k">输入 / 输出，纯 P 只输出 1 token</div></div>
@@ -246,7 +253,7 @@
         </div>
         <div class="orch">
             <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 单独委派。S1 采集一次，分结构、知识与算子三路分析。S2 可用 CPU 或授权 NPU 实测，S3 接续服务并正式验收。</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S4 逐项适配，S5 复用融合算子并定位剩余热点。全程用 profiling 指导优化。特性持平或变慢时，对比两侧轨迹，核实生效范围并解释耗时变化。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S3.5 分析 Host、通信和缓存，优先修复基础瓶颈。S4 逐项适配，S5 复用融合算子并定位剩余热点。持平或变慢时对比轨迹，核实生效范围和原因。</p></div>
             <div class="cell"><span class="badge own">自建</span><h3>吞吐择优</h3><p>分别比较达标的 P 输入吞吐和 D 输出吞吐。联合推荐需要同配置同并发两项都达标，且有质量与回退证据；未通过则交付缺口。</p></div>
         </div>
     </section>
@@ -331,6 +338,7 @@
             <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>采集权重头与配置、检索知识、确定精度参考</p></div>
             <div class="stage gate"><div class="n">STAGE 2</div><h4>适配与实测</h4><p>CPU / 授权 NPU 算子、加载或最小服务</p></div>
             <div class="stage gate"><div class="n">STAGE 3</div><h4>验收与基线</h4><p>一次问答，核验 G1、G3、G4，分测 P / D</p></div>
+            <div class="stage perf"><div class="n">STAGE 3.5</div><h4>基础性能诊断</h4><p>分开短采 P / D，审计 S2 补丁，先修复基础瓶颈并复测</p></div>
             <div class="stage perf"><div class="n">STAGE 4</div><h4>常用特性</h4><p>并行 → Attention/KV → 调度 → 图 → 投机 → 多流 → 通信与 MoE</p></div>
             <div class="stage perf"><div class="n">STAGE 5A</div><h4>现成融合算子</h4><p>优先 CANN 官方或模型厂商实现，确认实际调用</p></div>
             <div class="stage perf"><div class="n">STAGE 5B</div><h4>优化与验收</h4><p>profiling → 热点与 Host → 显存、批量与并发 → 复测</p></div>

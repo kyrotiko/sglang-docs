@@ -15,7 +15,7 @@
 - 模型名/权重目录（目标机器上的 `<weights_path>`；权重缺失时可提供 Hugging Face / ModelScope 等来源与 revision）
 - 目标环境：Ascend A3/A5，指定 SSH 目标、运行容器或可信镜像。新容器需用户明确授权特权、host 网络及 IPC；默认只把指定模型目录作为用户数据只读挂载。仅安装或未授权计算时为静态模式。
 - 默认负载：GSM8K 16,384 输入、1,024 输出，并发 32 起测。按纯 P、纯 D 两组实验独立检验 TTFT p95 < 6 秒和 TPOT p95 < 20 毫秒。
-- 代码仓库（默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 与目标 CANN 版本匹配的分支（如 9.2.0；无匹配分支才用 master）作为目标容器内运行/编译代码；benchmark 工具链 AISBench benchmark `https://github.com/AISBench/benchmark.git` @ `master` 与 AISBench auto tools `https://github.com/rayn-zzz/aisbench_auto_tools_prefix.git` @ `main` 在目标容器内准备并配置 `config.py`，S3/S4/S5 性能与 prefix-cache 测试必须基于该工具；CANN 知识库 `https://gitcode.com/cann/cannbot-knowledge.git` @ `master` 与 SGLang 知识库 `https://gitcode.com/pengpengR/sglang-kb.git` @ `main` 是给 Codex/agent 检索的只读知识库，**默认克隆/更新在 Codex/协作者所在机器/本地会话工作区（记录 `KB_ROOT`），而不是只放目标容器**；若 Codex 与目标同机则本地路径可在该机；允许用户覆盖 URL/fork/ref；E0 负责拉取/检出或复用干净检出）
+- 代码仓库（默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 与目标 CANN 版本匹配的分支（如 9.2.0；无匹配分支才用 master）作为目标容器内运行/编译代码；benchmark 工具链 AISBench benchmark `https://github.com/AISBench/benchmark.git` @ `master` 与 AISBench auto tools `https://github.com/rayn-zzz/aisbench_auto_tools_prefix.git` @ `main` 在目标容器内准备并配置 `config.py`，S3 至 S5 的正式性能与 prefix-cache 测试必须基于该工具；CANN 知识库 `https://gitcode.com/cann/cannbot-knowledge.git` @ `master` 与 SGLang 知识库 `https://gitcode.com/pengpengR/sglang-kb.git` @ `main` 是给 Codex/agent 检索的只读知识库，**默认克隆/更新在 Codex/协作者所在机器/本地会话工作区（记录 `KB_ROOT`），而不是只放目标容器**；若 Codex 与目标同机则本地路径可在该机；允许用户覆盖 URL/fork/ref；E0 负责拉取/检出或复用干净检出）
 
 工作流自动完成：
 
@@ -23,9 +23,10 @@
 1. **S1 模型契约与参考源**：PM 在 E0 核验的权重路径上只采集一次，分别委派结构、知识与算子分析。采集器提取配置、量化、tokenizer、分片头和索引，按摘要检索知识库、核对参考实现，产出 `MODEL_CONTRACT.md`、`OPERATOR_CATALOG.md` 和 `REFERENCES.md`。在 `ENDSTATE.md` 中锁定候选拓扑和 GPQA-Diamond 验收设置，见 §3.2。
 2. **S2 适配**：按问题选择 CPU 或实机验证。已授权 `direct` 时可直接调用 NPU 算子、加载权重、验证通信或起最小文本服务，不要求先用 CPU 模拟一遍。`static-only` 不上卡。
 3. **S3 验收与基线**：接续仍符合条件的 S2 服务，复用一次真实问答或用 `curl` 补测。核验 G1、G3、G4，分开测量纯 P 和纯 D；G2 留待 S6。
-4. **S4 特性适配**：并行拓扑 → Attention/KV → 调度与分块 → NPU 图 → 投机 → 多流与 overlap → 通信与 MoE。按适用性逐项对照。
-5. **S5 融合与分析**：复用现成融合 → profiling → 热点优化 → Host 优化 → 显存、批量与并发摸高 → 同口径复测验收。
-6. **S6 交付**：在最终配置上完成 G2 全量 GPQA 验收后再停服。保存报告、脚本、补丁、实验记录；把可复用结论回流本地知识库并做 lint/redact。
+4. **S3.5 基础性能诊断** 分别采集 P/D 轨迹，检查 S2 补丁，先修复基础瓶颈并复测。
+5. **S4 特性适配** 按适用性逐项对照并行拓扑、Attention/KV、调度与分块、NPU 图、投机、多流与 overlap、通信与 MoE。
+6. **S5 融合与分析** 复用现成融合，再通过 profiling 定位剩余热点，优化 Host、显存、批量与并发并复测。
+7. **S6 交付** 在最终配置上完成 G2 全量 GPQA 验收后再停服。保存报告、脚本、补丁、实验记录；把可复用结论回流本地知识库并做 lint/redact。
 
 ### 1.2 非目标
 
@@ -107,6 +108,7 @@ L3 目标环境（用户指定的 Ascend 主机/容器）
 | S1 | E0 权重目录、独立试验目录 | `scripts/s1/collect.py` 在目标容器采集配置、量化层段、分片头与索引、提示词和 token ID | 先读 `summary.json`，按问题查证据。核对实际加载器和驱动方式，判断适配差距和参考可信度 |
 | S1–S5 | 已知公开的架构或特性词 | `scripts/lookup_prs.py` 查官方 SGLang 或 NPU 算子仓。GitHub 不可用或未命中时直接查本地 `git log`，仅本地模式不联网 | 从[首批适配与后续修复](../learn/npu_bringup_pr_survey_2026-12-26.md)提炼边界测试。优先用已有完整历史，浅克隆缺少记录时继续核对固定版本源码和本地知识库 |
 | S2–S3 | E0 回执、cookbook、模型与压测契约 | `assets/serve/serve.sh`、`references/gates.md` 的问答示例与 `assets/bench/` 纯 P/D 脚本 | S2 可直接起服务。S3 复用问答证据，核验 G1、G3、G4 并记录基线 |
+| S3.5 | S3 正式基线、实际部署和 S2 补丁 | 两阶段短轨迹、关键路径与调用点、修复和无插桩复测 | 确定 S4 对照，保留原始基线和待查项 |
 | S4/S5 | 同一负载、基线与单项变更 | 沿用基线脚本，按试验改副本，冻结语料、逐条验证和延迟判据 | 核实实际生效、质量、回滚和收益 |
 | S6 | 最终配置与 E0 评测环境 | `assets/eval/eval_gpqa.sh` | G2 全量验收后再停服 |
 
@@ -134,10 +136,10 @@ L3 目标环境（用户指定的 Ascend 主机/容器）
 
 ```text
 E0 ENVIRONMENT → S1 CONTRACT → S2 ADAPT → S3 BASELINE
-    → S4 FEATURES → S5 FUSION & PROFILE → S6 DELIVER
+    → S3.5 BASELINE DIAGNOSIS → S4 FEATURES → S5 FUSION & PROFILE → S6 DELIVER
 ```
 
-S3 完成基础服务验证并记录初始实测值。S4 和 S5 的先后顺序由工作流规定，Agent 负责具体实现与回退。每项按「假设与适用条件 → 最小改动 → 功能与数值验证 → 同负载实测 → 持平或退化时用 profiling 查因并复验 → 保留或回退」执行。失败的独立项保留下一步，不阻塞其他可执行对照。`stop_after` 到界即停。恢复旧任务时按已验证产物重新定位，不按同名阶段直接跳转。
+S3 完成基础服务验证并记录初始实测值。S3.5 查找和修复基础瓶颈，交接经过核验的对照。S4 和 S5 的先后顺序由工作流规定，Agent 负责具体实现与回退。每项按「假设与适用条件 → 最小改动 → 功能与数值验证 → 同负载实测 → 持平或退化时用 profiling 查因并复验 → 保留或回退」执行。失败的独立项保留下一步，不阻塞其他可执行对照。`stop_after` 到界即停。恢复旧任务时按已验证产物重新定位，不按同名阶段直接跳转。
 
 ### 3.2 正确性门 G1–G4
 
@@ -157,6 +159,15 @@ S3 完成基础服务验证并记录初始实测值。S4 和 S5 的先后顺序�
 **S6 最终准确率**：只在选定的最终配置上跑 G2，不对基线和每个调优候选跑题集。默认使用固定题集、并发 16、`max_tokens=65536`、`temperature=1.0`、`top_p=0.95`、不传 `top_k`、seed 42、每题一次、原生规则评分，按 `accuracy` 主指标判定。检查输入加最大输出不超上下文。50% 或 60% 是低分，70% 是工作流默认筛查线，不是厂商承诺值。只允许评测前由用户指定不同下限。正确完成但判错或无法解析的答案不得从分母删除。缺题、请求报错、截断或证据不完整为无效，修复评测流程再测；有效低分则排查模型并修复，之后都需在新目录全量复测。不挑最好的一次。完整交付要求 G1–G4 全部通过；推理路径改变后须在最终配置重测。
 
 `temperature=0` 不保证逐位一致。单凭生成内容、Token ID 或 Logprob 变化不能判 G2 或 G3 失败；没有独立引擎也不阻塞 GPQA。确定性单独按用户请求验证。非有限值、错页、串请求和回滚错误等仍是正确性故障；切片与跨框架对照用于定向诊断。
+
+### S3.5 基础性能诊断
+
+完成 S3 正式基线后，先查清基础路径的主要耗时，再引入 S4 特性。即使延迟已达标也执行这一步。保留原始 S3 成绩、服务配置与补丁，后续修复单独记录。
+
+1. **分开短采 P 和 D。** 服务负责人按 S3 实际版本、设备、并发和冻结语料，用 `msprof` 或 `torch_npu.profiler` 在预热后单独采集。P 覆盖代表性预填充块，D 覆盖前缀预热后的连续解码步。记录各组实际批量、形状、缓存复用和采样范围。已有匹配轨迹可复用，未覆盖的尾块或其他形状不外推。诊断请求与正式计时分开，不在采集窗口并行做导出或重分析。
+2. **沿请求定位关键路径。** 对齐 Host 下发、设备执行和通信对端的时间线。区分排队、发射间隙、流同步与真正暴露的等待。检查 Attention、Indexer、KV 读写及量化转换。MoE 模型再查路由、分发、合并、跨卡通信和等待。只统计没有被其他工作覆盖的开销。轨迹空白先标为未解释，按需缩小到调用点验证。
+3. **审计 S2 并优先修复。** 对照实际加载的 S2 补丁，把热点对应到源码位置、调用次数和实测开销，检查临时回退、重复转换与搬运、逐层主机读回等。先修复影响最大的已确认基础瓶颈，每次只验证一项改动，保持精度、模型语义、负载和回滚路径。新增特性和深度融合仍按 S4、S5 分工。
+4. **验证并交接。** 修复后复查受影响的 G1、G3、G4 和真实回答，重采受影响的路径，再关闭采集做同负载 AISBench 复测。共享路径改动复测两阶段。PM 在 `BOTTLENECKS.md` 记录原始基线、诊断证据、补丁、复测和选定对照。没有证据支持修复时保留原配置，记录原因。仍缺证据的区间写明负责人和下一项验证。采集失败先修复，不能把缺失轨迹判为没有瓶颈。
 
 ### 3.3 S4 常用性能特性适配
 
@@ -289,9 +300,10 @@ S4 把已验证的可运行配置、对照结果、回退方式和未解决项�
   1. S1 直接复用 E0 清单并补齐 `ENDSTATE.md`，产出带来源/置信度的 `MODEL_CONTRACT.md` 与 `REFERENCES.md`（含 GPQA 模型设置及依据）；
   2. S2 能给出差距清单并完成可加载的适配（或其阻塞原因明确）；报错时按适配循环继续修复，不把首个错误当 blocker；
   3. S3 能按访问模式启动服务，正常完成简单问答并通过 G1、G3、G4，G2 留到 S6（失败时能给出真实分诊结论，而不是假通过）；首次拉起使用最小路径（默认/auto KV cache、文本优先、关闭高级特性）；
-  4. S4 逐项记录常见特性的启用证据、最小适配、质量、回退和实测结果。S4/S5 对持平或退化的特性按 §3.3 做对照 profiling 和原因验证。
-  5. S5 先复用官方或厂商融合实现，再对当前组合采集短轨迹，按证据完成热点和 Host 优化、容量摸高与复测验收。
-  6. S6 产出完整报告、同步脚本并保留可审计的脱敏知识记录。
+  4. S3.5 有匹配基线的两阶段轨迹、S2 补丁审计、修复或保留理由及 S4 对照。改动后有关闭采集的同负载复测。
+  5. S4 逐项记录常见特性的启用证据、最小适配、质量、回退和实测结果。S4/S5 对持平或退化的特性按 §3.3 做对照 profiling 和原因验证。
+  6. S5 先复用官方或厂商融合实现，再对当前组合采集短轨迹，按证据完成热点和 Host 优化、容量摸高与复测验收。
+  7. S6 产出完整报告、同步脚本并保留可审计的脱敏知识记录。
 
 中断后能从 `STATE.md` 恢复，不重复已完成门禁。
 
