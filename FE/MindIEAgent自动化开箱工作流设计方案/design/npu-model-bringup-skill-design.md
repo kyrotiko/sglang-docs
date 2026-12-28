@@ -184,8 +184,11 @@ S3.5 至 S5 根据 `references/performance-tuning.md` 查实际运行版本的 S
 | E0 准备、交接与失败恢复 | `references/environment.md`。正常路径读到 Handoff 即可，失败时按步骤查 Recovery，交接核验失败单独处理 |
 | S1 契约与交接 | `references/model-contract.md` |
 | G1–G4 与性能验收 | `references/gates.md`。PM 将结论和原始证据路径、退出码及摘要记入本轮 `reports/gates.md` |
-| 模型、算子和服务故障 | `references/adaptation.md` 的 Failure triage |
-| S3.5 采集、S4 交接和后续调优 | `references/performance-tuning.md` |
+| S2 适配、服务启动和故障分诊 | `references/adaptation.md` |
+| AISBench 负载与 EvalScope 执行 | `references/measurement.md` |
+| S3.5 采集、S4 交接和后续调优 | `references/performance-tuning.md`，按场景选用 `exec python3 -m sglang.profiler` 或直接请求服务端接口 |
+
+`assets/` 仅保留可复制的配置与脚本样例，操作方法及验收规则由上述参考章节维护。
 
 E0 Worker 只初始化 `CONTEXT.md`。PM 接管共享记录，Worker 在各自的试验目录保存证据。
 
@@ -202,9 +205,9 @@ E0 Worker 只初始化 `CONTEXT.md`。PM 接管共享记录，Worker 在各自�
 
 ## 7. 按需复用 SGLang 仓库 skills
 
-`sglang` 仓 `.agents/skills/` 里的同级 skill 是可选参考，**按需调用即可，不是必过流程**：有用时用原生 `@skill` 或读取其 `SKILL.md`，结果留在当前 trial，记录 NPU 偏离；不引入额外协议、不因 skill 不可用而阻塞。常见例子：
+修改组件前遵循仓库的必读规则。其他同级 skill 按需调用，或直接读 `.agents/skills/<名称>/SKILL.md`。在当前试验记录采用的做法和 NPU 上的差异。
 
-- S2/S3 修改代码、内核、测试或服务故障时：`@kernel-organization`、`@large-class-style`、`@env-var-conventions`、`@speculative-naming`、`@sglang-prod-incident-triage`、`@debug-distributed-hang` 等按需参考
+- S2/S3 排查服务异常或分布式卡死时，可参考 `sglang-prod-incident-triage`、`debug-distributed-hang`。
 - S3.5 至 S5 先按[原生采集与分析](mindie_bringup_workflow_design.md#原生采集与分析)使用 SGLang 原生接口与昇腾官方工具。优先查仓内 Ascend profiling 指南及 `assets/profile/profile.sh`。同级 `llm-torch-profiler-analysis` 可参考采集流程，先确认输入格式和平台兼容性，不照搬 CUDA 负载、评测或分析脚本。
 - 后续 graph/logprob/cookbook 等阶段按需参考相应同级 skill
 

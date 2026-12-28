@@ -163,7 +163,12 @@ S3 完成基础服务验证并记录初始实测值。S3.5 查找和修复基础
 
 #### 原生采集与分析
 
-S3.5、S4、S5 共用一个入口。服务负责人先看实际运行版本的 `docs/docs/hardware-platforms/ascend-npus/optimization/profiling.mdx` 和 `python3 -m sglang.profiler --help`，按 skill 的 `assets/profile/profile.sh` 示例调用 SGLang 原生接口。管理员密钥只通过受保护的环境提供，不写入脚本、命令参数或日志。
+S3.5、S4、S5 均由服务负责人根据场景选择一种 SGLang 原生采集方式。两者控制的是同一个服务端 profiler，不要在同一窗口重复启动。先查实际服务版本的 `docs/docs/hardware-platforms/ascend-npus/optimization/profiling.mdx`，管理员密钥只通过受保护的环境提供，不将密钥值写入脚本、命令参数或日志。
+
+| 场景 | 采集方式 |
+| --- | --- |
+| 在同一推理环境内，已知要采多少个前向步 | 使用 `assets/profile/profile.sh` 中的 `exec python3 -m sglang.profiler`。配合已有 AISBench 诊断流量，按 `--num-steps` 自动结束采集，服务继续运行 |
+| 需要和已有请求精确衔接、指定请求字段，或控制端没有匹配的 SGLang Python 环境 | 先核对服务版本支持的模式，再直接 `POST /start_profile`。传 `num_steps` 时自动结束采集。按事件手动控制时省略步数，在目标区间结束后 `POST /stop_profile` |
 
 - 复用已核验的 AISBench 脚本与冻结输入，单独发起诊断负载。在 P 预填充或前缀预热后的 D 连续解码期间，分别触发短采。`num_steps` 是前向步数，不是请求数。确认各阶段和 rank 的原始轨迹与解析结果实际落盘，HTTP 成功不等于采集完成。
 - 先读昇腾官方解析产物 `ASCEND_PROFILER_OUTPUT`，如 `trace_view.json`、`kernel_details.csv`、`step_trace_time.csv`。按格式使用 MindStudio Insight、msprof-analyze 等官方工具。需要重解析时对副本使用匹配版本的官方导出工具，保留原始数据。
