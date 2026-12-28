@@ -302,25 +302,24 @@
     <section class="layer loop">
         <div class="layer-head">
             <span class="layer-tag">KB</span>
-            <span class="layer-title">知识库 · 双源归属</span>
+            <span class="layer-title">知识库 · 协调端检索与 MindIE 精读</span>
             <span class="layer-note">按模型、设备与版本核对来源和适用条件</span>
         </div>
         <div class="kb-row">
             <div class="kb-col ours">
-                <h3>自建 local 层 <span class="badge own">git 管理</span></h3>
+                <h3>协调端知识库 <span class="badge own">只读检索</span></h3>
                 <ul>
-                    <li><b>sglang/bringup/*</b> — L3 每模型开箱流程蒸馏</li>
-                    <li><b>sglang/npu-contracts/*</b> — L1 breakable graph / DSA / compressor 契约</li>
-                    <li><b>sglang/serving/*</b> — L2 ascend 启动门控 SOP</li>
-                    <li><b>sglang/pitfalls/*</b> — 踩坑记录（deepgemm D2H 气泡等）</li>
+                    <li><b>cannbot-knowledge</b> — 推理接口、算子实现与约束</li>
+                    <li><b>sglang-kb</b> — 运行环境、推理服务与算子编译</li>
+                    <li><b>KNOWLEDGE_LOG.md</b> — 保存查询、修订、命中和知识缺口</li>
                 </ul>
             </div>
             <div class="kb-col theirs">
                 <h3>MindIE feed 层 <span class="badge mindie">上游只读</span></h3>
                 <ul>
-                    <li><b>vllm-ascend/*</b> — 101 单元，开箱/调优类比参考</li>
-                    <li><b>operators/*</b> — 139 单元，kernel 工单与 ABI 依据</li>
-                    <li><b>infer-core/serving/sglang/*</b> — 39 契约，内部机制参考</li>
+                    <li><b>vllm-ascend/*</b> — 相似场景的候选方案</li>
+                    <li><b>operators/*</b> — 核对算子版本、约束与 ABI</li>
+                    <li><b>infer-core/serving/sglang/*</b> — 按实际安装版本核查机制</li>
                     <li><b>kb query / explain</b> 只查相关内容，不调用远端工具</li>
                 </ul>
             </div>
@@ -335,7 +334,7 @@
         <h2>固定调优流程 · 在延迟要求内提高吞吐</h2>
         <div class="loop-track">
             <div class="stage gate"><div class="n">E0</div><h4>环境自举</h4><p>工具、容器、设备与权重目录，输出环境回执</p></div>
-            <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>采集权重头与配置、检索知识、确定精度参考</p></div>
+            <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>采集文本模型契约，检索知识，锁定评测设置</p></div>
             <div class="stage gate"><div class="n">STAGE 2</div><h4>适配与实测</h4><p>CPU / 授权 NPU 算子、加载或最小服务</p></div>
             <div class="stage gate"><div class="n">STAGE 3</div><h4>验收与基线</h4><p>一次问答，核验 G1、G3、G4，分测 P / D</p></div>
             <div class="stage perf"><div class="n">STAGE 3.5</div><h4>基础性能诊断</h4><p>分开短采 P / D，审计 S2 补丁，先修复基础瓶颈并复测</p></div>
@@ -358,18 +357,18 @@
     const CAPS = [
         { name: "环境自举（E0）", own: "设备、容器、仓库和运行上下文", base: ["SSH + npu-smi", "安装验收"],
             kb: [["f","feed SoC 量化能力"]], tip: "独立环境 Worker 完成安装和建档。PM 离线核对 E0 回执摘要及绑定，不重复探测；设备任务前仍需复核占用。" },
-        { name: "知识模块", own: "SGLang KB 内容生产 + 检索路由", base: ["知识库"],
+        { name: "知识模块", own: "检索知识、核对条件与记录缺口", base: ["知识库"],
             kb: [["l","本地两份知识库"],["f","MindIE KB"]], tip: "查本地知识库和 MindIE KB。对照相近架构的首批适配与后续修复，提取最小回归用例。GitHub 不可用时直接检索本地 Git 历史。" },
         { name: "模型适配模块", own: "模型代码 / patch 编写（agent 核心工作）", base: ["Docker"],
             kb: [["f","vllm bring-up workflow 类比"]], tip: "读 checkpoint 与模型代码、写 sglang 模型层与 patch；feed 的 Qwen3.5/Kimi-K3 开箱流程作方法论参考，conditions 不匹配只作 reference。" },
         { name: "启动配置模块", own: "cookbook → ascend flag 映射 / graph 模式选择", base: ["Docker"],
-            kb: [["l","local serving SOP"]], tip: "cookbook 推荐配置起步，叠加本地 scripts 的 ascend backend / NPU graph 变体；核对端口和全卡占用，在授权容器直接启动。" },
+            kb: [["l","sglang-kb 推理服务"]], tip: "参考 cookbook 和实际权重选择最小配置，核对设备与端口，再验证真实服务。可选图和融合留到调优。" },
         { name: "准确率与状态验证", own: "GPQA-Diamond（G2）与状态检查（G3）", base: ["EvalScope", "Docker"],
-            kb: [["l","local npu-contracts"]], tip: "S3 看一次真实回答。S6 在最终配置上跑 G2 全量 198 题，默认准确率 ≥70% 正常。G3 核对缓存、图、隔离和回滚，不要求逐 Token 一致。" },
+            kb: [["l","评测与状态契约"]], tip: "S3 看一次真实回答。S6 在最终配置上跑 G2 全量 198 题，默认准确率 ≥70% 正常。G3 核对缓存、图、隔离和回滚，不要求逐 Token 一致。" },
         { name: "服务探针模块", own: "AISBench + 服务计数器", base: ["AISBench", "Docker"],
-            kb: [["l","local 精度切片约定"]], tip: "复用官方 AISBench 脚本，检查实际长度、命中、时延分位与吞吐。" },
+            kb: [["l","AISBench 负载契约"]], tip: "复用官方 AISBench 脚本，检查实际长度、命中、时延分位与吞吐。" },
         { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["日志 + CANN", "知识库"],
-            kb: [["f","feed error_signatures"],["l","local pitfalls"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → 对照现场日志和代码定位问题。" },
+            kb: [["f","feed error_signatures"],["l","本轮故障记录"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → 对照现场日志和代码定位问题。" },
         { name: "特性适配（S4）", own: "并行、缓存、调度、图、投机、多流与通信", base: ["Docker","SSH + npu-smi"],
             kb: [], tip: "固定负载比较分块、图和调度。多流不依赖投机，仅在专家负载实测不均时对照 EPLB。持平或变慢时用 profiling 核实生效范围与原因，未查清则保留待查项。" },
         { name: "融合算子复用（S5）", own: "CANN 官方或模型厂商优先", base: ["算子仓","Docker"],

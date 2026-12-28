@@ -12,7 +12,7 @@
 
 ## 当前状态
 
-**S3 看能否正常回答，S6 才测准确率。** S3 复用同配置的 S2 问答，缺证据时用 `curl` 问一个简单问题，不跑题集。G1、G3、G4 通过即可调优，G2 保留 `pending`。S6 停服前用 E0 准备的 EvalScope 和 `assets/eval/eval_gpqa.sh` 对最终配置运行 GPQA-Diamond 全量 198 题，并发 16，最大输出 65,536 Token，默认正确率 ≥70% 为正常。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#s2s3-按需分支定位第一个数值分歧)。
+**S3 看能否正常回答，S6 才测准确率。** S3 复用同配置的 S2 问答，缺证据时用 `curl` 问一个简单问题，不跑题集。G1、G3、G4 通过即可调优，G2 保留 `pending`。S6 停服前用 E0 准备的 EvalScope 和 `assets/eval/eval_gpqa.sh` 对最终配置运行 GPQA-Diamond 全量 198 题，并发 16，最大输出 65,536 Token，默认正确率 ≥70% 为正常。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#按需分支定位第一个数值分歧)。
 
 **分工**：[PM 与专项 Worker](design/npu-model-bringup-skill-design.md#31-上下文隔离)。E0 整体委派，S1 采集一次、分三路分析。S2 起 Worker 在授权内自主实测，独立探针[按逻辑设备加锁](design/npu-model-bringup-skill-design.md#33-并发与设备使用)，可并行使用不同卡。整模服务和正式测量默认使用全部授权设备。S3 复用有效服务并正式验收。
 
@@ -22,7 +22,7 @@
 - Skill 位于 `sglang/.agents/skills/npu-model-bringup/`。E0 一个 Python 入口调度七个步骤（六个 Shell 任务和准确率环境准备）；E0 仍自动安装并核验 MindIE-Agent，后续仅调用它的知识库检索与精读。主机检查、文件传输和远端执行使用严格 SSH 与原生 Docker。默认只读挂载指定模型目录作为用户数据，工作目录留在容器内。仅安装或无计算授权时用 `static-only`。
 - **版本边界** 从 v5.0.0 起增加 S3.5，保留 S1～S6 的原编号。历史试验按当时的步骤、目标和工具记录，不能据此认定新流程已通过。
 - 首次实机穿刺：A3 目标机 + 授权容器，试点模型 **MiniMax-M3.1-Flash-W4A8**；具体机器地址、代理、容器名与路径属于实例环境参数，只记录在 [validation/pilot_a3_minimax_m3_1_w4a8.md](validation/pilot_a3_minimax_m3_1_w4a8.md)，通用设计与 skill 不包含任何个人机器信息，目标是可在全新机器上按 E0 从零跑通。
-- **基础文本 bring-up 已实测跑通（2026-12-24）**：在 A3 2.4 + `cann9.2.0-a3-B091` + 全新隔离容器/Codex 会话上按当时的流程完成了从环境准备到 S3 基础文本服务的 smoke。G1 通过（8 rank 真实加载）、G3/G4 基础范围通过，G2 按独立参考缺失记为 `unverifiable`；TP8 最小服务成功响应 `1+1=2`，验证后服务已清理。**该次历史容器当时仅映射 8 张卡；后续工作流已改为默认使用目标机全部可用 NPU 卡，不再硬编码 TP8/卡数。** 当前 SGLang 只做文本路径，多模态/视觉塔不作为验收范围。完整结果、4 个最小补丁和遗留 gap 见 [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md)。
+- **基础文本 bring-up 已实测跑通（2026-12-24）**：在 A3 2.4 + `cann9.2.0-a3-B091` + 全新隔离容器/Codex 会话上按当时的流程完成了从环境准备到 S3 基础文本服务的 smoke。G1 通过（8 rank 真实加载）、G3/G4 基础范围通过，G2 按独立参考缺失记为 `unverifiable`；TP8 最小服务成功响应 `1+1=2`，验证后服务已清理。**该次历史容器当时仅映射 8 张卡。当前工作流默认使用全部授权逻辑设备，不再硬编码 TP8 或卡数。** 当前 SGLang 只做文本路径，多模态/视觉塔不作为验收范围。完整结果、4 个最小补丁和遗留 gap 见 [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md)。
 - **知识检索审计**：已回查 run8/run9/run12 均实际查询 MindIE KB + 克隆知识库/算子仓，并把检索不到的知识缺口整理给知识工程同事，见 [validation/knowledge_retrieval_gaps_2026-12-24.md](validation/knowledge_retrieval_gaps_2026-12-24.md)；skill 已要求每次运行产出 `KNOWLEDGE_LOG.md` 记录查询、命中/未命中与 `knowledge_gap`。
 
 ## 目录
@@ -39,7 +39,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 | 文档 | 内容 |
 | --- | --- |
 | [architecture.html](architecture.html) | 四层架构（L0 编排 / L1 能力模块 / L2 原生工具与知识库 / L3 目标环境）与知识库双源、闭环阶段一页图 |
-| [learn/npu_bringup_pr_survey_2026-12-26.md](learn/npu_bringup_pr_survey_2026-12-26.md) | 13 个首批样本与 47 个相关 PR。如何将上游修复转成边界测试，见 [S1 检索与交接](design/npu-model-bringup-skill-design.md#s1-contract模型结构驱动契约与参考输出) |
+| [learn/npu_bringup_pr_survey_2026-12-26.md](learn/npu_bringup_pr_survey_2026-12-26.md) | 13 个首批样本与 47 个相关 PR。如何将上游修复转成边界测试，见 [S1 检索与交接](design/npu-model-bringup-skill-design.md#s1-contract静态模型契约与参考资料) |
 | [design/mindie_bringup_workflow_design.md](design/mindie_bringup_workflow_design.md) | 总体设计：阶段与 G1–G4、特性适配、融合算子与 profiling、延迟约束下的吞吐选择、权限与恢复 |
 | [design/npu-model-bringup-skill-design.md](design/npu-model-bringup-skill-design.md) | `npu-model-bringup` skill 契约：触发方式、输入输出、PM/worker 协议、阶段执行手册、证据与防作弊规则 |
 | [validation/e0_bootstrap_2026-12-26.md](validation/e0_bootstrap_2026-12-26.md) | E0 脚本与启动、AISBench 模板：A3/A5 冷启动对照、HAL 误加载、离线复验、会话开销和纯 P / 纯 D 干跑 |
