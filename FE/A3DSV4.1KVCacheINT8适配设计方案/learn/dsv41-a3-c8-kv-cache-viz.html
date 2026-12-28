@@ -336,6 +336,7 @@ code,pre{color:var(--text)}.callout,.callout b,.callout.ok,.callout.warn,.callou
     <div class="tools"><a href="#refs">资料索引</a><button type="button" id="theme" class="btn">切换明暗</button></div>
   </div>
   <h1>一条 KV，为什么能从 1024 B 变成 528 B？</h1>
+  <p>这是 528 B 历史方案的配套动画。对照当前两个 PR，请读<a href="../design/code_walkthrough.md">608 B 融合注意力和独立索引 K 代码走读</a>。</p>
   <p>KV 是模型记下的历史信息。打开 <code>--kv-cache-dtype int8</code>，换一种方式存取这些笔记，模型权重不变。</p>
 </header>
 <div class="wrap">
@@ -631,7 +632,7 @@ code,pre{color:var(--text)}.callout,.callout b,.callout.ok,.callout.warn,.callou
     </div>
     <div class="footnote">
       <span id="playerStatus" aria-live="polite">点选章节，或连续播放 48 秒</span>
-      <span><a id="openFilm" href="dsv41-a3-c8-flow.svg" target="_blank" rel="noopener">单独看 SVG ↗</a><a href="../design/code_walkthrough.md">新手代码走读 ↗</a></span>
+      <span><a id="openFilm" href="dsv41-a3-c8-flow.svg" target="_blank" rel="noopener">单独看 SVG ↗</a><a href="../analysis/gap_analysis.md#history">旧版原理与实测 ↗</a></span>
     </div>
     <noscript>图解默认自动播放，完整交互请在浏览器启用 JavaScript。<a href="dsv41-a3-c8-flow.svg">打开独立 SVG</a></noscript>
   </section>
@@ -1234,10 +1235,10 @@ out = ((out_w.float() * ww[..., None] + out_c.float() * wc[..., None])
 
   <h3>7.1 把动画和实测分开看</h3>
   <div class="grid2">
-    <div class="card"><h4>单行少 48.44%，不等于整机省一半</h4><p>1017 的实际配置还要给索引和草稿保留 BF16。每个完整 token 的可变缓存预算从 34022.4 B 降到 18894.4 B，降幅约 44.46%。<a href="../design/memory_budget.md">核对计算过程</a></p></div>
-    <div class="card"><h4>刻度能保留小数，但不能消除舍入</h4><p>2026-12-19 的 EvalScope 对照中，AIME 2026 和 GPQA Diamond 分别低 0.83、3.03 个百分点。非零温度下的这轮结果不能单独归因于量化。<a href="../validation/evalscope_accuracy_2026-12-19.md">查看测量条件和逐题差异</a></p></div>
-    <div class="card"><h4>更省空间，不保证一定更快</h4><p>有压缩侧时，旧路径一次计算，新路径需要两次读取和一次合并。本轮没有测量正式稳态吞吐。<a href="../validation/a3_e2e_result_2026-12-19.md">查看图回放和长上下文验证</a></p></div>
-    <div class="card"><h4>草稿仍用 BF16</h4><p>主模型跳过 BF16 的元数据表，草稿仍会调用相关算子。实机精度对照两边都使用相同的预热补丁，补丁不在纯 C8 提交内。<a href="../analysis/hccl_aicpu_507018.md">启动问题对照</a></p></div>
+    <div class="card"><h4>单行少 48.44%，不等于整机省一半</h4><p>1017 的实际配置还要给索引和草稿保留 BF16。每个完整 token 的可变缓存预算从 34022.4 B 降到 18894.4 B，降幅约 44.46%。<a href="../analysis/gap_analysis.md#history">查看旧版记录</a></p></div>
+    <div class="card"><h4>刻度能保留小数，但不能消除舍入</h4><p>2026-12-19 的 EvalScope 对照中，AIME 2026 和 GPQA Diamond 分别低 0.83、3.03 个百分点。非零温度下的这轮结果不能单独归因于量化。<a href="../analysis/gap_analysis.md#history">查看旧版对照</a></p></div>
+    <div class="card"><h4>更省空间，不保证一定更快</h4><p>有压缩侧时，旧路径一次计算，新路径需要两次读取和一次合并。本轮没有测量正式稳态吞吐。<a href="../analysis/gap_analysis.md#history">查看后续性能测试</a></p></div>
+    <div class="card"><h4>草稿仍用 BF16</h4><p>主模型跳过 BF16 的元数据表，草稿仍会调用相关算子。实机精度对照两边都使用相同的预热补丁，补丁不在纯 C8 提交内。<a href="../analysis/gap_analysis.md#startup">启动问题对照</a></p></div>
   </div>
 </section>
 
@@ -1253,7 +1254,7 @@ out = ((out_w.float() * ww[..., None] + out_c.float() * wc[..., None])
       <h4>📄 文档</h4>
       <ul class="small">
         <li><a href="../README.md">设计文档：A3 DeepSeek-V4.1 --kv-cache-dtype int8（W4A8C8）适配设计方案</a></li>
-        <li><a href="../design/code_walkthrough.md">新手代码走读：跟着一个 token 读完 C8</a></li>
+        <li><a href="../analysis/gap_analysis.md#history">528 B 旧版原理、实测与教程存档</a></li>
         <li><a href="../../DeepSeekV4.1HiCacheL2独立设计方案/learn/dsv41-kv-structure-viz.html">图解：DeepSeek-V4.1 SWA / C1·C2 / indexer K·scale（A5 示例）</a></li>
         <li><a href="../../DeepSeekV4.1HiCacheL2独立设计方案/learn/dsv41-fullpage-transfer-viz.html">图解：一个 full page 如何从 device 搬到 host（HiCache/PD）</a></li>
         <li><a href="../../../learn/sglang-deepseek-v4.1.md">学习笔记：DeepSeek-V4.1（SGLang 实现视角）</a></li>
@@ -1272,7 +1273,7 @@ out = ((out_w.float() * ww[..., None] + out_c.float() * wc[..., None])
       </ul>
     </div>
   </div>
-  <div class="callout"><b>版本说明：</b>本页讲解 <code>48cc843e34</code> 的主 KV 适配。数值实验是教学示例，实机结果请以<a href="../validation/evalscope_accuracy_2026-12-19.md">全量报告</a>为准。<a href="#movie">回到动画 ↑</a></div>
+  <div class="callout"><b>版本说明：</b>本页讲解 <code>48cc843e34</code> 的主 KV 适配。数值实验是教学示例，实机结果请以<a href="../analysis/gap_analysis.md#history">历史记录</a>为准。<a href="#movie">回到动画 ↑</a></div>
 </section>
 
     </main>
@@ -1280,7 +1281,7 @@ out = ((out_w.float() * ww[..., None] + out_c.float() * wc[..., None])
 </div>
 
 <footer>
-  <div class="wrap">DeepSeek-V4.1 · A3 主 KV Cache INT8　<a href="#movie">回看动画</a>　<a href="../README.md">方案总览</a>　<a href="../design/code_walkthrough.md">代码走读</a></div>
+  <div class="wrap">DeepSeek-V4.1 · A3 主 KV Cache INT8　<a href="#movie">回看动画</a>　<a href="../README.md">方案总览</a>　<a href="../analysis/gap_analysis.md#history">旧版记录</a></div>
 </footer>
 
 <script>

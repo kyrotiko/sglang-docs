@@ -1,89 +1,100 @@
-# 复现指南：版本、服务与 EvalScope
+# 在 A3 上复测性能与精度
 
-[返回总览](../README.md) · [验收矩阵](acceptance_plan.md) · [报告路径与判分](evalscope_accuracy_2026-12-19.md) · [排障记录](../analysis/hccl_aicpu_507018.md)
+[总览](../README.md) · [脚本目录](../../../scripts/README.md) · [实测结果与版本](results.md)
 
-本页用于复现 2026-12-19 的单机对照。先核对源码与权重，再启动服务，最后使用同一套评测参数。只看结果请直接打开[精度报告](evalscope_accuracy_2026-12-19.md)。
+**切换精度只改服务端。** BF16 和 INT8 使用相同的客户端。比较时固定框架、算子包、权重和服务参数，每一轮单独起服务，性能和精度分开跑。以下命令在容器内执行。
 
-时间使用容器内 UTC。下文的机器尾号代表不同的 A3 主机，未特别注明的实机目录均相对 `yy_test` 的 `$HOME/logs/`。
+## 1. 先核对版本
 
-## 1. 哪些结果属于哪份代码
+使用 A3 单机 8 张物理卡、16 个逻辑设备和 `DeepSeek-V4.1-Flash-1017-w4a8` 权重。核对卡占用、容器、镜像和端口。框架需包含 [SGLang #61166](https://github.com/sgl-project/sglang/pull/61166)，配套完整 wheel 需包含 [Kernel #1295](https://github.com/sgl-project/sgl-kernel-npu/pull/1295)。
 
-| 标识 | 源码和用途 | 可以支持的结论 |
-| --- | --- | --- |
-| 上游基线 `c6e55fd03b` | `48cc843e34` 的父提交，完全不含此次 C8 实现 | 判断启动故障是否早于 C8 |
-| 纯 C8 `48cc843e34` | 2026-12-19 实测使用的首版，复现时请固定该提交 | CPU 契约、算子、不开投机的 C8 服务。CPU Engram 加 DSpark 还需处理启动顺序 |
-| 纯 C8 加 `--pre-warm-nccl` | 只增加已有启动参数，不改源码 | 215 的 8K 组合场景可通过预热恢复 |
-| 纯 C8 加 `runtime.patch` | 两个运行时文件，补丁 SHA256 前缀 `b58d9186`；效果是提前预热 HCCL | 215 的自动预热验证、213/214 五档图回归及全量 BF16/C8 对照。此补丁不在交付分支上 |
-| Ascend `release/20261215`，`5bd6c13ed5` | 发布分支原版，内置 Engram 专用预热 | 对照 CPU 卸载开关，使用 BF16 主 KV；不能拿来代替 C8 的同源码对照 |
+[serve_c8.sh](../../../scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/mix/serve_c8.sh) 顶部保留当时的默认路径。换机时用 `REPO` 指向实际框架检出，用 `KERNEL_BUILD` 指向解包目录，其下应有 `python/sgl_kernel_npu/_build_manifest.json`。核对 `git rev-parse HEAD`、本地修改、`sglang.__file__` 和 `sgl_kernel_npu.__file__`，确保进程加载了对应版本。
 
-## 2. 测试条件
+<details>
+<summary>需要重编算子时，使用 Kernel 仓自带的构建和测试入口</summary>
 
-- 每机 8 张物理卡、16 个 NPU 设备。模型为 `DeepSeek-V4.1-Flash-1017-w4a8`，权重路径 `/home/weights/DeepSeek-V4.1-Flash-1017-w4a8`。框架用 `--quantization modelslim --dtype bfloat16 --attention-backend dsv4`。
-- 2026-12-18 的 215 为 `cann9.2.0-a3-B069.post2`。2026-12-19 的 213/214 先做 post2 故障对照，后续两机统一为 `cann9.2.0-a3-B069.post5`。不能把同时更换镜像和开关的两次运行当成单变量实验。
-- 全量对照环境：`torch 2.13.0+cpu` 配合 `torch-npu 2.13.0`、`sgl-kernel-npu 2026.11.0.post4`、`memfabric-hybrid 1.5.0.dev20261214`、`EvalScope 1.16.0`。两机核对了相同的镜像 ID、源码、运行时差异、模型配置、权重索引和数据集缓存。没有对全部权重文件逐字节做哈希。
-- TP16 是张量并行度，EP16 是专家并行度，注意力 DP16 表示 16 个注意力请求分组。三者共用这 16 个设备，不能相乘计算卡数。验证为单机混合部署，非 PD 分离部署。
-- 两类对照需分开：**功能回归**固定主 KV 为 C8，切换 DSpark；**全量精度**固定 DSpark 开启，切换主 KV。不同对照不共享结论。
-
-## 3. 固定版本与启动方式
-
-当前[文档仓手测规范](../../../CLAUDE.md)要求启动脚本保持简洁，试验记录放在外部。下面是全量验证时的版本指纹，便于确认实际执行环境；远端机器已有的跟踪文件可能不是同一版本。
-
-| 项目 | 标识 |
-| --- | --- |
-| `sglang` 基础提交 | `48cc843e34728db8ed3ceb9e7fed6f6bd888ba2d` |
-| 运行时补丁 SHA256 | `b58d918665913a7a5e7b654f6bbac12e52988d482703c0bfaba04f74efd55b22` |
-| 实机检出目录 | `$HOME/repos/sglang-kyrotiko-48cc843e-hccl-b58d9186` |
-| C8 启动脚本 | 与文档仓 `a8591df` 的 `serve/mix/serve_c8.sh` 字节相同，SHA256 `ca112eda9467e52edb4075a82defab7895b6a762bccd3ebcee2b0a3adf1d9140` |
-| BF16 启动脚本 | 只把 `--kv-cache-dtype int8` 改成 `--kv-cache-dtype bfloat16`，SHA256 `389ec6556e9d4ffc55aebf5abd6dde04cad5655d5d93323b8e3279ae9f72e72f` |
-| 两组共用的客户端脚本 SHA256 | `32cc514534636600049a5e5934b32d4abf228fc471df58450f58dbb40bb4803a` |
-| post5 镜像 ID | `sha256:10955665fc37e608b4b909d823b844bed4de480c3a760eefba44f770ba669051` |
-| 模型 `config.json` SHA256 | `43d3b2bc55626893d59275b32e04068c0fc916f5c382eb91de73bdbade9c88f7` |
-| `quant_model_weights.safetensors.index.json` SHA256 | `112d49737a0ef33105626ffbc47fbc48cf38f463b51ac28cef4bf21f34a75795` |
-
-在 `yy_test` 中先确认卡与端口空闲，核对 `REPO`、`MODEL` 和 `sglang.__file__`。如果没有现成的补丁检出，可在**新的独立检出**中固定 `48cc843e34`，从[全量报告位置](evalscope_accuracy_2026-12-19.md#5-全量报告位置)列出的对应启动目录取 `runtime.patch`，核对 SHA256 后用 `git apply --check` 再应用。不要覆盖现有工作目录。当前脚本的默认 `REPO` 指向这个组合，不是 GitHub 上的纯功能分支。
-
-在有相同检出的机器上，进入 `sglang-docs` 的模型目录运行。**先核对哈希再启动**。下面的命令是 C8 组；BF16 组应取 213 归档的 `trial-3gT6T1/serve.sh`，或在独立副本上只修改 `--kv-cache-dtype`。不要直接采用另一个源码版本的 `mix/serve.sh`。
+在专用于编译本版的 Kernel 仓根目录执行。确认 `output/` 中只有本次生成的一个 wheel，使用新目录解包。后续在同一终端启动服务，或在服务终端导出相同的 `KERNEL_BUILD`。
 
 ```bash
-cd "$HOME/repos/sglang-docs/scripts/DeepSeek-V4.1-Flash-1017-w4a8/serve/mix"
-bash -n serve_c8.sh
-sha256sum serve_c8.sh
-ENABLE_DSPARK=1 bash serve_c8.sh
+set -eo pipefail
+source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
+export XDG_CACHE_HOME="$HOME/.cache"
+export TRITON_CACHE_DIR="$XDG_CACHE_HOME/triton"
+export TORCH_EXTENSIONS_DIR="$XDG_CACHE_HOME/torch"
+export CANNBOTDSL_CACHE_DIR="$XDG_CACHE_HOME/cannbotdsl"
+python3 setup.py --arch-version 2201 --artifact wheel --third-party-workers 2 --overlap-native -j 24
+wheels=(output/sgl_kernel_npu-*.whl)
+[[ ${#wheels[@]} == 1 && -f ${wheels[0]} ]]
+mkdir -p "$HOME/logs"
+KERNEL_BUILD=$(mktemp -d "$HOME/logs/build-a3-kernel-$(date +%Y%m%d-%H%M%S)-XXXXXX")
+export KERNEL_BUILD
+printf 'KERNEL_BUILD=%s\n' "$KERNEL_BUILD"
+sha256sum "${wheels[0]}" | tee "$KERNEL_BUILD/wheel.sha256"
+python3 -I -m zipfile -e "${wheels[0]}" "$KERNEL_BUILD/python"
+test -f "$KERNEL_BUILD/python/sgl_kernel_npu/_build_manifest.json"
 ```
 
-另一终端核查 `curl -fsS http://127.0.0.1:30000/server_info`。C8 组应为 `int8`，BF16 组应为 `bfloat16`；两组 `speculative_algorithm=DSPARK`、草稿 KV 为 `bf16`、`cuda_graph_backend_decode=full`。启动参数的草稿后端是 `ascend`，V4 自草稿在运行时按模型覆盖为 `dsv4`，以 `Initialized DSpark draft runner` 日志为准。`dspark_draft_bf16=False` 这个规划器字段对应另一种统一 FP8 布局，不是这里实际草稿 dtype 的证明。
+单卡设备测试需要空闲 A3。在同一 Kernel 仓执行。
 
-## 4. 复测配置
-
-本轮使用 EvalScope 1.16.0 原生评测和判分。数据由 EvalScope 默认目录 `$HOME/.cache/modelscope/hub/datasets/` 复用，不需要另设路径。两台均已验证离线读取和题库文件 SHA256 一致。下面摘出与 `client.sh` 等价的单任务配置。复测时用同一容器内独立的客户端终端，分别传 `aime26` 和 `gpqa_diamond`，两项可以并行；每次使用新的结果目录。
-
-```python
-from evalscope import TaskConfig, run_task
-
-
-def evaluate(name, work_dir):
-    repeats, batch = {"aime26": (8, 64), "gpqa_diamond": (1, 32)}[name]
-    config = TaskConfig(
-        model="dsv4",
-        api_url="http://127.0.0.1:30000/v1",
-        api_key="EMPTY",
-        eval_type="openai_api",
-        datasets=[name],
-        eval_batch_size=batch,
-        repeats=repeats,
-        seed=42,
-        generation_config={
-            "temperature": 1.0,
-            "top_p": 1.0,
-            "max_tokens": 131072,
-            "timeout": 7200,
-            "stream": True,
-            "retries": 1,
-            "extra_body": {"chat_template_kwargs": {"thinking": True}},
-        },
-        work_dir=work_dir,
-    )
-    return run_task(task_cfg=config)
+```bash
+PYTHONPATH="$KERNEL_BUILD/python${PYTHONPATH:+:$PYTHONPATH}" python3 -m pytest -q \
+    --enable-perf=false --skip-acc-check=false --impl=auto --impl-ref=torch_native \
+    -o addopts='' tests/python/operators/indexer/test_quant_lightning_indexer{,_metadata}.py \
+    tests/python/operators/attention/test_a3_int8_csa.py
 ```
 
-不要加 `limit=1`，那是单题联通测试。不要在 8 次生成里强制复用同一个请求级随机种子。验收时先核对 `execution_summary` 的 `requested/succeeded/errored/incomplete`，再看 `metrics`、实际输出上限和逐题分歧。若修改了题库、采样、思考模式、DSpark、权重或框架版本，应新建对照组，不能直接与本轮合并。
+</details>
+
+## 2. 启动服务
+
+从 `sglang-docs/scripts/DeepSeek-V4.1-Flash-1017-w4a8/` 执行。每次只选一条，前台运行，切换前按 Ctrl+C 并等端口释放。四组都使用同一个入口，避免换到不同源码的 `serve.sh`。
+
+| 主 KV / 索引 K | 命令 |
+| --- | --- |
+| BF16 / BF16 | `MAIN_KV=bfloat16 INDEX_K=bfloat16 bash serve/mix/serve_c8.sh` |
+| INT8 / BF16 | `MAIN_KV=int8 INDEX_K=bfloat16 bash serve/mix/serve_c8.sh` |
+| BF16 / INT8 | `MAIN_KV=bfloat16 INDEX_K=int8 bash serve/mix/serve_c8.sh` |
+| INT8 / INT8 | `MAIN_KV=int8 INDEX_K=int8 bash serve/mix/serve_c8.sh` |
+
+另开客户端终端，进入相同模型目录，运行 `curl --noproxy '*' -fsS http://127.0.0.1:30000/server_info`。核对模型、TP/EP/注意力 DP 均为 16、页长 128、DSpark 草稿 BF16 和两个缓存开关。`INDEX_K=bfloat16` 会省略索引选项，此时 `indexer_kv_cache_dtype` 为 `null`。启动日志中的 `bytes_per_full_token` 可与[四组测量](results.md#matrix)交叉核对。
+
+<a id="perf"></a>
+## 3. 性能用 AISBench
+
+检查 `$HOME/aisbench/tools/config.py` 的服务名 `dsv4`、地址 `127.0.0.1`、端口 `30000`、模型和数据路径。确保无人同时使用该工具目录，再运行[通用并发 32 脚本](../../../scripts/DeepSeek-V4.1-Flash-1017-w4a8/bench/bench_128k_1k_r90_p1_cc32_rr0_n160.sh)。
+
+```bash
+bash bench/bench_128k_1k_r90_p1_cc32_rr0_n160.sh
+```
+
+脚本调用 `aisbench_test.py`，保留 `--prefix_test`、单前缀、90% 重复率、131072 输入、1024 输出、并发 32、不限速、160 条正式请求。日志在 `$HOME/logs/`。第二个 `aisbench.log copied to` 指向正式目录。`total` 保留全程结果，`stable/summary.log` 来自同轮记录的 `stable_stage`，不会再次发压。单物理卡输入吞吐按总量除以 8。
+
+**相同规格不保证相同语料。** 12 月 24 日配对试验固定了前缀样本 ID 43。通用脚本让 AISBench 自行选前缀，`--seed 1` 不能保证抽到同一条。严格对照时按 `data_id` 比较两轮 `gsm8k_details.jsonl` 的 `input`、生成长度和正式命中率，输入不一致时不要当作逐条配对结果。
+
+<a id="gpqa"></a>
+## 4. 精度用 EvalScope
+
+使用 EvalScope 1.16.0 和已缓存的 GPQA Diamond 全量题集。评测端单独开启 Thinking，`--seed` 是评测任务种子。命令不包含任何缓存精度参数。
+
+```bash
+mkdir -p "$HOME/logs"
+work=$(mktemp -d "$HOME/logs/eval-gpqa-$(date +%Y%m%d-%H%M%S)-XXXXXX")
+export NO_PROXY=127.0.0.1,localhost
+export no_proxy="$NO_PROXY"
+export MODELSCOPE_OFFLINE=1
+export HF_DATASETS_OFFLINE=1
+export HF_HUB_OFFLINE=1
+evalscope eval \
+    --model dsv4 \
+    --api-url http://127.0.0.1:30000/v1 \
+    --api-key EMPTY \
+    --eval-type openai_api \
+    --datasets gpqa_diamond \
+    --repeats 1 \
+    --seed 42 \
+    --eval-batch-size 96 \
+    --work-dir "$work" \
+    --generation-config '{"temperature":1.0,"top_p":1.0,"max_tokens":131072,"timeout":7200,"stream":true,"retries":1,"extra_body":{"chat_template_kwargs":{"thinking":true}}}'
+```
+
+查看 `$work/<时间戳>/reports/dsv4/gpqa_diamond.json`。先确认 `execution_summary` 为 198 题全部成功、无错误，再读 `accuracy/mean`。按题检查 `predictions` 和 `reviews` 时，输入对齐应排除最后一条模型生成的回答，并单独核对截断。评测耗时受生成长度影响，性能比较用上一节的 AISBench 数据。
