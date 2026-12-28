@@ -253,7 +253,7 @@
         </div>
         <div class="orch">
             <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 单独委派。S1 采集一次，分结构、知识与算子三路分析。S2 可用 CPU 或授权 NPU 实测，S3 接续服务并正式验收。</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S3.5 分析 Host、通信和缓存，优先修复基础瓶颈。S4 逐项适配，S5 复用融合算子并定位剩余热点。持平或变慢时对比轨迹，核实生效范围和原因。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S3.5 优先修复基础瓶颈，S4 逐项适配，S5 优化剩余热点。每项先明确预期收益，未达预期就对照轨迹查因、修复并复测。</p></div>
             <div class="cell"><span class="badge own">自建</span><h3>吞吐择优</h3><p>分别比较达标的 P 输入吞吐和 D 输出吞吐。联合推荐需要同配置同并发两项都达标，且有质量与回退证据；未通过则交付缺口。</p></div>
         </div>
     </section>
@@ -370,7 +370,7 @@
         { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["日志 + CANN", "知识库"],
             kb: [["f","feed error_signatures"],["l","本轮故障记录"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → 对照现场日志和代码定位问题。" },
         { name: "特性适配（S4）", own: "并行、缓存、调度、图、投机、多流与通信", base: ["Docker","SSH + npu-smi"],
-            kb: [], tip: "固定负载比较分块、图和调度。多流不依赖投机，仅在专家负载实测不均时对照 EPLB。持平或变慢时用 profiling 核实生效范围与原因，未查清则保留待查项。" },
+            kb: [], tip: "固定负载比较分块、图和调度。多流不依赖投机，仅在专家负载实测不均时对照 EPLB。实际收益低于预期时，定位抵消开销的调用点，修复代码或启动脚本，重采并关闭采集复测。" },
         { name: "融合算子复用（S5）", own: "CANN 官方或模型厂商优先", base: ["算子仓","Docker"],
             kb: [], tip: "核对安装版本、ABI、布局、精度与量化。优先复用，缺适配层则补齐，证明实际分发后才比较性能。" },
         { name: "性能诊断（S3.5–S5）", own: "原生采集与昇腾官方分析", base: ["SGLang Profiler","算子仓"],
