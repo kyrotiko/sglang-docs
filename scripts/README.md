@@ -109,3 +109,14 @@ Router 连接 `PREFILL_IP:30001` 和 `DECODE_IP:30002`。两端的 SDMA 传输�
 ```bash
 bash scripts/DeepSeek-V4.1-Flash-1017/serve/mix/serve.sh
 ```
+
+#### A5 mHC 回归（Flash-1017，2026-12-24）
+
+性能压测只用[标准 64K AISBench 脚本](DeepSeek-V4.1-Flash-1017/bench/bench_64k_0k_r90_p1_cc32_rr0_n128.sh)。服务就绪后核对 `/server_info` 和 AISBench 配置，再在客户端终端执行。脚本保留原生前缀预热、128 条正式请求和同轮 `stable_stage` 统计。
+
+[serve_mhc.sh](DeepSeek-V4.1-Flash-1017/serve/mix/serve_mhc.sh) 与 `serve.sh` 一样默认开启 DSpark 和 Decode 全图，捕图批量为 `1 2 4 8 10`，Prefill 图保持关闭。DSpark 使用 `ascend` 草稿后端、静态验证和 5 个候选 token。`ENABLE_DSPARK=0` 只关闭推测解码。默认运行 `base`，用 `MHC_CASE=clean` 选实验组。两份检出基于 `735a02ceeb`，`clean` 仍为当日 10 文件快照。最新镜像使用自身编译器。
+
+纯 P 和纯 D 的同一轮 A/B 均保持两组的 DSpark 与图配置一致。[12 月 24 日的对照](../FE/DeepSeekV4.1mHC优化PR拆解/validation/a5_mega_mhc_20261224.md)关闭了 DSpark 和 Decode 图。若要还原这两项旧设置，需设 `ENABLE_DSPARK=0`，将 `--cuda-graph-backend-decode` 改为 `disabled` 并移除 `--cuda-graph-bs-decode` 一行。
+
+- 旧基线不支持在这组 NPU DP8 配置上显式启用 Decoder SWA bounded replay，因此省略该参数。`af868e3504` 已允许 Ascend 950 的 TP8、DP8、CP1 与 `ascend_ops` 组合。
+- 关闭 DSpark 和 Decode 图、启用调度重叠、固定随机种子 42 是当日的测量条件。`TASK_QUEUE_ENABLE=0`、扩展 HCCL 超时、固定端口段、MeshTwoShot 和 `TORCH_USE_RTLD_GLOBAL=1` 来自旧环境排障。主模型 Mega-mHC 由源码按设备、形状、算子能力和相邻边界自动选择。
