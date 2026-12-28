@@ -21,7 +21,8 @@
 [工作流版本记录](VERSIONS.md) 关联 skill 提交、配套文档快照与验证范围。
 
 - 架构总览、总体设计、skill 契约和首次实机穿刺计划已落盘。
-- Skill 位于 `sglang/.agents/skills/npu-model-bringup/`。E0 一个 Python 入口调度七个步骤（六个 Shell 任务和准确率环境准备）；E0 仍自动安装并核验 MindIE-Agent，后续仅调用它的知识库检索与精读。主机检查、文件传输和远端执行使用严格 SSH 与原生 Docker。默认只读挂载指定模型目录作为用户数据，工作目录留在容器内。仅安装或无计算授权时用 `static-only`。
+- Skill 位于 `sglang/.agents/skills/npu-model-bringup/`。E0 一个 Python 入口调度七个步骤（六个 Shell 任务和准确率环境准备）；E0 仍自动安装并核验 MindIE-Agent，后续仅调用它的知识库检索与精读。主机检查、文件传输和远端执行使用严格 SSH 与原生 Docker。用户数据只读挂载指定模型目录。仅安装或无计算授权时用 `static-only`。
+- **[产物保存在运行 Codex 的协调端](design/mindie_bringup_workflow_design.md#4-工作区与产物契约)**。PM 和 Worker 共用本轮私有目录，状态、报告、补丁和脚本都在这里。目标容器只接收执行所需的内容。实测结果回传，超大轨迹在本地留有可核验的索引。
 - **版本边界** 从 v5.0.0 起增加 S3.5，保留 S1～S6 的原编号。历史试验按当时的步骤、目标和工具记录，不能据此认定新流程已通过。
 - 首次实机穿刺：A3 目标机 + 授权容器，试点模型 **MiniMax-M3.1-Flash-W4A8**；具体机器地址、代理、容器名与路径属于实例环境参数，只记录在 [validation/pilot_a3_minimax_m3_1_w4a8.md](validation/pilot_a3_minimax_m3_1_w4a8.md)，通用设计与 skill 不包含任何个人机器信息，目标是可在全新机器上按 E0 从零跑通。
 - **基础文本 bring-up 已实测跑通（2026-12-24）**：在 A3 2.4 + `cann9.2.0-a3-B091` + 全新隔离容器/Codex 会话上按当时的流程完成了从环境准备到 S3 基础文本服务的 smoke。G1 通过（8 rank 真实加载）、G3/G4 基础范围通过，G2 按独立参考缺失记为 `unverifiable`；TP8 最小服务成功响应 `1+1=2`，验证后服务已清理。**该次历史容器当时仅映射 8 张卡。当前工作流默认使用全部授权逻辑设备，不再硬编码 TP8 或卡数。** 当前 SGLang 只做文本路径，多模态/视觉塔不作为验收范围。完整结果、4 个最小补丁和遗留 gap 见 [validation/basic_bringup_result_2026-12-24.md](validation/basic_bringup_result_2026-12-24.md)。

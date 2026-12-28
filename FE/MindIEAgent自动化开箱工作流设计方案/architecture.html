@@ -248,8 +248,8 @@
     <section class="layer">
         <div class="layer-head">
             <span class="layer-tag">L0</span>
-            <span class="layer-title">编排层 · PM 状态机</span>
-            <span class="layer-note">Worker 按逻辑设备 ID 加锁，独立验证可并行。主线程分解任务、协调冲突、核验门禁。</span>
+            <span class="layer-title">协调端 · PM 与 Worker</span>
+            <span class="layer-note">本地 $RUN 保存工单、状态、分析、补丁、脚本和结果。PM 在此核验交接。</span>
         </div>
         <div class="orch">
             <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 单独委派。S1 采集一次，分结构、知识与算子三路分析。S2 可用 CPU 或授权 NPU 实测，S3 接续服务并正式验收。</p></div>
@@ -282,7 +282,7 @@
         <div class="bases" id="bases"></div>
     </section>
 
-    <div class="flow-arrow">▼<small>SSH + docker exec · 核验设备和端口后直接执行</small></div>
+    <div class="flow-arrow">▼<small>SSH + docker exec · 下发补丁与脚本，回传实测证据</small></div>
 
     <!-- L3 -->
     <section class="layer">
@@ -293,7 +293,7 @@
         </div>
         <div class="target-row">
             <div class="tcell"><h4>SGLang 服务</h4><p>sglang + torch_npu + CANN；记录启动命令、PID、端口和设备占用</p></div>
-            <div class="tcell"><h4>权重与证据</h4><p>&lt;weights_root&gt;/&lt;model&gt; · &lt;work_root&gt;/&lt;run_id&gt;/（ENDSTATE / BOTTLENECKS / trace / 数值对比）</p></div>
+            <div class="tcell"><h4>只读权重与调试目录</h4><p>$REMOTE_RUN 仅放设备锁、执行副本和原生输出。超大轨迹可就地分析，摘要与索引回传。</p></div>
             <div class="tcell"><h4>官方 AISBench</h4><p>纯 P 允许少量命中，纯 D 允许少量补算。复用基线语料，记录实际命中率。</p></div>
         </div>
     </section>

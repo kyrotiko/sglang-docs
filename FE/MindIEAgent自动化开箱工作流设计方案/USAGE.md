@@ -14,6 +14,8 @@
 
 在运行 Codex 的机器上执行。若 Codex 跑在本机 Docker 里，就在该容器内执行，目标 NPU 机器只需能通过 SSH 访问。
 
+从 v7 起，Codex 会告诉你本轮本地目录。到那里查看 `STATE.md`、`trials/` 和 `reports/`，补丁和复现脚本也在那里。使用临时 Docker 时，删除容器前先保存这些文件。
+
 ```bash
 git clone --single-branch -b feat/npu-model-bringup-skill https://github.com/kyrotiko/sglang.git sglang-bringup
 cd sglang-bringup
