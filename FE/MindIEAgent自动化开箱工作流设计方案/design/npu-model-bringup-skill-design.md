@@ -47,7 +47,7 @@ PM 负责确认授权范围、分解任务、协调冲突、阶段转换、验�
 | S1 | 结构与驱动、知识库与历史修复、算子与 ABI 三个只读分析 Worker，容量允许时并行 | 运行一次采集器，按证据合并差距、确定 GPQA 生成参数与最小 S2 测试。不为常规验收另建独立推理栈 |
 | S2 | 在授权内自主安排 CPU、真实 NPU 算子、模型加载或最小服务，复现、修复并回归 | 明确缺口、验收条件和代码修改范围；核对组合补丁，协调冲突，不逐个调度设备操作 |
 | S3 | 接续或启动服务，一次真实问答、状态验证和 AISBench 基线 | 核对服务归属和实际配置，复用有效证据，判定 G1、G3、G4，G2 保留 `pending` |
-| S4 | 按七个固定方向逐个派适用的特性 Worker | 保持已验收基线和单变量对照；决定保留或回退后再派下一项 |
+| S4 | 按七个固定方向逐个派适用的特性 Worker | 保持单变量对照。S4/S5 工单均写明持平或退化时的 profiling 要求，分别记录配置选择和原因核验状态 |
 | S5 | 现成融合、独立 Profiling 分析、单热点修复、容量与吞吐实测、独立复核 | 审查关键路径、质量与回退；区分同负载收益与最大达标工作点 |
 | S6 | 服务负责人在最终配置上跑完整 G2，再停服；交付 Worker 整理报告和复现清单 | 核实 G1–G4、进程清理与证据，签发最终结论，不自动发布 |
 
@@ -144,9 +144,11 @@ v0.1.2 开始，先按状态模板初始化 `STATE.md`（S1、无在途作业）
 
 ### S4 FEATURES（按顺序实际适配）
 
-S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本的 SGLang 官方资料：按目标查 Ascend 参数调优指南，按平台查特性矩阵，按模型和量化查最佳实践；批处理与显存问题参考通用调优指南，S5 采集和优化时再查 profiling 与算子指南。只读相关章节，不整篇加载。再与协调端两份知识库和 MindIE KB 交叉核对。把版本、章节、适用条件及拟验证改动写入 `KNOWLEDGE_LOG.md`，同一问题且版本未变时复用记录。
+S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本的 SGLang 官方资料：按目标查 Ascend 参数调优指南，按平台查特性矩阵，按模型和量化查最佳实践；批处理与显存问题参考通用调优指南，调优过程中按需查 profiling 与算子指南。只读相关章节，不整篇加载。再与协调端两份知识库和 MindIE KB 交叉核对。把版本、章节、适用条件及拟验证改动写入 `KNOWLEDGE_LOG.md`，同一问题且版本未变时复用记录。
 
-每项都要有基线、实际改动、功能生效证据、回退开关和同口径结果。缺适配代码要补齐并重测；确实不适用的能力写证据、影响范围和后续动作，不重复扫描源码。
+每项记录基线、实际改动、功能生效证据、回退开关和同口径结果。缺适配代码要补齐并重测。确实不适用的能力写明证据、影响范围和后续动作。
+
+在 S4、S5 遇到持平或退化，当前 Worker 按[特性诊断规则](mindie_bringup_workflow_design.md#特性持平或变慢时如何判定)采集并分析对照和候选的短时 profiling。PM 可先保留对照配置。只有轨迹证明特性生效并解释实测结果时，才能判定当前场景无收益。恢复和交付时保留尚未查清的原因与下一步。
 
 1. 先确定全卡切分方案，再建立同拓扑对照。长输入的 Prefill CP 和减少 KV 复制的 Decode CP 分别验证，记录跨卡归并的精度与通信代价。
 2. 按长度、批量、稀疏率和页表形状核对 Attention 路径。检查索引展开、重复排序和可复用结果，保持注意力语义及精度。
@@ -193,7 +195,7 @@ S4/S5 先按 skill 的 `references/performance-tuning.md` 查实际运行版本�
 `sglang` 仓 `.agents/skills/` 里的同级 skill 是可选参考，**按需调用即可，不是必过流程**：有用时用原生 `@skill` 或读取其 `SKILL.md`，结果留在当前 trial，记录 NPU 偏离；不引入额外协议、不因 skill 不可用而阻塞。常见例子：
 
 - S2/S3 修改代码、内核、测试或服务故障时：`@kernel-organization`、`@large-class-style`、`@env-var-conventions`、`@speculative-naming`、`@sglang-prod-incident-triage`、`@debug-distributed-hang` 等按需参考
-- S5 需要 profile/trace 分析时：`@generate-profile`、`@llm-torch-profiler-analysis` 可选使用（独立 measurement-only trial，测扰动，不把 profiled step 当 baseline）
+- S4/S5 可以使用 `@generate-profile`、`@llm-torch-profiler-analysis` 辅助采集和分析。工具可选，持平或退化时仍须按特性诊断规则取证，正式计时关闭采集。
 - 后续 graph/logprob/cookbook 等阶段按需参考相应同级 skill
 
 ## 8. 首个实机测试（Skill 验收）

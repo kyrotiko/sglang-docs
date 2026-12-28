@@ -221,7 +221,7 @@
     <header>
         <div class="kicker">SGLang × Ascend NPU · 架构设计汇报</div>
         <h1>SGLang Ascend 新模型全自动开箱工作流</h1>
-        <p class="subtitle">一次调用完成「环境准备 → 正确性验证 → 常用特性适配 → 融合算子复用 → profiling 与定向优化 → 复测交付」。
+        <p class="subtitle">一次调用完成「环境准备 → 正确性验证 → 常用特性适配 → 融合算子复用 → 热点优化 → 复测交付」。profiling 贯穿调优过程。
             E0 安装并核验 MindIE-Agent，之后仅使用其知识库。SSH、Docker 和 Ascend 原生工具负责执行与诊断。</p>
         <div class="stats">
             <div class="stat"><div class="v target">16K / 1K</div><div class="k">输入 / 输出，纯 P 只输出 1 token</div></div>
@@ -246,7 +246,7 @@
         </div>
         <div class="orch">
             <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 单独委派。S1 采集一次，分结构、知识与算子三路分析。S2 可用 CPU 或授权 NPU 实测，S3 接续服务并正式验收。</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S4 先定并行、缓存和调度，再测图、投机、多流与通信。S5 先复用融合算子，再用 profiling 定位热点，优化设备和 Host，最后调整容量与并发并复测。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S4 逐项适配，S5 复用融合算子并定位剩余热点。全程用 profiling 指导优化。特性持平或变慢时，对比两侧轨迹，核实生效范围并解释耗时变化。</p></div>
             <div class="cell"><span class="badge own">自建</span><h3>吞吐择优</h3><p>分别比较达标的 P 输入吞吐和 D 输出吞吐。联合推荐需要同配置同并发两项都达标，且有质量与回退证据；未通过则交付缺口。</p></div>
         </div>
     </section>
@@ -363,7 +363,7 @@
         { name: "调试分诊模块", own: "SGLang 错误签名路由表", base: ["日志 + CANN", "知识库"],
             kb: [["f","feed error_signatures"],["l","local pitfalls"]], tip: "HCCL 超时 / AICPU 算子拒绝 / graph 捕获失败 → 匹配 KB 错误签名 → 对照现场日志和代码定位问题。" },
         { name: "特性适配（S4）", own: "并行、缓存、调度、图、投机、多流与通信", base: ["Docker","SSH + npu-smi"],
-            kb: [], tip: "先确定拓扑与缓存路径，固定负载比较分块、图和调度。多流不依赖投机，仅在路由专家负载实测不均时对照 EPLB。" },
+            kb: [], tip: "固定负载比较分块、图和调度。多流不依赖投机，仅在专家负载实测不均时对照 EPLB。持平或变慢时用 profiling 核实生效范围与原因，未查清则保留待查项。" },
         { name: "融合算子复用（S5）", own: "CANN 官方或模型厂商优先", base: ["算子仓","Docker"],
             kb: [], tip: "核对安装版本、ABI、布局、精度与量化。优先复用，缺适配层则补齐，证明实际分发后才比较性能。" },
         { name: "热点优化（S5）", own: "profiling 后按证据定向优化", base: ["msprof / torch_npu","算子仓"],
