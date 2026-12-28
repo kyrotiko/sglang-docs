@@ -1,6 +1,8 @@
 # SGLang Ascend 新模型全自动开箱工作流
 
-一次 `/npu-model-bringup` 完成环境准备、模型识别、文本服务适配、基线测量、基础性能诊断、特性与算子优化及复测交付。
+**[Codex 快速上手](USAGE.md)**：下载分支、复制 skill、发送提示词。
+
+一次 `npu-model-bringup` 任务覆盖环境准备、模型识别、文本服务适配、基线测量、基础性能诊断、特性与算子优化及复测交付。
 
 **[S3.5 基础性能诊断](design/mindie_bringup_workflow_design.md#s35-基础性能诊断)** 在 S3 正式基线后、S4 特性适配前执行。分开短采 P 和 D，沿关键路径检查 Host、通信、Attention 与缓存，审计 S2 补丁。先修复已确认的基础瓶颈，关闭采集复测，保留原始成绩和 S4 采用的对照。
 
@@ -28,6 +30,7 @@
 ## 目录
 
 ```text
+USAGE.md           Codex 安装路径和提示词示例
 design/            总体设计与 skill 契约
 learn/             上游模型开箱与调优经验
 validation/        实机穿刺、验收计划与报告
@@ -55,10 +58,10 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 
 ## 建议阅读顺序
 
-1. [architecture.html](architecture.html) — 先看整体分层与模块分工。
-2. [design/mindie_bringup_workflow_design.md](design/mindie_bringup_workflow_design.md) — 读清状态机、门禁定义和产物契约。
-3. [design/npu-model-bringup-skill-design.md](design/npu-model-bringup-skill-design.md) — 看 skill 如何把状态机执行下去。
-4. [validation/run20_progress_2026-12-26.md](validation/run20_progress_2026-12-26.md) — 历史试验暴露的进度恢复、纯 D 命中和冻结输入问题。
+1. [使用说明](USAGE.md) — 复制 skill，在 Codex 中发起开箱任务。
+2. [架构总览](architecture.html) — 了解整体分层与模块分工。
+3. [总体设计](design/mindie_bringup_workflow_design.md) — 查阅阶段、门禁和产物约定。
+4. [执行手册](design/npu-model-bringup-skill-design.md) — 了解各阶段分工与恢复方法。
 
 ## 约定
 
