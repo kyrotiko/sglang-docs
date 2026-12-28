@@ -175,8 +175,19 @@ S3.5 至 S5 根据 `references/performance-tuning.md` 查实际运行版本的 S
 
 ## 5. 状态文件与证据
 
-- 状态与证据按 skill `references/gates.md`，固定执行次序与复测标准见 S3.5、S4、S5。
-- 状态文件只由 PM 写；任何门禁结论在 `reports/gates.md` 里必须能追到具体 trial 目录/日志/脚本/哈希。
+按当前任务读取对应章节。初始化文件时才查 `references/state-templates.md`，恢复时直接读取本轮已有记录。
+
+| 任务 | 指引 |
+| --- | --- |
+| PM 派工、判断进展和恢复 | `SKILL.md` 的调度部分 |
+| E0 准备、交接与失败恢复 | `references/environment.md`。正常路径读到 Handoff 即可，失败时按步骤查 Recovery，交接核验失败单独处理 |
+| S1 契约与交接 | `references/model-contract.md` |
+| G1–G4 与性能验收 | `references/gates.md`。PM 将结论和原始证据路径、退出码及摘要记入本轮 `reports/gates.md` |
+| 模型、算子和服务故障 | `references/adaptation.md` 的 Failure triage |
+| S3.5 采集、S4 交接和后续调优 | `references/performance-tuning.md` |
+
+E0 Worker 只初始化 `CONTEXT.md`。PM 接管共享记录，Worker 在各自的试验目录保存证据。
+
 - 本开箱工作流按指定的 EvalScope GPQA-Diamond 协议验收，不改变仓库其他 CI 评测规则；修改特定组件前按仓库规则读取必读 skill（如 `speculative-naming`、`large-class-style`、`env-var-conventions`、`kernel-organization`）。
 - 上下文节省原则：worker 返回摘要 + 路径；PM 需要细节时按需读取指定文件/行段，避免把大日志整块读入。
 
