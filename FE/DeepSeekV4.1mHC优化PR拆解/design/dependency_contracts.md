@@ -3,7 +3,9 @@
 这份文档用于向其他模块的同事说明：**mHC PR 依赖谁、谁依赖 mHC、各模块需要接哪一行接口**。配套动画讲解见 [analysis/mhc_dependency_visual.html](../analysis/mhc_dependency_visual.html)。
 
 - 基准分支：`randgun/dsv41-perf-1202 @ fd5cd0a24d`
-- 当前迁移分支：`sglang-npu-dsv41-mhc @ perf/npu-dsv41-mhc`（基于 `origin/main @ a231680c80`）
+- 当前迁移分支：`sglang-npu-dsv41-mhc @ perf/npu-dsv41-mhc`（初始基线 `a231680c80`，清理 native 分支时为 `735a02ceeb`；§5 保留初始基线的消费者调查）
+
+**范围更新（2026-12-25）：** 当前 mHC 融合补丁不提供 NPU MXFP8 handoff。以下契约、探测、消费者和依赖图描述的是 **1202 实现与后续独立 PR**，不是当前可 import 的接口。DSpark 跨阶段的 BF16 归一化结果和 mHC 系数仍由 `HcState` 传递，不依赖这些接口。
 
 ## 1. 一句话结论
 
@@ -15,8 +17,8 @@
 
 因此：
 
-- **mHC 的 handoff 框架 PR 可以独立先合入 main**；消费者未合入时，`npu_*_handoff_of()` 返回 `None`，`_post_fusion` 不挂 handoff，所有消费路径自动走原量化 fallback，行为不变。
-- 其他模块的 PR 合入时依赖本 PR 的 helper，在消费端接上 `take()` 即可；**它们依赖我们，不是我们等它们**。
+- **当前融合 PR 不依赖 handoff。** 后续 handoff PR 可在融合代码上实现生产者和协议；即使已获得回调，只要目标不可用，例如 MoE buffer 尚未注册，就不挂 tag，保留原量化路径。
+- 其他模块接入时依赖后续 handoff PR 的 helper，通过 `take()` 检查能否复用。
 
 唯一的反向代码依赖是 `#181` 的 `fence_before_attn_post`：它调用 prefill workspace 模块的 `wait_prefill_workspace_fence()`。该 hunk 未迁入 mHC worktree，留给 workspace/MoE 的 PR 处理。
 
@@ -26,7 +28,7 @@
                          │
                          ▼
 ┌────────────────────────────────────────────────────────────┐
-│ mHC 模块（本 PR）                                           │
+│ mHC 的 MXFP8 handoff 模块（后续 PR）                        │
 │  producer: _post_fusion → deep_gemm.mega_mhc → stage()      │
 │  contract: mxfp8_handoff.py (take / fallback_scale_alg ...) │
 │  probes:   npu_mega_moe_handoff_of / npu_attention_handoff_of│
@@ -52,8 +54,7 @@ mHC platform_stage.fence_before_attn_post ──> prefill workspace.wait_prefill
 | `deep_gemm`（DeepGEMM-Ascend，`mega_mhc` / `get_num_sms`） | `_can_use_mega_mhc` NPU 分支；`mhc_mega_boundary` | `_can_use_mega_mhc` 返回 `False`，退回 `_model_ops.mhc.post` / 普通 combine |
 | `deep_gemm.mega_mhc` 的 `y_fp8`/`y_gemm_sf`/`y_routed_sf` 形参 | `mxfp8_handoff.has_mega_mhc_fp8_output()` 签名探测 | probe 返回 `False` → `handoff_enabled()` False → 不挂 handoff |
 | `sgl_kernel_npu.operators.hyper_conn.mhc_pre_dpskv4` / `mhc_post_dpskv4` | `dsv4_mhc.py::pre_with_stats` / `post` | 现有 main 已有依赖，不变 |
-| `sgl_kernel_npu.operators.utils.cann.detect_cann_version` | `dsv4_mhc.py::_mhc_pre_impl` | 异常返回 `"auto"`；可用 `SGLANG_MHC_IMPL` 覆盖 |
-| `tile_kernels` / `tilelang` / `tilelang.ascend` | `dsv41_tile_kernels.get_tile_kernels_op`；`prefill_mhc_premix_kernel`；`mhc_sinkhorn_fwd` | expand/tail 缺包回退 Triton；premix/sinkhorn 仅在对应 env 门命中时 import，开启前需确保 A5 镜像有包 |
+| `tile_kernels` / `tilelang` / `tilelang.ascend` | `dsv41_tile_kernels.get_tile_kernels_op` | expand/tail 缺包回退 Triton。当前补丁不再包含 FP32 复用与 Decode Sinkhorn 选路 |
 | `torch_npu` / arch35 (`is_npu_arch35()`) | TileKernels loader、DSpark draft mega_mhc、native handoff | arch 不满足时返回 None/不启用 |
 
 ### 2.2 mHC 对其它模块暴露的 capability（duck-typed，无 import）
@@ -103,16 +104,18 @@ mHC 只在运行时探测属性；其它模块合入时需要保留/提供这些
 
 | 状态 | 组件 | 说明 |
 | --- | --- | --- |
-| ✅ 已迁入 worktree，可独立先合 | TileKernels expand/tail、NPU `mega_mhc` 本体、prefill FP32 reuse + TileLang premix、decode fused Sinkhorn、DSpark draft `forward_with_mhc_state`、**MXFP8 handoff 生产者 + 契约 `mxfp8_handoff.py` + capability 探测** | 没有消费者时全部自动 fallback |
-| ⏳ 待对应模块 PR 合入并接消费端 | fused decode QKV、native WQKV prefill、DeepGEMM-Ascend MegaMoE provider、DSpark packed QKV | 它们的 PR 依赖本 PR；合入时按 §3 接入 `take()` |
+| ✅ 当前融合补丁 | TileKernels expand/tail、NPU `mega_mhc` 本体、DSpark draft `forward_with_mhc_state` | NPU 传递 BF16 归一化结果；普通 pre-mix 保持主线分派 |
+| 后续独立 PR | MXFP8 生产者、`mxfp8_handoff.py`、能力探测、专用开关与测试 | 从初版 `2d6b89baf4` 中剥离；不改变主线 CUDA 路径 |
+| 此前移出 | `torch_native` 选择及覆盖、FP32 reuse + TileLang premix、依赖此路径的 Decode fused Sinkhorn、DSpark 入口实现覆盖 | [28 核回归依据](../validation/a5_mhc_post1_20261223.md)；与 native WQKV 的 handoff 接口是两件事 |
+| ⏳ 待对应模块 PR 合入并接消费端 | fused decode QKV、native WQKV prefill、DeepGEMM-Ascend MegaMoE provider、DSpark packed QKV | 复用输入时依赖独立 handoff PR，按 §3 接入 `take()` |
 | ⏳ 随 workspace/MoE 模块 | `fence_before_attn_post` + `wait_prefill_workspace_fence` | 唯一 mHC→其它模块反向依赖 |
 | ✅ 已在 main，无需提 | `#1511` / `#53057` CANN V2 pre-mix | — |
 
-**PR 依赖顺序建议**：先合 mHC handoff 框架/生产者（本 PR 或拆出的 PR），再合 fused QKV / native WQKV / DeepGEMM MegaMoE / DSpark packed 的 PR（它们引用我们的 `mxfp8_handoff`）。如果下游模块 PR 先合，不要复制 `mxfp8_handoff.py`，应从本 PR rebase 或等本 PR 合并后 import。
+**PR 依赖顺序建议**：先合 mHC 融合，再单独合入 MXFP8 handoff 协议和生产者，最后由消费端接入 `take()`。如果消费端模块先合入，先保留原量化路径，等 handoff PR 合入后再 import，不复制 helper。
 
 ## 5. 当前 main `a231` 上缺失的 handoff 消费端模块（对齐用）
 
-> 结论：**真正调用 `take()` 消费 handoff 的代码目前都不在 main `a231` 上**；main 只有 mHC 生产者、`mxfp8_handoff.py` 契约和能力探测。探测不到消费端模块时，`npu_*_handoff_of()` 返回 `None`，自动走原量化路径。
+> 结论：main `a231` 没有 NPU MXFP8 handoff 生产者、协议或 `take()` 消费端。初版迁移补丁 `2d6b89baf4` 仅提供生产者、契约和能力探测，现已从本地融合补丁中移出。下表保留用于后续 handoff PR 的模块对齐。
 > 以下行号均指 1202 分支 `fd5cd0a24d`；main 状态按 `origin/main @ a231680c80` 检查。
 
 ### 5.1 消费点对照表

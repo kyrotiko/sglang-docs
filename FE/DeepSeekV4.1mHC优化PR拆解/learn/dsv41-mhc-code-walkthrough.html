@@ -1,0 +1,4521 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>四条流如何走过 40 层 · DeepSeek V4.1 mHC 代码走读</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #080f1c;
+        --surface: #101d30;
+        --well: #0a1525;
+        --dim: #192b43;
+        --line: #344964;
+        --muted: #b2c4db;
+        --ink: #f0f5ff;
+        --link: #a6d4ff;
+        --focus: #d5eaff;
+        --stream: #338ced;
+        --coeff: #e76624;
+        --job: #00a888;
+        --shadow: 0 14px 38px #02081138;
+        --mono: ui-monospace, Consolas, 'Liberation Mono', monospace;
+        --sans: system-ui, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+        --bg: #f1f5fa;
+        --surface: #fff;
+        --well: #f5f8fc;
+        --dim: #e6eef8;
+        --line: #bdcedf;
+        --muted: #435873;
+        --ink: #10243c;
+        --link: #125291;
+        --focus: #1d4d86;
+        --stream: #257de0;
+        --coeff: #f47230;
+        --job: #00b894;
+        --shadow: 0 12px 32px #2337500c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 16px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.75 var(--sans);
+        overflow-wrap: anywhere;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      ol,
+      figure,
+      pre,
+      dl {
+        margin: 0;
+      }
+      p + p,
+      p + ul,
+      ul + p,
+      pre + p,
+      table + p,
+      details + p {
+        margin-top: 0.8rem;
+      }
+      a {
+        color: var(--link);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+      }
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        accent-color: var(--stream);
+        color: var(--ink);
+        min-width: 0;
+      }
+      button,
+      select,
+      input[type='number'] {
+        background: var(--well);
+        border: 1px solid var(--line);
+        padding: 6px 12px;
+        border-radius: 8px;
+      }
+      button,
+      select,
+      summary,
+      input[type='range'] {
+        cursor: pointer;
+      }
+      button,
+      select {
+        min-height: 38px;
+      }
+      button:hover,
+      select:hover,
+      .nav a:hover {
+        background: var(--dim);
+      }
+      button[aria-pressed='true'],
+      .primary {
+        background: var(--dim);
+        border-color: var(--stream);
+        box-shadow: inset 0 -2px var(--stream);
+        font-weight: 700;
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: auto;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      input[type='range'] {
+        padding: 0;
+        margin: 0;
+        min-height: 30px;
+      }
+      b,
+      strong {
+        font-weight: 690;
+      }
+      code,
+      pre,
+      kbd,
+      .mono {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      code,
+      kbd {
+        font-size: 0.92em;
+        background: var(--well);
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+      kbd {
+        border: 1px solid var(--line);
+      }
+      pre {
+        font-size: 14px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: var(--well);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.35;
+        letter-spacing: -0.025em;
+      }
+      h1 {
+        font-size: clamp(28px, 3.25vw, 44px);
+        margin: 20px 0 8px;
+      }
+      h2 {
+        font-size: clamp(22px, 2.1vw, 30px);
+        margin: 5px 0 16px;
+      }
+      h3 {
+        font-size: 19px;
+        margin: 22px 0 10px;
+      }
+      ul,
+      ol {
+        padding-left: 1.4em;
+      }
+      li + li {
+        margin-top: 6px;
+      }
+      small,
+      .note,
+      .hint,
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.65;
+      }
+      .wrap {
+        max-width: 1296px;
+        padding: 0 28px;
+        margin: auto;
+      }
+      .flex,
+      .mast,
+      .legend,
+      .controls,
+      .chap-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .mast,
+      .chap-head {
+        justify-content: space-between;
+      }
+      .mast {
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-weight: 660;
+      }
+      .logo {
+        width: 28px;
+        height: 24px;
+        background: repeating-linear-gradient(0deg, var(--stream) 0 3px, transparent 3px 7px);
+        transform: skew(-16deg);
+      }
+      .eyebrow,
+      .num {
+        font: 650 13px/1.4 var(--mono);
+        letter-spacing: 0.09em;
+        color: var(--muted);
+      }
+      .lead {
+        font-size: 17px;
+        color: var(--muted);
+        max-width: 94ch;
+      }
+      .card,
+      #player {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        box-shadow: var(--shadow);
+        min-width: 0;
+      }
+      #player {
+        margin: 22px 0 28px;
+        padding: 16px;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .tabs button {
+        font-size: 14px;
+        line-height: 1.4;
+        padding: 10px 2px;
+      }
+      .tabs .num {
+        margin-right: 6px;
+        font-size: 12px;
+      }
+      .theater {
+        display: grid;
+        grid-template-columns: 1.68fr 1fr;
+        gap: 16px;
+        margin-top: 14px;
+      }
+      .screen,
+      .explain,
+      .mini,
+      .callout {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        background: var(--well);
+      }
+      .screen {
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 15px;
+      }
+      .screen .chap-head {
+        gap: 6px;
+      }
+      .legend {
+        font-size: 13px;
+        gap: 14px;
+        color: var(--muted);
+      }
+      .legend span,
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .symbol {
+        width: 12px;
+        height: 12px;
+        display: inline-block;
+        background: var(--stream);
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .weights {
+        background: var(--coeff);
+        border-radius: 1px;
+        transform: rotate(45deg);
+        width: 10px;
+        height: 10px;
+      }
+      .work {
+        background: var(--job);
+        border-radius: 1px;
+      }
+      .explain {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .explain h2 {
+        font-size: 22px;
+        margin: 0;
+      }
+      .explain p {
+        font-size: 15px;
+        line-height: 1.7;
+      }
+      .explain .foot {
+        margin-top: auto;
+      }
+      .state {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        font: 14px/1.55 var(--mono);
+        gap: 4px 16px;
+        border-block: 1px solid var(--line);
+        padding: 10px 0;
+      }
+      .state dt {
+        color: var(--muted);
+      }
+      .state dd {
+        margin: 0;
+      }
+      .statement {
+        font-size: 14px;
+        line-height: 1.55;
+        padding: 9px;
+        background: var(--dim);
+        margin-top: 6px;
+      }
+      .controls {
+        margin-top: 14px;
+        gap: 9px;
+        font-size: 14px;
+      }
+      .controls #play {
+        min-width: 88px;
+      }
+      .controls input {
+        flex: 1;
+        min-width: 130px;
+      }
+      .controls .mono {
+        min-width: 94px;
+        text-align: center;
+      }
+      .controls + div {
+        margin-top: 10px;
+      }
+      .hint {
+        font-size: 13px;
+      }
+      .chip {
+        font: 600 13px/1.6 var(--mono);
+        padding: 3px 8px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+      }
+      .route {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+        font-size: 14px;
+      }
+      .route select {
+        padding: 4px 8px;
+      }
+      #film {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 370px;
+        margin: auto;
+        overflow: visible;
+        font-family: var(--sans);
+      }
+      #film text {
+        fill: var(--ink);
+        font-size: 21px;
+        font-weight: 650;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      #film .sub {
+        font: 17px var(--mono);
+        fill: var(--muted);
+      }
+      #film .small {
+        font-size: 17px;
+        font-weight: 550;
+      }
+      #film .frame {
+        fill: var(--well);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      #film .flow {
+        fill: none;
+        stroke: var(--line);
+        stroke-width: 2.6;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      #film .beam {
+        fill: none;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #film .cargo {
+        stroke: var(--surface);
+        stroke-width: 2;
+      }
+      #film .lit > .frame {
+        stroke: var(--tone);
+        stroke-width: 3;
+        fill: var(--dim);
+      }
+      #film .zone {
+        fill: none;
+        stroke: var(--job);
+        stroke-width: 2.5;
+        stroke-dasharray: 9 6;
+      }
+      #film .matrix {
+        stroke: var(--line);
+        stroke-width: 1.5;
+        fill: var(--dim);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 205px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+      .nav {
+        position: sticky;
+        top: 20px;
+        display: grid;
+        gap: 3px;
+        font-size: 14px;
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+      }
+      .nav a {
+        color: var(--muted);
+        display: block;
+        text-decoration: none;
+        padding: 7px 12px;
+        border-left: 2px solid var(--line);
+      }
+      .nav a[aria-current] {
+        color: var(--ink);
+        border-color: var(--stream);
+        background: var(--dim);
+      }
+      .nav .eyebrow {
+        padding: 9px 12px;
+      }
+      .nav a:last-child {
+        margin-top: 8px;
+      }
+      .content {
+        display: grid;
+        gap: 20px;
+        min-width: 0;
+      }
+      .card {
+        padding: clamp(18px, 2.5vw, 34px);
+      }
+      .duo {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin: 16px 0;
+      }
+      .mini h3 {
+        margin: 0 0 9px;
+      }
+      .mini p {
+        font-size: 15px;
+      }
+      .callout {
+        border-left: 4px solid var(--stream);
+        margin-top: 18px;
+      }
+      .callout p {
+        font-size: 15px;
+      }
+      .eq {
+        font: 15px/1.8 var(--mono);
+        letter-spacing: -0.015em;
+      }
+      .tx {
+        overflow-x: auto;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        margin: 14px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        line-height: 1.65;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 10px 12px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--dim);
+        font-weight: 620;
+      }
+      tr + tr,
+      tbody {
+        border-top: 1px solid var(--line);
+      }
+      .nums th,
+      .nums td {
+        text-align: right;
+      }
+      .nums td:first-child,
+      .nums th:first-child {
+        text-align: left;
+      }
+      .jump {
+        font-size: 14px;
+        padding: 5px 10px;
+      }
+      .chain {
+        display: flex;
+        align-items: stretch;
+        gap: 16px;
+        margin: 16px 0 12px;
+      }
+      .chain > * {
+        flex: 1;
+        position: relative;
+        line-height: 1.5;
+        text-align: center;
+        padding: 14px 4px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        font-size: 15px;
+      }
+      .chain > :not(:last-child)::after {
+        content: '→';
+        position: absolute;
+        left: 100%;
+        width: 16px;
+        top: calc(50% - 12px);
+        color: var(--muted);
+      }
+      .chain b,
+      .chain small {
+        display: block;
+      }
+      .chain .fuse {
+        border: 2px dashed var(--job);
+        background: var(--well);
+      }
+      .chain .split {
+        border-bottom: 3px solid var(--stream);
+      }
+      .inputs {
+        display: grid;
+        grid-template-columns: 80px repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        align-items: center;
+        text-align: center;
+        font-size: 14px;
+      }
+      .inputs input {
+        width: 100%;
+        text-align: center;
+        padding: 6px 2px;
+        font: 15px/1.8 var(--mono);
+      }
+      .inputs label {
+        font-size: 13px;
+        text-align: left;
+      }
+      .calc {
+        display: grid;
+        gap: 11px;
+        margin: 14px 0;
+      }
+      .calc output {
+        font: 15px/1.65 var(--mono);
+        display: block;
+      }
+      .calc b {
+        display: block;
+        font-size: 14px;
+        margin-bottom: 2px;
+      }
+      .calc > div {
+        border-left: 3px solid var(--coeff);
+        padding: 4px 12px;
+      }
+      .calc > div + div {
+        border-color: var(--stream);
+      }
+      .calc > div:last-child {
+        border-color: var(--job);
+      }
+      .matrix-table td,
+      .matrix-table th {
+        text-align: center;
+        padding: 6px 3px;
+      }
+      .matrix-table button {
+        min-height: 34px;
+        font-size: 13px;
+        padding: 4px;
+        width: 100%;
+      }
+      .matrix-table .col {
+        background: var(--dim);
+        font-weight: 700;
+        box-shadow: inset 3px 0 var(--coeff);
+      }
+      .criteria {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 12px;
+        border-radius: 10px;
+        background: var(--well);
+        margin: 16px 0;
+        font-size: 14px;
+      }
+      .criteria select {
+        max-width: 100%;
+        padding: 5px;
+      }
+      .criteria label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .counts {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px 0;
+      }
+      .counts span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .counts b {
+        font: 650 28px/1.4 var(--mono);
+        color: var(--ink);
+      }
+      .layers {
+        display: grid;
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        gap: 7px;
+        margin: 16px 0;
+      }
+      .layer {
+        padding: 6px 3px;
+        font: 16px/1.6 var(--mono);
+        position: relative;
+      }
+      .layer .marks {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+      }
+      .marks i {
+        font: 600 13px/20px var(--sans);
+        width: 24px;
+        border-bottom: 3px solid var(--job);
+        font-style: normal;
+      }
+      .marks .stop {
+        border-bottom: 3px dashed var(--coeff);
+      }
+      .marks .step {
+        border-bottom: 3px dotted var(--muted);
+      }
+      .layer[aria-pressed='true'] {
+        outline: 2px solid var(--stream);
+        outline-offset: 1px;
+        box-shadow: none;
+      }
+      .layer-detail {
+        font-size: 15px;
+        line-height: 1.75;
+      }
+      .layer-detail strong {
+        display: block;
+        font-size: 18px;
+        margin-bottom: 4px;
+      }
+      .layer-detail ul {
+        margin-top: 6px;
+      }
+      .bar-row {
+        display: grid;
+        grid-template-columns: 90px 1fr 118px;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        padding: 10px 0;
+      }
+      .track {
+        height: 15px;
+        border-left: 1px solid var(--muted);
+        background: repeating-linear-gradient(
+          to right,
+          transparent 0,
+          transparent calc(25% - 1px),
+          var(--line) calc(25% - 1px),
+          var(--line) 25%
+        );
+      }
+      .bar {
+        display: block;
+        height: 100%;
+        background: var(--stream);
+        border-radius: 0 4px 4px 0;
+      }
+      .bar-row:nth-child(2) .bar {
+        background:
+          repeating-linear-gradient(135deg, transparent 0 4px, var(--well) 4px 6px), var(--coeff);
+      }
+      .bar-row .mono {
+        text-align: right;
+      }
+      .bar-row:hover,
+      .bar-row:focus-visible {
+        background: var(--dim);
+      }
+      .axis {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 128px 0 100px;
+        color: var(--muted);
+        font: 12px var(--mono);
+      }
+      .hover-tip {
+        position: fixed;
+        z-index: 3;
+        max-width: min(310px, 90vw);
+        background: var(--well);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 14px;
+        box-shadow: var(--shadow);
+        pointer-events: none;
+      }
+      details {
+        margin: 16px 0 0;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      summary {
+        font-weight: 600;
+      }
+      details[open] > summary {
+        margin-bottom: 10px;
+      }
+      figure + figure {
+        margin-top: 18px;
+      }
+      figure img {
+        width: 100%;
+        height: auto;
+        display: block;
+        background: #1f2228;
+        border-radius: 5px;
+        margin-bottom: 4px;
+      }
+      .shots {
+        overflow: auto;
+      }
+      .shots img {
+        min-width: 680px;
+      }
+      .qa {
+        border: none;
+        padding: 0;
+        margin: 20px 0 0;
+        min-width: 0;
+      }
+      .qa legend {
+        font-weight: 670;
+        margin-bottom: 7px;
+      }
+      .qa .answer {
+        margin-top: 9px;
+        font-size: 15px;
+      }
+      .source-grid {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 16px;
+        margin-top: 18px;
+      }
+      .source-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 510px;
+        overflow: auto;
+        padding: 3px;
+      }
+      .source-nav button {
+        font-size: 14px;
+        text-align: left;
+        padding: 6px 9px;
+      }
+      .source-pane {
+        min-width: 0;
+      }
+      .source-pane pre {
+        padding: 10px 0;
+        overflow: auto;
+        max-height: 426px;
+        white-space: pre;
+        font-size: 13px;
+      }
+      .src-line {
+        display: block;
+        min-width: max-content;
+        padding-right: 16px;
+      }
+      .src-line:hover {
+        background: var(--dim);
+      }
+      .ln {
+        display: inline-block;
+        text-align: right;
+        width: 52px;
+        color: var(--muted);
+        margin-right: 14px;
+        user-select: none;
+        border-right: 1px solid var(--line);
+        padding-right: 10px;
+      }
+      .source-pane h3 {
+        margin: 0 0 8px;
+      }
+      .source-pane p {
+        margin-bottom: 10px;
+      }
+      .source-pane .mono {
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .source-pane .flex {
+        margin-top: 10px;
+      }
+      footer {
+        padding: 24px 0 48px;
+      }
+      noscript {
+        display: block;
+        padding: 15px;
+      }
+      @media (max-width: 1080px) {
+        .wrap {
+          padding: 0 20px;
+        }
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 14px;
+        }
+        .nav {
+          position: static;
+          display: flex;
+          flex-wrap: wrap;
+        }
+        .nav .eyebrow {
+          display: none;
+        }
+        .nav a,
+        .nav a:last-child {
+          margin: 0;
+          padding: 4px 10px;
+        }
+        .theater {
+          grid-template-columns: 1.4fr 1fr;
+        }
+        .screen {
+          padding: 10px;
+        }
+        .tabs .num {
+          display: block;
+          margin: 0 0 4px;
+        }
+        .card {
+          padding: 22px;
+        }
+      }
+      @media (max-width: 860px) {
+        .theater {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .tabs {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .tabs .num {
+          display: inline;
+          margin-right: 5px;
+        }
+        .explain {
+          display: grid;
+          grid-template-columns: 1.2fr 1fr;
+        }
+        .explain > .eyebrow,
+        .explain h2,
+        .explain > .foot {
+          grid-column: 1/-1;
+        }
+        .controls .mono {
+          min-width: 80px;
+        }
+        .controls {
+          gap: 7px;
+        }
+        .duo {
+          grid-template-columns: 1fr;
+        }
+        .layer {
+          font-size: 15px;
+        }
+        .marks i {
+          width: 18px;
+        }
+        .chain {
+          gap: 13px;
+        }
+        .chain > * {
+          font-size: 14px;
+        }
+        .chain small {
+          font-size: 12px;
+        }
+        .source-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .source-nav {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          max-height: none;
+        }
+        .source-nav button {
+          font-size: 13px;
+        }
+        .layer-detail {
+          font-size: 14px;
+        }
+        .source-pane pre {
+          max-height: 360px;
+        }
+      }
+      @media (max-width: 630px) {
+        body {
+          font-size: 15px;
+        }
+        .wrap {
+          padding: 0 12px;
+        }
+        .mast {
+          font-size: 13px;
+          padding: 12px 0;
+        }
+        .mast .flex {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .brand {
+          font-size: 14px;
+        }
+        .lead {
+          font-size: 15px;
+        }
+        #player {
+          padding: 8px;
+          margin: 16px 0;
+        }
+        .tabs {
+          gap: 4px;
+        }
+        .tabs button {
+          font-size: 13px;
+          padding: 6px 1px;
+        }
+        .tabs .num {
+          display: none;
+        }
+        .theater {
+          margin-top: 8px;
+          gap: 6px;
+        }
+        .screen {
+          padding: 8px 4px;
+        }
+        .screen .chap-head {
+          padding: 0 4px;
+        }
+        .legend {
+          font-size: 12px;
+          gap: 10px;
+        }
+        .screen .chip {
+          font-size: 11px;
+        }
+        .explain {
+          display: flex;
+          gap: 9px;
+          padding: 13px;
+        }
+        .explain h2 {
+          font-size: 19px;
+        }
+        .explain p,
+        .statement,
+        .state {
+          font-size: 14px;
+        }
+        .controls {
+          display: grid;
+          grid-template-columns: minmax(34px, 1fr) 1.6fr minmax(34px, 1fr) 64px 54px;
+          gap: 4px;
+          margin-top: 6px;
+        }
+        .controls input {
+          grid-column: 1 / 4;
+          grid-row: 1;
+          width: 100%;
+          min-width: 0;
+        }
+        .controls .mono {
+          grid-column: 4 / 6;
+          grid-row: 1;
+        }
+        .controls button,
+        .controls select {
+          font-size: 13px;
+          padding: 5px 2px;
+        }
+        .controls #play {
+          min-width: 0;
+        }
+        .controls #prev,
+        .controls #next {
+          font-size: 0;
+        }
+        .controls #prev::after,
+        .controls #next::after {
+          content: '←';
+          font-size: 19px;
+          line-height: 1;
+        }
+        .controls #next::after {
+          content: '→';
+        }
+        .controls + div {
+          padding: 3px;
+        }
+        .controls + div .hint {
+          font-size: 12px;
+        }
+        .nav {
+          flex-wrap: nowrap;
+          overflow: auto;
+          white-space: nowrap;
+        }
+        .card {
+          padding: 16px 13px;
+        }
+        .content {
+          gap: 14px;
+        }
+        .layers {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .marks i {
+          width: 21px;
+        }
+        .counts {
+          grid-template-columns: 1fr 1fr;
+        }
+        .criteria {
+          align-items: stretch;
+          flex-direction: column;
+        }
+        .criteria label {
+          justify-content: space-between;
+        }
+        .criteria select {
+          max-width: 75%;
+        }
+        .mini {
+          padding: 12px;
+        }
+        .inputs {
+          grid-template-columns: 56px repeat(4, minmax(0, 1fr));
+          gap: 4px;
+        }
+        .inputs input {
+          font-size: 13px;
+          appearance: textfield;
+        }
+        .inputs input::-webkit-inner-spin-button {
+          display: none;
+        }
+        .chain {
+          flex-direction: column;
+          gap: 18px;
+        }
+        .chain > * {
+          padding: 8px;
+        }
+        .chain b,
+        .chain small {
+          display: inline;
+        }
+        .chain small {
+          margin-left: 6px;
+        }
+        .chain > :not(:last-child)::after {
+          content: '↓';
+          top: 100%;
+          left: calc(50% - 8px);
+        }
+        .tx th,
+        .tx td {
+          padding: 8px 6px;
+          font-size: 13px;
+        }
+        .matrix-table td,
+        .matrix-table th {
+          padding: 4px 2px;
+        }
+        .callout {
+          padding: 12px;
+        }
+        .bar-row {
+          grid-template-columns: 64px 1fr 80px;
+          font-size: 12px;
+          gap: 5px;
+        }
+        .axis {
+          margin: 0 85px 0 69px;
+          font-size: 11px;
+        }
+        .source-nav {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          max-height: 184px;
+        }
+        .source-pane pre {
+          font-size: 12px;
+        }
+        .ln {
+          width: 42px;
+          margin-right: 8px;
+        }
+        .eq,
+        pre {
+          font-size: 13px;
+        }
+        .chip {
+          font-size: 12px;
+        }
+        .qa button {
+          font-size: 14px;
+        }
+        .tx .nums {
+          min-width: 524px;
+        }
+        details {
+          padding: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      @media (forced-colors: active) {
+        .bar {
+          background: CanvasText !important;
+          forced-color-adjust: none;
+        }
+        .bar-row:nth-child(2) .bar {
+          background: repeating-linear-gradient(135deg, CanvasText 0 4px, Canvas 4px 6px) !important;
+        }
+        #film .frame,
+        #film .flow,
+        #film .zone {
+          stroke: CanvasText;
+        }
+        #film text {
+          fill: CanvasText;
+        }
+        button[aria-pressed='true'] {
+          outline: 2px solid Highlight;
+        }
+      }
+      @media print {
+        .nav,
+        .controls,
+        .mast,
+        .tabs,
+        .route,
+        .jump,
+        .source-nav {
+          display: none;
+        }
+        .layout,
+        .theater,
+        .content,
+        .source-grid {
+          display: block;
+        }
+        .card,
+        #player {
+          box-shadow: none;
+          margin: 12px 0;
+          break-inside: avoid;
+        }
+        body {
+          print-color-adjust: exact;
+        }
+        .shots img {
+          min-width: 0;
+        }
+      }
+      .axis {
+        position: relative;
+        height: 18px;
+      }
+      .axis span {
+        position: absolute;
+        left: calc(var(--tick) * 25%);
+        transform: translateX(-50%);
+      }
+      .axis span:first-child {
+        transform: none;
+      }
+      .axis span:last-child {
+        white-space: nowrap;
+        transform: translateX(-85%);
+      }
+      #sourceText {
+        position: relative;
+      }
+      .source-nav {
+        position: relative;
+      }
+      .src-line:empty {
+        height: 1.7em;
+      }
+      .mini > .flex + .note {
+        margin-top: 10px;
+      }
+      h1 {
+        text-wrap: balance;
+      }
+      .screen .legend {
+        margin-top: 7px;
+      }
+      @media (max-width: 860px) {
+        #player {
+          display: flex;
+          flex-direction: column;
+        }
+        .theater {
+          display: contents;
+        }
+        .screen {
+          margin-top: 9px;
+        }
+        .explain {
+          order: 4;
+          margin-top: 10px;
+        }
+        .controls + div .hint {
+          display: none;
+        }
+        .controls + div {
+          justify-content: center;
+        }
+        .screen .legend {
+          justify-content: center;
+        }
+        #film {
+          max-height: 340px;
+        }
+      }
+      @media (max-width: 630px) {
+        .tabs button {
+          font-size: 12px;
+        }
+        .lead {
+          font-size: 14px;
+        }
+        h1 {
+          font-size: clamp(21px, 6.1vw, 27px);
+          margin: 14px 0 6px;
+        }
+        .screen .legend {
+          margin-top: 4px;
+        }
+        .mast {
+          padding: 8px 0;
+        }
+        .mast .flex button {
+          min-height: 30px;
+          padding: 3px 8px;
+        }
+        .route select {
+          min-height: 32px;
+        }
+        .card .axis span:last-child {
+          transform: translateX(-62%);
+        }
+        .brand {
+          font-size: 13px;
+        }
+        .tabs button {
+          min-height: 34px;
+        }
+        .controls + div {
+          margin-top: 6px;
+        }
+      }
+      @media (min-width: 1081px) and (max-height: 820px) {
+        .mast {
+          padding: 9px 0;
+        }
+        h1 {
+          margin: 12px 0 5px;
+          font-size: 34px;
+        }
+        #player {
+          margin-top: 14px;
+          padding: 12px;
+        }
+        .explain {
+          gap: 8px;
+          padding: 12px;
+        }
+        .theater {
+          margin-top: 10px;
+        }
+        .controls {
+          margin-top: 10px;
+        }
+        .controls + div {
+          margin-top: 6px;
+        }
+        #film {
+          max-height: 300px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header id="top">
+        <div class="mast">
+          <div class="brand">
+            <span class="logo" aria-hidden="true"></span>SGLang　/　DeepSeek V4.1　/　Ascend 950
+          </div>
+          <div class="flex">
+            <a href="../design/code_walkthrough.md">文字走读 ↗</a><a href="#source">离线源码</a
+            ><button id="theme">浅色模式</button>
+          </div>
+        </div>
+        <h1>四条残差流，怎样走过 40 层？</h1>
+        <p class="lead">
+          跟着一个 token 看四流如何合成单流，找出 77 次 Mega-mHC 融合和两处 Engram 断点。
+        </p>
+      </header>
+      <noscript
+        >请在浏览器中启用 JavaScript 使用离线动画。也可以直接阅读<a href="../design/code_walkthrough.md"
+          >完整文字走读</a
+        >。</noscript
+      >
+      <section id="player" tabindex="0" aria-label="八幕代码动画。方向键切幕，空格播放或暂停">
+        <div id="tabs" class="tabs" role="group" aria-label="跳到指定一幕"></div>
+        <div class="theater">
+          <div class="screen">
+            <div class="chap-head">
+              <span id="where" class="chip"></span><span class="hint">示意动画 · 时长不代表性能</span>
+            </div>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              id="film"
+              viewBox="0 0 680 320"
+              role="img"
+              aria-labelledby="film-title film-desc"
+            >
+              <title id="film-title"></title>
+              <desc id="film-desc"></desc>
+              <g id="drawing"></g>
+            </svg>
+            <div class="legend">
+              <span><i class="symbol"></i>残差与特征</span
+              ><span><i class="symbol weights"></i>混合系数</span
+              ><span><i class="symbol work"></i>计算与复用</span>
+            </div>
+          </div>
+          <div class="explain">
+            <div class="eyebrow" id="chapter"></div>
+            <h2 id="scene-title"></h2>
+            <p id="story"></p>
+            <dl class="state" id="state"></dl>
+            <div class="foot">
+              <a class="mono hint" id="line" href="#source"></a>
+              <pre class="statement" id="statement"></pre>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <button id="prev" aria-label="上一幕">← 上一幕</button
+          ><button class="primary" id="play">▶ 播放</button
+          ><button id="next" aria-label="下一幕">下一幕 →</button
+          ><input
+            type="range"
+            min="0"
+            max="64000"
+            step="50"
+            value="0"
+            id="scrub"
+            aria-label="动画进度"
+          /><span class="mono" id="clock"></span
+          ><select id="speed" aria-label="播放速度">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option></select
+          ><button id="rewind" aria-label="回到开头">↺ 重播</button>
+        </div>
+        <div class="chap-head">
+          <label class="route"
+            >演示路径
+            <select id="mode" aria-label="演示设备">
+              <option value="32">32 核 · 可融合</option>
+              <option value="28">28 核 · 分步</option>
+            </select></label
+          ><span class="hint" id="keyboard"
+            ><kbd>←</kbd> <kbd>→</kbd> 切幕　<kbd>空格</kbd> 播放或暂停　点击源码行查看上下文</span
+          >
+        </div>
+      </section>
+      <div class="layout">
+        <nav class="nav" aria-label="章节索引">
+          <span class="eyebrow">阅读路线</span><a href="#player">↑ 返回动画</a
+          ><a href="#basics">01　认清四条流</a><a href="#seam">02　对照两条路径</a
+          ><a href="#lab">03　手算一次写回</a><a href="#map">04　逐层数出 77 次</a
+          ><a href="#gates">05　判断能否融合</a><a href="#lifetime">06　状态与草稿模型</a
+          ><a href="#profile">07　读实机数据</a><a href="#quiz">08　动手自测</a
+          ><a href="#source">09　查源码原文</a><a href="../README.md">特性总览 ↗</a>
+        </nav>
+        <main class="content">
+          <section class="card" id="basics">
+            <span class="eyebrow">01 / 一次前向</span>
+            <h2>一个 token 在每个子层前取出一条向量</h2>
+            <p>
+              一次 <code>forward</code> 指模型对当前一批输入做一次前向计算。提示词可能分块处理，生成新
+              token 又会跑新的前向。下图只数其中一次。<b>T</b> 是本次处理的行数，一行对应一个 token。<b
+                >H</b
+              >
+              是一行的特征数，本例为 5120。
+            </p>
+            <div class="chain">
+              <div><b>入口 × 1</b><small>一条向量 → 四条</small></div>
+              <div><b>Attention × 40</b><small>读取上下文</small></div>
+              <div><b>MoE × 40</b><small>专家变换特征</small></div>
+              <div><b>出口 × 1</b><small>四条 → 一条</small></div>
+            </div>
+            <p class="note">
+              中间两项按层交替。A0 → M0 → A1 → M1 → … → A39 → M39。A 代表 Attention，M
+              代表本模型的前馈子层 FFN，由 MoE 执行。编号从 0 开始。
+            </p>
+            <h3>普通残差做加法，mHC 还允许旧流相互混合</h3>
+            <p>
+              残差让旧信息在子层处理之后仍然保留。普通做法把旧向量与新输出相加。mHC 在这里为同一个 token
+              保留四条向量。进入每个子层时，把四条流按权重合成一条，做 RMSNorm
+              归一化后交给子层。子层算完，再把输出分别写回四条流。
+            </p>
+            <div class="tx">
+              <table>
+                <thead>
+                  <tr>
+                    <th>变量</th>
+                    <th>每行有多少</th>
+                    <th>从哪里来，到哪里去</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>R，四流残差</td>
+                    <td>4 × 5120</td>
+                    <td>入口复制同一行，之后每次 post 更新，始终保留四流。</td>
+                  </tr>
+                  <tr>
+                    <td>pre</td>
+                    <td>4 个数</td>
+                    <td>上一个子层算好，给这次合流使用。第一个子层取第 0 条流。</td>
+                  </tr>
+                  <tr>
+                    <td>post</td>
+                    <td>4 个数</td>
+                    <td>本次产生，把当前子层输出按不同系数加到各条新流。</td>
+                  </tr>
+                  <tr>
+                    <td>comb</td>
+                    <td>4 × 4</td>
+                    <td>本次产生。第 j 行第 k 列决定旧流 j 对新流 k 的贡献。</td>
+                  </tr>
+                  <tr>
+                    <td>x 和 y</td>
+                    <td>各 5120</td>
+                    <td>单流输入 x 经 Attention 或 MoE 变成单流输出 y。</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <details>
+              <summary>为什么一行要预测 24 个数？Sinkhorn 在做什么？</summary>
+              <p>
+                把 4×5120 个特征排成一行，用形状为 [24,20480] 的 <code>fn</code> 投影，结合归一化、3
+                个缩放量 <code>scale</code> 与 24 个偏置 <code>base</code>，生成 4 个 pre、4 个 post 和 16
+                个 comb 分量。权重由模型加载，系数随每行残差变化。Attention 和 FFN 各有一组权重。
+              </p>
+              <p>
+                Sinkhorn 反复按行、按列归一化非负矩阵，让 comb 的每行、每列和接近 1。本配置迭代 20 次。pre
+                权重没有这个行列约束。RMSNorm 作用于合流后的 5120
+                个特征，用均方根调整幅度，再乘学习到的权重。
+              </p>
+              <p>
+                <a data-src="params" href="#source">看参数形状</a>　<a data-src="bindhc" href="#source"
+                  >看 A / M 的参数绑定</a
+                >
+              </p>
+            </details>
+            <div class="callout">
+              <b>阅读范围</b>
+              <p>
+                本页按 2026-12-25 本地移除 NPU MXFP8 handoff 后的 8 文件补丁讲解，基线
+                <code>ec69c20498</code>。普通 pre-mix 保留主线默认选择。12 月 24
+                日的性能样本单独标明版本。<a href="../analysis/mhc_dependency_visual.html"
+                  >1202 分支的 handoff 依赖动画</a
+                >供后续独立方案参考。
+              </p>
+            </div>
+          </section>
+          <section class="card" id="seam">
+            <span class="eyebrow">02 / A0 → M0</span>
+            <h2>在 A0 的出口，提前准备 M0 的入口</h2>
+            <p>
+              边界指一个子层算完到下一个子层开始之间的工作。看下面两排，固定两端的 Attention 和
+              MoE，只改变中间的执行顺序。每次 kernel 调用对应设备上的一次内核执行。
+            </p>
+            <h3>分步执行 · 三次边界调用</h3>
+            <div class="chain">
+              <div><b>A0</b><small>输出 y</small></div>
+              <div class="split"><b>① post</b><small>更新四流</small></div>
+              <div class="split"><b>② pre</b><small>合流 + 算 M0 系数</small></div>
+              <div class="split"><b>③ RMSNorm</b><small>归一化单流</small></div>
+              <div><b>M0</b><small>读取 x</small></div>
+            </div>
+            <h3>融合执行 · 一次边界调用</h3>
+            <div class="chain">
+              <div><b>A0</b><small>输出 y</small></div>
+              <div class="fuse" style="flex: 3.35">
+                <b>① Mega-mHC</b><small>A0 写回 + M0 合流、预测系数和归一化</small>
+              </div>
+              <div><b>M0</b><small>读取 x</small></div>
+            </div>
+            <p>
+              计算顺序受数据依赖约束。先根据 A0 的 <code>post</code> 和
+              <code>comb</code> 更新残差，再从新残差准备
+              M0。合并设备调用可以少启动内核，减少中间结果的来回读写。四条新流仍要保留，方便 M0
+              算完后写回。
+            </p>
+            <div class="duo">
+              <div class="mini">
+                <h3>谁提供流权重？</h3>
+                <p>
+                  <code>shifted_prev_mix</code> 收到 A0 的 <code>pre</code>。它决定四条新流如何合成 M0
+                  的输入。调用者的输出 <code>y</code> 在封装里名为 <code>x</code>。
+                </p>
+                <p><a href="#source" data-src="kernel">核对内核实参</a></p>
+              </div>
+              <div class="mini">
+                <h3>谁提供下一组参数？</h3>
+                <p>
+                  <code>next.hc</code> 指向 M0 的 <code>ffn_hc</code>。用它的 fn、scale、base 预测 M0
+                  的系数，使用 <code>post_attention_layernorm</code> 的权重做归一化。
+                </p>
+                <p><a href="#source" data-src="boundary">核对边界构造</a></p>
+              </div>
+            </div>
+            <pre>return HcState(updated, pre, HcNormed(normalized), stats)</pre>
+            <p>
+              此时 <code>pre</code> 来自 A0，<code>stats[0]</code> 来自 M0。后者要留到 M0
+              算完，才会用来准备下一个输入。<code>combine()</code> 遇到
+              <code>HcNormed</code> 就取出已有单流，<code>_compute_triplet()</code>
+              遇到现成系数就直接复用。
+            </p>
+            <div class="flex" style="margin-top: 14px">
+              <button class="jump" data-demo="32">回放融合边界 ↗</button
+              ><button class="jump" data-demo="28">回放分步边界 ↗</button
+              ><a href="#source" data-src="reuse">看复用判断</a>
+            </div>
+          </section>
+          <section class="card" id="lab">
+            <span class="eyebrow">03 / 可编辑算例</span>
+            <h2>换一组 pre，结果会差多少？</h2>
+            <p>
+              取中间子层的一行、一个特征通道。下面都是教学数值，子层输出 y 和各组系数已给定。真实 RMSNorm
+              要用完整一行，所以这里只算归一化之前的值。改动任意输入，或点矩阵列头追踪某一条新流。
+            </p>
+            <div class="duo">
+              <div class="mini">
+                <h3>① 合流用上一组 pre</h3>
+                <div id="inputs" class="inputs"></div>
+                <div class="flex" style="margin-top: 14px">
+                  <button id="first" class="jump">模拟首流选择器</button
+                  ><button id="reset" class="jump">恢复算例</button>
+                </div>
+                <p class="note">只替换选择器，保留不同流值便于比较。入口真正展开时四条流相同。</p>
+              </div>
+              <div class="mini">
+                <h3>② 写回取 comb 的一列</h3>
+                <div class="tx">
+                  <table
+                    class="matrix-table"
+                    id="matrix"
+                    aria-label="旧流为行，新流为列。选择列标题高亮贡献来源"
+                  ></table>
+                </div>
+                <p class="note">
+                  按旧流 j 取 <code>comb[j,k]</code>。矩阵特意选成不对称，方便与反方向对比。
+                </p>
+              </div>
+            </div>
+            <div id="calc" class="calc" aria-live="polite"></div>
+            <p>
+              <a href="#source" data-src="post">对照 post_torch 里的 transpose(1, 2)</a
+              >。这是理解公式的参考实现，950 的普通写回调用 CANN 算子。
+            </p>
+          </section>
+          <section class="card" id="map">
+            <span class="eyebrow">04 / Flash-1017 · 0 到 39 层</span>
+            <h2>沿着 80 个子层，找出两处断点</h2>
+            <p>
+              每格上方是层号，下面左边表示本层 A→M，右边表示从本层 M 走向下一层 A。点选 0、1、13、14、39
+              层，比较断点的前后。切换设备会同时更新顶部动画。
+            </p>
+            <div class="criteria">
+              <label
+                >设备
+                <select id="mapMode">
+                  <option value="32">32 核</option>
+                  <option value="28">28 核</option>
+                </select></label
+              ><label
+                >全模型条件
+                <select id="block">
+                  <option value="ok">其余条件满足</option>
+                  <option value="missing">缺少 Mega 算子</option>
+                  <option value="cp">开启 CP Prefill</option>
+                  <option value="norm">所有 norm 均不兼容</option>
+                  <option value="invariant">开启批次不变模式</option>
+                </select></label
+              ><button class="jump" id="defaults">恢复 32 核样例</button>
+            </div>
+            <p class="note" id="mapNote"></p>
+            <div id="counts" class="counts" aria-live="polite"></div>
+            <div class="legend">
+              <span><i class="symbol work"></i>融 · Mega</span
+              ><span><i class="symbol weights"></i>断 · Engram</span><span>尾 · 模型末尾</span
+              ><span>分 · 普通分步</span>
+            </div>
+            <div class="layers" id="layers" role="group" aria-label="选择一层，查看入口与两个出口"></div>
+            <div class="mini layer-detail" id="detail" aria-live="polite"></div>
+            <h3>再从连续区间算一遍</h3>
+            <p>
+              Engram 会在 A1、A14 前查取额外信息，改写残差。若在 M0、M13
+              末尾就预测下一组系数，读到的还是改写前的值。<code>bind_next</code> 在这两处断开后继，<code
+                >with_residual</code
+              >
+              只把上一组 pre 带到新残差上。
+            </p>
+            <div class="tx">
+              <table>
+                <thead>
+                  <tr>
+                    <th>可连续处理的区间</th>
+                    <th>子层</th>
+                    <th>最多融合</th>
+                    <th>普通 pre / norm</th>
+                    <th>普通 post</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>第 0 层</td>
+                    <td>2</td>
+                    <td>1</td>
+                    <td>A0</td>
+                    <td>M0</td>
+                  </tr>
+                  <tr>
+                    <td>第 1～13 层</td>
+                    <td>26</td>
+                    <td>25</td>
+                    <td>A1</td>
+                    <td>M13</td>
+                  </tr>
+                  <tr>
+                    <td>第 14～39 层</td>
+                    <td>52</td>
+                    <td>51</td>
+                    <td>A14</td>
+                    <td>M39</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              每段有 n 个子层，就有 n−1 个相邻边界。总共 <b>1 + 25 + 51 = 77</b>，也就是 40 个层内边界加
+              39 个跨层边界，减去两个 Engram 断点。M39 一开始就没有后继。
+            </p>
+            <p>
+              <a data-src="link" href="#source">看 bind_next</a>　<a data-src="engram" href="#source"
+                >看 Engram 改写</a
+              >　<a data-src="state" href="#source">看 with_residual</a>
+            </p>
+          </section>
+          <section class="card" id="gates">
+            <span class="eyebrow">05 / 选路实验</span>
+            <h2>32 核、2048 行，各自管哪一步？</h2>
+            <p>
+              改变本次行数和首尾算子可用性，观察三处独立判断。设备和模型条件沿用<a href="#map"
+                >上面的地图</a
+              >。以下固定使用 arch35、4 流、H=5120、连续 BF16、shifted 模式、存在 last_pre，示例边界为 A0
+              → M0。
+            </p>
+            <div class="criteria">
+              <label
+                >行数 T
+                <select id="rows">
+                  <option>8</option>
+                  <option>2047</option>
+                  <option>2048</option>
+                  <option selected>6558</option>
+                  <option>13184</option>
+                </select></label
+              ><label><input type="checkbox" id="tile" checked />两个 TileKernels 均可用</label
+              ><label><input type="checkbox" id="extend" checked />本步为 extend</label>
+            </div>
+            <div class="mini" id="decision" aria-live="polite"></div>
+            <div class="tx">
+              <table>
+                <thead>
+                  <tr>
+                    <th>位置</th>
+                    <th>源码检查</th>
+                    <th>回退路径</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><a data-src="expand" href="#source">入口 expand</a></td>
+                    <td>NPU、shifted、4 流、T ≥ 2048、BF16、末维为 128 的倍数、连续、可取到算子。</td>
+                    <td>hc_broadcast</td>
+                  </tr>
+                  <tr>
+                    <td><a data-src="gate" href="#source">Mega 能力</a></td>
+                    <td>
+                      关闭上下文并行预填和批次不变模式，4 流、H=5120、arch35、DeepGEMM 算子可调用且报告 32
+                      个 AI 核。
+                    </td>
+                    <td>普通 post，下一步 pre_with_stats + norm</td>
+                  </tr>
+                  <tr>
+                    <td><a data-src="norm" href="#source">边界布局</a></td>
+                    <td>
+                      有 next 和 next.hc，行数大于 0。下一组 norm 不提前 cast，无方差尺寸覆盖，权重为连续
+                      BF16 [5120]。
+                    </td>
+                    <td>这个边界分步执行</td>
+                  </tr>
+                  <tr>
+                    <td><a data-src="tail" href="#source">出口 tail</a></td>
+                    <td>NPU、shifted、4 流、T &gt; 0、连续 BF16、有 last_pre 和对应算子。</td>
+                    <td>mhc_combine</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              CP Prefill 把同一段上下文拆给多卡处理。批次不变模式要求组批变化不改变结果。当前 NPU
+              分支写的是 <code>next.extend or _is_npu</code>，Decode 也可进入能力检查。算子包本身对 28
+              核的非空调用有约束。
+            </p>
+            <p>
+              首尾通过 <a data-src="tile" href="#source">独立加载器</a>检查 arch35 和
+              TileKernels、TileLang Ascend。日志里的
+              <code>DSV41_TILE_KERNELS</code> 说明查找到了算子，执行次数要看 trace。空行不发起非空 Mega
+              调用。探测不通过能走普通路径，内核运行中出错仍须排查。
+            </p>
+          </section>
+          <section class="card" id="lifetime">
+            <span class="eyebrow">06 / 对象生命周期</span>
+            <h2>清掉 HcState，post 为什么还有残差可用？</h2>
+            <pre>
+residual = state.residual
+x = mhc.combine(self.ffn_hc, state)
+precomputed = state.stats
+state.release()</pre
+            >
+            <p>
+              摘自 <a data-src="ffn" href="#source">run_ffn_hc</a>，省略流调度。普通路径会在 combine
+              内填好
+              stats，融合路径已经带着它。调用者先保留局部引用，再清空旧状态对象，上一层调用栈就不会一直占着已经用完的大张量。post
+              需要的值仍由局部引用持有。
+            </p>
+            <div class="tx">
+              <table>
+                <thead>
+                  <tr>
+                    <th>事件</th>
+                    <th>残差 / pre</th>
+                    <th>输入 / stats</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>普通写回</td>
+                    <td>新四流和当前 pre</td>
+                    <td>均为空，下一步再算</td>
+                  </tr>
+                  <tr>
+                    <td>融合写回</td>
+                    <td>新四流和当前 pre</td>
+                    <td>下一步的 HcNormed 和三元组</td>
+                  </tr>
+                  <tr>
+                    <td>Engram 改写</td>
+                    <td>替换残差，保留 pre</td>
+                    <td>丢弃基于旧残差的结果</td>
+                  </tr>
+                  <tr>
+                    <td>选取部分行</td>
+                    <td>按相同行号截取</td>
+                    <td>BF16 输入与三元组也按行截取</td>
+                  </tr>
+                  <tr>
+                    <td>release</td>
+                    <td>旧对象字段清空</td>
+                    <td>旧对象字段清空</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              注意 <code>tail</code> 有两种用法。循环返回的 tail 对象可以描述保留哪些 token
+              行。优化表所说的 tail 算子沿四条流合并，随后执行模型最终的 RMSNorm。
+            </p>
+            <details>
+              <summary>可选的 DSpark 草稿模型怎样复用 BF16 状态？</summary>
+              <p>
+                推测解码时，草稿模型先提出候选 token，主模型再验证。<code
+                  >SGLANG_NPU_DSPARK_MEGA_MHC</code
+                >
+                默认关闭，只控制草稿入口。开启后还需 shifted、NPU、arch35，实际融合继续走共享能力判断。
+              </p>
+              <ol>
+                <li>
+                  <a data-src="draft" href="#source">_draft_mhc_boundaries</a> 按 stage 描述本级 FFN
+                  和下一级 Attention，末级没有后继。
+                </li>
+                <li>
+                  <a data-src="seed" href="#source">_entry_premix</a> 按设备和向上取整到 2
+                  的幂的容量缓存首流选择器。5 行和 7 行都可以取自容量 8。捕获图时遇到没预热过的容量就返回
+                  None，交给普通入口。
+                </li>
+                <li>
+                  <a data-src="draftRun" href="#source">forward_with_mhc_state</a> 在 stage 之间传
+                  HcState。有边界就尝试共用 post 分派，否则直接写回。
+                </li>
+                <li>
+                  <a data-src="reload" href="#source">post_load_weights</a>
+                  清掉旧边界描述，下一次按新权重构建。不可变的入口选择器与权重无关。
+                </li>
+              </ol>
+              <p>
+                本地补丁保留共享封装里原有的 CUDA 参数。NPU MXFP8 handoff、对应消费端和 packed QKV
+                留给独立工作。下方性能测试关闭了 DSpark。
+              </p>
+            </details>
+          </section>
+          <section class="card" id="profile">
+            <span class="eyebrow">07 / 2026-12-24 · 历史实测</span>
+            <h2>边界少花 57% 的时间，整机为什么只快了约 4%？</h2>
+            <p>
+              <b>两组数字的分母不同。</b> 图中只加总每卡一次前向的 mHC 边界时间。服务吞吐还受
+              Attention、MoE、通信、排队和负载均衡影响。计算和通信也会重叠，无法把省出的毫秒数直接折成整机吞吐。
+            </p>
+            <div class="callout">
+              <b>数据来自 32 核 Ascend 950 八卡，Flash-1017</b>
+              <p>
+                基线 <code>735a02ceeb</code>，当日 10 文件补丁已去掉强制 torch_native，仍含未命中的
+                handoff 生产者。每卡 DynamicMxQuant 两组均为 218 次。本页讲解的 8 文件版剥离后尚未在 A5
+                重测。
+              </p>
+            </div>
+            <h3>每卡边界累计耗时 · 8 卡中位数，越短越好</h3>
+            <figure>
+              <div class="chap-head">
+                <div class="flex" id="samples">
+                  <button data-sample="0" aria-pressed="true">6558 行</button
+                  ><button data-sample="1" aria-pressed="false">13184 行</button>
+                </div>
+                <div class="legend">
+                  <span><i class="symbol" style="border-radius: 1px"></i>主线</span
+                  ><span><i class="symbol weights"></i>当日补丁</span>
+                </div>
+              </div>
+              <div id="bars" style="margin-top: 12px"></div>
+              <div class="axis">
+                <span style="--tick: 0">0</span><span style="--tick: 1">25</span
+                ><span style="--tick: 2">50</span><span style="--tick: 3">75</span
+                ><span style="--tick: 4">100 ms</span>
+              </div>
+              <figcaption id="delta" style="margin-top: 12px" aria-live="polite"></figcaption>
+            </figure>
+            <div class="tx">
+              <table class="nums">
+                <thead>
+                  <tr>
+                    <th>行数</th>
+                    <th>主线 ms</th>
+                    <th>当日补丁 ms</th>
+                    <th>其中 Mega ms</th>
+                    <th>省时 ms</th>
+                    <th>耗时下降</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>6558</td>
+                    <td>45.715</td>
+                    <td>19.544</td>
+                    <td>17.815</td>
+                    <td>26.171</td>
+                    <td>57.25%</td>
+                  </tr>
+                  <tr>
+                    <td>13184</td>
+                    <td>91.133</td>
+                    <td>38.268</td>
+                    <td>34.842</td>
+                    <td>52.865</td>
+                    <td>58.01%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <details id="evidence">
+              <summary>查看两张原始算子截图 · 设备 0，6558 行</summary>
+              <figure>
+                <div class="shots" tabindex="0">
+                  <img
+                    width="1042"
+                    height="165"
+                    alt="主线。MhcPreSinkhornV2 80 次共 25188.460 微秒，MhcPost 80 次共 17425.410 微秒。"
+                    src="data:image/png;base64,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"
+                  />
+                </div>
+                <figcaption>
+                  主线，独立 pre 和 post 各 80 次。窄屏可以横向滚动看最右侧累计时间。
+                </figcaption>
+              </figure>
+              <figure>
+                <div class="shots" tabindex="0">
+                  <img
+                    width="1188"
+                    height="254"
+                    alt="当日补丁。入口和尾部各 1 次，pre 与 post 各 3 次，Mega 77 次共 17812.490 微秒。"
+                    src="data:image/png;base64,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"
+                  />
+                </div>
+                <figcaption>
+                  当日补丁，红框中两项各剩 3 次。最后一行 Mega 的 17812.490 μs 已包含 77 次调用。
+                </figcaption>
+              </figure>
+              <p>
+                截图筛选项没有包含相邻的 RmsNorm。图表还计入配套 norm，且先逐卡加总再取中位数。不能把设备
+                0 的截图各行直接加成 8 卡中位数。
+              </p>
+            </details>
+            <h3>另一次计时看服务吞吐</h3>
+            <p>
+              同轮 AISBench，输入 65536、输出 1、并发 32、前缀实际命中约 89.9971%。两组均成功
+              128/128，官方稳态窗口各 96 条。TTFT 指从请求发出到收到第一个 token 的时间。
+            </p>
+            <div class="tx">
+              <table class="nums">
+                <thead>
+                  <tr>
+                    <th>指标</th>
+                    <th>主线</th>
+                    <th>当日补丁</th>
+                    <th>变化</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>总输入吞吐 token/s</td>
+                    <td>288937.62</td>
+                    <td>298615.58</td>
+                    <td>+3.35%</td>
+                  </tr>
+                  <tr>
+                    <td>稳态输入吞吐 token/s</td>
+                    <td>382653.84</td>
+                    <td>398615.01</td>
+                    <td>+4.17%</td>
+                  </tr>
+                  <tr>
+                    <td>稳态 TTFT 中位数 ms</td>
+                    <td>5759.6</td>
+                    <td>5539.9</td>
+                    <td>−3.81%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">
+              共享机器，实际 KV 池大小不同，正式两组输入文本不完全相同。逐请求匹配的输入来自独立
+              profiling。未评估模型精度，也不能外推为其他配置的收益。另一次 28 核对照里，强制 torch_native
+              稳态吞吐下降 33.27%，恢复 auto 后与主线相差 −0.07%。
+            </p>
+            <p>
+              <a href="../validation/a5_mega_mhc_20261224.md">32 核配对记录</a>　<a
+                href="../validation/a5_mhc_post1_20261223.md"
+                >28 核回归定位</a
+              >
+            </p>
+          </section>
+          <section class="card" id="quiz">
+            <span class="eyebrow">08 / 自测</span>
+            <h2>如果你来审这段代码</h2>
+            <p>每题选择一次可看解释。答错后可以换个选项，或跳回对应章节。</p>
+            <div id="questions"></div>
+            <div class="chap-head" style="margin-top: 16px">
+              <b id="score" aria-live="polite"></b><button id="retry">重新作答</button>
+            </div>
+          </section>
+          <section class="card" id="source">
+            <span class="eyebrow">09 / 本地剥离版 · 源码原文</span>
+            <h2>按执行位置查源码</h2>
+            <p>
+              源码摘录按用途分组。每段取自本地工作树，保留文件路径和行号。省略处用省略号标记。复制定位后，可在对应版本的
+              SGLang 工程中按文件和行号查找。
+            </p>
+            <div class="source-grid">
+              <div class="source-nav" id="sources" role="group" aria-label="选择源码摘录"></div>
+              <div class="source-pane">
+                <h3 id="sourceTitle"></h3>
+                <p id="path" class="mono"></p>
+                <pre tabindex="0" id="sourceText" aria-label="带行号的源码摘录"></pre>
+                <div class="flex">
+                  <button id="copy">复制定位</button><span id="copied" class="note" role="status"></span
+                  ><a href="#player">回到当前幕 ↑</a>
+                </div>
+              </div>
+            </div>
+            <p class="note" style="margin-top: 16px">
+              本地测试覆盖设备能力探测、普通 pre 默认选路和矩阵方向等。CPU
+              模拟算子可以检查参数与数据流，无法证明设备性能和模型精度。完整测试入口见<a
+                href="../design/code_walkthrough.md"
+                >文字走读</a
+              >。
+            </p>
+          </section>
+        </main>
+      </div>
+      <footer class="mast">
+        <a href="#top">↑ 回到开头</a><a href="../design/code_walkthrough.md">文字走读与可运行算例</a
+        ><a href="../validation/a5_mega_mhc_20261224.md">A5 实测报告</a
+        ><a href="../../../learn/README.md">学习索引</a>
+      </footer>
+    </div>
+    <div id="tip" class="hover-tip" role="tooltip" hidden></div>
+    <script type="application/json" id="snippets">
+{
+ "expand": {
+  "title": "入口展开",
+  "path": "python/sglang/srt/models/deepseek_v4.py",
+  "chunks": [
+   [
+    4898,
+    [
+     "    def _forward_impl(",
+     "        self,",
+     "        input_ids: torch.Tensor,",
+     "        positions: torch.Tensor,",
+     "        forward_batch: ForwardBatch,",
+     "        input_embeds: Optional[torch.Tensor],",
+     "        pp_proxy_tensors: Optional[PPProxyTensors] = None,",
+     "    ) -> Union[torch.Tensor, PPProxyTensors]:",
+     "        if self.pp_group.is_first_rank:",
+     "            if input_embeds is None:",
+     "                hidden_states = self.embed_tokens(input_ids)",
+     "            else:",
+     "                hidden_states = input_embeds",
+     "            from sglang.kernels.ops.layernorm.mhc import hc_broadcast",
+     "",
+     "            op = None",
+     "            if (",
+     "                hidden_states.device.type == \"npu\"",
+     "                and self.hc_pre_from_prev_sublayer",
+     "                and self.hc_mult == 4",
+     "                and hidden_states.shape[0] >= 2048",
+     "                and hidden_states.dtype == torch.bfloat16",
+     "                and hidden_states.shape[-1] % 128 == 0",
+     "                and hidden_states.is_contiguous()",
+     "            ):",
+     "                from sglang.srt.hardware_backend.npu.dsv41_tile_kernels import (",
+     "                    get_tile_kernels_op,",
+     "                )",
+     "",
+     "                op = get_tile_kernels_op(",
+     "                    hidden_states.device, \"mhc\", \"expand_to_mhc_fwd\"",
+     "                )",
+     "            if op is not None:",
+     "                expanded = hidden_states.new_empty(",
+     "                    hidden_states.shape[0], self.hc_mult, hidden_states.shape[-1]",
+     "                )",
+     "                op(hidden_states, expanded)",
+     "                hidden_states = expanded",
+     "            else:",
+     "                hidden_states = hc_broadcast(hidden_states, self.hc_mult)"
+    ]
+   ],
+   [
+    5000,
+    [
+     "        last_pre = None",
+     "        tail = None",
+     "        if self.hc_pre_from_prev_sublayer:",
+     "            assert not run_tbo, \"two-batch overlap is not wired for this hc scheme\"",
+     "            # Hand the layer input over without keeping a reference here, so the",
+     "            # layer loop can free it once the first residual replaces it.",
+     "            layer_input = [hidden_states]",
+     "            del hidden_states",
+     "            # Restore the original adapter rows before logits, also on errors.",
+     "            with (",
+     "                ExitStack()",
+     "                if self.lora_bounded_replay",
+     "                and forward_batch.forward_mode.is_extend_without_speculative()",
+     "                else nullcontext()",
+     "            ) as lora_scope:",
+     "                hidden_states, last_pre, tail = self._forward_layers_hc_pre_from_prev(",
+     "                    positions,",
+     "                    layer_input.pop(),",
+     "                    forward_batch,",
+     "                    input_ids,",
+     "                    input_ids_global,",
+     "                    capture_dspark,",
+     "                    dspark_aux_hidden_states,",
+     "                    lora_scope=lora_scope,",
+     "                )"
+    ]
+   ]
+  ]
+ },
+ "loop": {
+  "title": "主模型层循环",
+  "path": "python/sglang/srt/models/deepseek_v4.py",
+  "chunks": [
+   [
+    4407,
+    [
+     "    def _forward_layers_hc_pre_from_prev(",
+     "        self,",
+     "        positions: torch.Tensor,",
+     "        hidden_states: torch.Tensor,",
+     "        forward_batch: ForwardBatch,",
+     "        input_ids: torch.Tensor,",
+     "        input_ids_global: torch.Tensor,",
+     "        capture_dspark: bool,",
+     "        dspark_aux_hidden_states: Optional[AuxHiddenStatePacker],",
+     "        *,",
+     "        lora_scope: Optional[ExitStack] = None,",
+     "    ) -> Tuple[torch.Tensor, torch.Tensor, Optional[LateLayerTail]]:",
+     "        assert self.pp_group.world_size == 1, \"pre-mix hand-off across PP is not wired\""
+    ]
+   ],
+   [
+    4495,
+    [
+     "        # mHC assumes full token rows per rank; LayerNorm SP needs its own path.",
+     "        assert not get_forward().sp_active",
+     "        state = mhc.HcState(hidden_states)",
+     "        fused_step = _is_hip and _hip.fused_boundary_this_step(forward_batch)",
+     "        if _is_cuda:",
+     "            residual_batch.start(forward_batch)",
+     "            hidden_states = residual_batch.set_written(state, forward_batch)",
+     "        for i in range(self.start_layer, self.end_layer):",
+     "            if _is_cuda:"
+    ]
+   ],
+   [
+    4693,
+    [
+     "                else:",
+     "                    if fused_step and self.layers[i].hc_boundary_fused:",
+     "                        state = forward_layer_fused_boundary(",
+     "                            self,",
+     "                            i,",
+     "                            state,",
+     "                            positions=positions,",
+     "                            input_ids=input_ids,",
+     "                            forward_batch=forward_batch,",
+     "                            input_ids_global=input_ids_global,",
+     "                            capture_dspark=capture_dspark,",
+     "                        )",
+     "                        continue",
+     "                    state = self.layers[i].forward_hc_pre_from_prev(",
+     "                        positions=positions,",
+     "                        state=state,",
+     "                        input_ids=input_ids,",
+     "                        forward_batch=forward_batch,",
+     "                        input_ids_global=input_ids_global,",
+     "                    )",
+     "        if _is_cuda:",
+     "            state = residual_batch.read_output(",
+     "                hidden_states, forward_batch, hc_boundary.FinalRead(), None",
+     "            )",
+     "            residual_batch.clear(forward_batch)",
+     "        state = state.materialized(self.layers[self.end_layer - 1].hc_cfg)",
+     "        if saved_dp is not None:",
+     "            exit_late_layer_dp(forward_batch, saved_dp)",
+     "        if saved_full is not None:",
+     "            if tail_in_graph:",
+     "                bcg_deepseek_v4_exit_late_layer_tail()",
+     "            else:",
+     "                attn_backend.exit_late_layer_tail(saved_full, forward_batch)",
+     "            return state.residual, state.pre, tail",
+     "        return state.residual, state.pre, None"
+    ]
+   ]
+  ]
+ },
+ "params": {
+  "title": "混合参数形状",
+  "path": "python/sglang/srt/models/deepseek_v4.py",
+  "chunks": [
+   [
+    648,
+    [
+     "def make_hc_mixing_params(",
+     "    hc_mult: int, hidden_size: int",
+     ") -> Tuple[",
+     "    nn.Parameter, nn.Parameter, nn.Parameter, nn.Parameter, nn.Parameter, nn.Parameter",
+     "]:",
+     "    mix_hc = (2 + hc_mult) * hc_mult",
+     "    hc_dim = hc_mult * hidden_size",
+     "    return (",
+     "        nn.Parameter(torch.empty(mix_hc, hc_dim, dtype=torch.float32)),",
+     "        nn.Parameter(torch.empty(mix_hc, hc_dim, dtype=torch.float32)),",
+     "        nn.Parameter(torch.empty(mix_hc, dtype=torch.float32)),",
+     "        nn.Parameter(torch.empty(mix_hc, dtype=torch.float32)),",
+     "        nn.Parameter(torch.empty(3, dtype=torch.float32)),",
+     "        nn.Parameter(torch.empty(3, dtype=torch.float32)),",
+     "    )"
+    ]
+   ],
+   [
+    3482,
+    [
+     "        self.hc_eps = config.hc_eps",
+     "        (",
+     "            self.hc_attn_fn,",
+     "            self.hc_ffn_fn,",
+     "            self.hc_attn_base,",
+     "            self.hc_ffn_base,",
+     "            self.hc_attn_scale,",
+     "            self.hc_ffn_scale,",
+     "        ) = make_hc_mixing_params(hc_mult, config.hidden_size)",
+     "        self.rms_norm_eps = config.rms_norm_eps",
+     "        self.dsa_enable_prefill_cp = is_dsa_enable_prefill_cp()",
+     "        self.use_fused_mhc_post_pre = (",
+     "            is_cross_layer_mhc_fusion_enabled() or _is_fused_mhc_post_pre_enabled_xpu()",
+     "        )",
+     "        # The fused post+pre boundary bakes in the same-sublayer pre-mix.",
+     "        self.hc_pre_from_prev_sublayer = config.hc_pre_from_prev_sublayer",
+     "        if self.hc_pre_from_prev_sublayer:",
+     "            self.use_fused_mhc_post_pre = False",
+     "        if _is_hip:",
+     "            _hip.init_decoder_layer(self, quant_config)",
+     "        self.hc_cfg = mhc.HcConfig(",
+     "            mult=hc_mult,",
+     "            sinkhorn_iters=config.hc_sinkhorn_iters,",
+     "            eps=config.hc_eps,",
+     "            rms_eps=config.rms_norm_eps,",
+     "            hidden=config.hidden_size,",
+     "            pre_from_prev=self.hc_pre_from_prev_sublayer,",
+     "            cp_prefill=self.dsa_enable_prefill_cp,"
+    ]
+   ]
+  ]
+ },
+ "bindhc": {
+  "title": "绑定两组参数",
+  "path": "python/sglang/srt/models/deepseek_v4.py",
+  "chunks": [
+   [
+    3549,
+    [
+     "    def _init_hyper_connections(self) -> None:",
+     "        \"\"\"(Re)bind the two hyper-connections to the current mixing weights.\"\"\"",
+     "        if not self.hc_pre_from_prev_sublayer:",
+     "            return",
+     "        self.attn_hc = mhc.HcSubLayer(",
+     "            self.hc_cfg,",
+     "            self.hc_attn_fn,",
+     "            self.hc_attn_scale,",
+     "            self.hc_attn_base,",
+     "            self.input_layernorm,",
+     "            self._hc_attn_tf32_parts,",
+     "            self._hc_attn_bf16_parts,",
+     "            self._hc_attn_sm103_packed,",
+     "        )",
+     "        self.ffn_hc = mhc.HcSubLayer(",
+     "            self.hc_cfg,",
+     "            self.hc_ffn_fn,",
+     "            self.hc_ffn_scale,",
+     "            self.hc_ffn_base,",
+     "            self.post_attention_layernorm,",
+     "            self._hc_ffn_tf32_parts,",
+     "            self._hc_ffn_bf16_parts,",
+     "            self._hc_ffn_sm103_packed,",
+     "        )"
+    ]
+   ],
+   [
+    5745,
+    [
+     "            self_attn.refresh_attn_sink_cache()",
+     "            layer.refresh_mhc_norm_weight_cache()",
+     "        layers = self.model.layers",
+     "        for i, layer in enumerate(layers):",
+     "            if isinstance(layer, DeepseekV4PlatformDecoderLayer):",
+     "                layer.bind_next(layers[i + 1] if i + 1 \u003c len(layers) else None)"
+    ]
+   ]
+  ]
+ },
+ "link": {
+  "title": "绑定后继 / 断点",
+  "path": "python/sglang/srt/models/deepseek_v4_platform_stage.py",
+  "chunks": [
+   [
+    126,
+    [
+     "    def bind_next(self, next_layer):",
+     "        if not self.hc_pre_from_prev_sublayer:",
+     "            return",
+     "        if (",
+     "            not isinstance(next_layer, NonCudaDecoderMixin)",
+     "            or next_layer.engram is not None",
+     "        ):",
+     "            next_layer = None",
+     "        # Keep the mHC link out of the module tree so weight updates can find",
+     "        # the successor's parameters under its own layer name.",
+     "        object.__setattr__(self, \"_next_layer\", next_layer)",
+     "",
+     "    def refresh_mhc_norm_weight_cache(self):",
+     "        super().refresh_mhc_norm_weight_cache()",
+     "        self.local_boundary = None",
+     "        self.next_boundary = None",
+     "        self.__dict__.pop(\"_mega_closed_seam\", None)"
+    ]
+   ]
+  ]
+ },
+ "boundary": {
+  "title": "构造两种边界",
+  "path": "python/sglang/srt/models/deepseek_v4_platform_stage.py",
+  "chunks": [
+   [
+    244,
+    [
+     "    def _init_boundaries(self) -> None:",
+     "        \"\"\"Resolved on first forward: `accepts_mxfp8_swizzled_input` is not settled",
+     "        until `process_weights_after_loading`.\"\"\"",
+     "        if self.local_boundary is not None:",
+     "            return",
+     "        # ATTN[i] -> MOE[i]",
+     "        self.local_boundary = mhc.make_boundary(",
+     "            self.post_attention_layernorm,",
+     "            accepts_mxfp8=False,",
+     "            hc=self.ffn_hc,",
+     "        )",
+     "        # MOE[i] -> ATTN[i+1]",
+     "        if self._next_layer is not None:",
+     "            self.next_boundary = mhc.make_boundary(",
+     "                self._next_layer.input_layernorm,",
+     "                accepts_mxfp8=self._next_layer.self_attn.accepts_mxfp8_swizzled_input(),",
+     "                hc=self._next_layer.attn_hc,",
+     "                accepts_mxfp8_deepgemm=self._next_layer.self_attn.accepts_deepgemm_mxfp8_input(),",
+     "            )",
+     "        # Built once, but Mega-mHC reads `extend` per step.",
+     "        self._extend_boundaries = tuple(",
+     "            None if b is None else b._replace(extend=True)",
+     "            for b in (self.local_boundary, self.next_boundary)",
+     "        )"
+    ]
+   ]
+  ]
+ },
+ "norm": {
+  "title": "下一组归一化",
+  "path": "python/sglang/srt/models/deepseek_v4_mhc.py",
+  "chunks": [
+   [
+    269,
+    [
+     "class HcNextBoundary(NamedTuple):",
+     "    \"\"\"What the next hyper-connection can take off this one's post; resolved after",
+     "    weights load. None where the seam is closed (last layer, Engram).\"\"\"",
+     "",
+     "    norm: RMSNorm",
+     "    accepts_mxfp8: bool",
+     "    norm_fusable: bool",
+     "    hc: Optional[HcSubLayer] = None",
+     "    accepts_mxfp8_deepgemm: bool = False",
+     "    mega_moe_input: Optional[Callable[[torch.Tensor], Any]] = None",
+     "    extend: bool = False",
+     "",
+     "",
+     "def is_local_extend(forward_batch: Optional[ForwardBatch]) -> bool:",
+     "    if forward_batch is None:",
+     "        return False",
+     "    mode = forward_batch.forward_mode",
+     "    return mode.is_extend() and not mode.is_target_verify()"
+    ]
+   ],
+   [
+    311,
+    [
+     "def make_boundary(",
+     "    norm: RMSNorm,",
+     "    *,",
+     "    accepts_mxfp8: bool,",
+     "    hc: Optional[HcSubLayer] = None,",
+     "    accepts_mxfp8_deepgemm: bool = False,",
+     "    mega_moe_input: Optional[Callable[[torch.Tensor], Any]] = None,",
+     "    extend: bool = False,",
+     ") -> HcNextBoundary:",
+     "    \"\"\"Can this hyper-connection's norm fold into the previous post, and does its",
+     "    sublayer take a pre-quantized input.\"\"\"",
+     "    return HcNextBoundary(",
+     "        norm=norm,",
+     "        accepts_mxfp8=accepts_mxfp8,",
+     "        norm_fusable=(",
+     "            not norm.cast_x_before_out_mul",
+     "            and norm.variance_size_override is None",
+     "            and norm.weight.dtype == torch.bfloat16",
+     "            # TODO: support other norm shape",
+     "            and norm.weight.shape == (5120,)",
+     "            and norm.weight.is_contiguous()",
+     "        ),",
+     "        hc=hc,",
+     "        accepts_mxfp8_deepgemm=accepts_mxfp8_deepgemm,",
+     "        mega_moe_input=mega_moe_input,",
+     "        extend=extend,",
+     "    )"
+    ]
+   ]
+  ]
+ },
+ "state": {
+  "title": "状态与释放",
+  "path": "python/sglang/srt/models/deepseek_v4_mhc.py",
+  "chunks": [
+   [
+    207,
+    [
+     "class HcState(msgspec.Struct):",
+     "    \"\"\"The mHC state of the stream between two hyper-connections.",
+     "",
+     "    ``streams`` is the residual ``R``, or -- out of the HIP fused boundary -- the",
+     "    post that would rebuild it, still outstanding. Mutable for one reason:",
+     "    `release` must empty a consumed state in every frame that still binds it.",
+     "    \"\"\"",
+     "",
+     "    streams: Union[torch.Tensor, HcPending, None]",
+     "    pre: Optional[torch.Tensor] = None",
+     "    input: Optional[HcPreOutput] = None",
+     "    stats: Optional[HcTriplet] = None",
+     "",
+     "    def release(self) -> None:",
+     "        \"\"\"Empty the state at its last reader, the combine; the residual the post",
+     "        still needs lives on through the caller's alias. Stale holders -- above",
+     "        all the model loop's binding across the layer call -- then stop pinning",
+     "        the dead residual through the next sublayer.\"\"\"",
+     "        self.streams = None",
+     "        self.pre = None",
+     "        self.input = None",
+     "        self.stats = None",
+     "",
+     "    @property",
+     "    def residual(self) -> torch.Tensor:",
+     "        \"\"\"The materialized streams; run an outstanding post first (`materialized`).\"\"\"",
+     "        assert isinstance(self.streams, torch.Tensor)",
+     "        return self.streams",
+     "",
+     "    def materialized(self, cfg: HcConfig) -> HcState:",
+     "        \"\"\"Run the outstanding post, if any; residual readers call this first.\"\"\"",
+     "        if not isinstance(self.streams, HcPending):",
+     "            return self",
+     "        p = self.streams",
+     "        return HcState(post(cfg, p.rows, p.residual, p.post, p.comb), self.pre)",
+     "",
+     "    def with_residual(self, residual: torch.Tensor) -> HcState:",
+     "        \"\"\"The residual was rewritten: drop ``input`` and ``stats``, both computed",
+     "        from the old rows; ``pre`` weights streams, not rows, so it survives.\"\"\"",
+     "        return HcState(residual, self.pre)",
+     "",
+     "    def take_rows(self, rows: Callable[[torch.Tensor], torch.Tensor]) -> HcState:",
+     "        \"\"\"Keep only the rows ``rows`` selects -- the late-layer tail's narrowing.",
+     "        A normed ``input`` and the ``stats`` are per row, so they are narrowed with",
+     "        the residual; a quantized input is dropped (its MXFP8 scales are swizzled",
+     "        per 128-row tile) and the next combine rebuilds it.\"\"\"",
+     "        pre = None if self.pre is None else rows(self.pre)",
+     "        assert self.streams is not None",
+     "        if isinstance(self.streams, HcPending):  # HIP-only path",
+     "            return HcState(HcPending(*(rows(t) for t in self.streams)), pre)",
+     "        input = None",
+     "        if isinstance(self.input, HcNormed):",
+     "            input = HcNormed(rows(self.input.rows))",
+     "        stats = None if self.stats is None else tuple(rows(t) for t in self.stats)",
+     "        return HcState(rows(self.streams), pre, input, stats)"
+    ]
+   ]
+  ]
+ },
+ "attn": {
+  "title": "运行 Attention",
+  "path": "python/sglang/srt/models/deepseek_v4_platform_stage.py",
+  "chunks": [
+   [
+    157,
+    [
+     "    def forward_hc_pre_from_prev(",
+     "        self,",
+     "        positions: torch.Tensor,",
+     "        state: mhc.HcState,",
+     "        input_ids: torch.Tensor,",
+     "        forward_batch: ForwardBatch,",
+     "        input_ids_global: torch.Tensor,",
+     "    ) -> mhc.HcState:",
+     "        \"\"\"The layer's two hyper-connections, each collapsing with the previous one's",
+     "        pre-mix.\"\"\"",
+     "        self._init_boundaries()",
+     "        local_boundary, next_boundary = (",
+     "            self._extend_boundaries",
+     "            if mhc.is_local_extend(forward_batch)",
+     "            else (self.local_boundary, self.next_boundary)",
+     "        )",
+     "        stats_stream = None",
+     "        if mhc.use_stats_stream(self.hc_cfg, forward_batch, state.residual):",
+     "            stats_stream = self.hc_stats_stream",
+     "",
+     "        def run_attn_hc(state: mhc.HcState) -> mhc.HcState:",
+     "            assert self.attn_hc is not None",
+     "            if self._mega_closed_seam:",
+     "                state = mhc.mega_closed_seam(",
+     "                    hc=self.attn_hc, state=state, extend=local_boundary.extend",
+     "                )",
+     "            residual = state.residual",
+     "            quantized = [] if self.self_attn.accepts_mxfp8_swizzled_input() else None",
+     "            mhc.fork_stats_stream(stats_stream)",
+     "            x = mhc.combine(self.attn_hc, state, quantized)",
+     "            precomputed = state.stats",
+     "            state.release()",
+     "            del state",
+     "            world_size = self.self_attn.attn_tp_size",
+     "            fuse_all_reduce_mhc = self._can_fuse_attn_mhc and can_fuse_all_reduce(",
+     "                x.shape[0], self.hc_cfg.hidden",
+     "            )",
+     "            with self.self_attn.maybe_use_decode_attn_tp(forward_batch):",
+     "                y = self.self_attn(",
+     "                    x=x,",
+     "                    positions=positions,",
+     "                    forward_batch=forward_batch,",
+     "                    x_quant=quantized[0] if quantized else None,",
+     "                    defer_all_reduce=fuse_all_reduce_mhc,",
+     "                )",
+     "            del x",
+     "            return mhc.run_attn_post(",
+     "                self.attn_hc,",
+     "                y,",
+     "                residual,",
+     "                stats_stream=stats_stream,",
+     "                next=local_boundary,",
+     "                world_size=world_size,",
+     "                precomputed=precomputed,",
+     "            )"
+    ]
+   ]
+  ]
+ },
+ "combine": {
+  "title": "合流 / 复用单流",
+  "path": "python/sglang/srt/models/deepseek_v4_mhc.py",
+  "chunks": [
+   [
+    545,
+    [
+     "def combine(",
+     "    hc: HcSubLayer,",
+     "    state: HcState,",
+     "    quantized: Optional[list] = None,",
+     ") -> torch.Tensor:",
+     "    \"\"\"The sublayer's input: ``norm(sum_k pre[k] * R[k])``, short-circuited by",
+     "    whatever the previous post left in ``state.input``.\"\"\"",
+     "    shortcut = state.input",
+     "    if isinstance(shortcut, HcQuantized):",
+     "        if quantized is not None:",
+     "            quantized.append(shortcut.pair)",
+     "        return shortcut.rows",
+     "    if isinstance(shortcut, HcNormed):",
+     "        return shortcut.rows",
+     "    return _combine(hc, state, quantized)",
+     "",
+     "",
+     "def _combine(",
+     "    hc: HcSubLayer,",
+     "    state: HcState,",
+     "    quantized: Optional[list],",
+     ") -> torch.Tensor:",
+     "    \"\"\"The combine computed from the residual's rows.\"\"\"",
+     "    cfg, norm = hc.cfg, hc.norm",
+     "    x, apply_pre = state.residual, state.pre",
+     "    if _model_ops is not None and cfg.pre_from_prev:",
+     "        mixed, state.stats = _model_ops.mhc.pre_with_stats(hc, x, apply_pre)",
+     "        return norm(mixed)"
+    ]
+   ]
+  ]
+ },
+ "pre": {
+  "title": "普通 pre 与系数",
+  "path": "python/sglang/srt/hardware_backend/npu/dsv4/dsv4_mhc.py",
+  "chunks": [
+   [
+    22,
+    [
+     "def pre_with_stats(hc: HcSubLayer, x: torch.Tensor, previous_pre):",
+     "    \"\"\"Apply the previous pre-mix, predict this sublayer's coefficients.\"\"\"",
+     "    cfg = hc.cfg",
+     "    if x.shape[0] == 0:",
+     "        return x[:, 0, :], (",
+     "            x.new_empty((0, cfg.mult), dtype=torch.float32),",
+     "            x.new_empty((0, cfg.mult), dtype=torch.float32),",
+     "            x.new_empty((0, cfg.mult, cfg.mult), dtype=torch.float32),",
+     "        )",
+     "",
+     "    from sgl_kernel_npu.operators.hyper_conn import mhc_pre_dpskv4",
+     "",
+     "    if previous_pre is None:",
+     "        # With no preceding sublayer the fused ABI needs the stream-0 selector.",
+     "        previous_pre = x.new_zeros((x.shape[0], cfg.mult), dtype=torch.float32)",
+     "        previous_pre[:, 0] = 1.0",
+     "    mixed, post_mix, comb, pre = mhc_pre_dpskv4(",
+     "        x,",
+     "        hc.fn,",
+     "        hc.scale,",
+     "        hc.base,",
+     "        cfg.mult,",
+     "        cfg.sinkhorn_iters,",
+     "        cfg.eps,",
+     "        cfg.rms_eps,",
+     "        pre_mix=previous_pre,",
+     "        return_pre=True,",
+     "    )",
+     "    return mixed, (pre, post_mix, comb)"
+    ]
+   ]
+  ]
+ },
+ "reuse": {
+  "title": "复用三元组",
+  "path": "python/sglang/srt/models/deepseek_v4_mhc.py",
+  "chunks": [
+   [
+    740,
+    [
+     "def _compute_triplet(",
+     "    hc: HcSubLayer,",
+     "    residual: torch.Tensor,",
+     "    stats_stream: Optional[torch.cuda.Stream],",
+     "    precomputed: Optional[HcTriplet] = None,",
+     ") -> HcTriplet:",
+     "    \"\"\"Issue the triplet (on the side stream, beside the sublayer) and join before",
+     "    the post reads it.\"\"\"",
+     "    run_deferred_attn_stats_fork()",
+     "    if precomputed is not None:",
+     "        return precomputed",
+     "    coefficients = mix_stats(hc, residual, stats_stream)",
+     "    if stats_stream is not None:",
+     "        torch.cuda.current_stream().wait_stream(stats_stream)",
+     "    return coefficients"
+    ]
+   ],
+   [
+    999,
+    [
+     "def run_attn_post(",
+     "    hc: HcSubLayer,",
+     "    out: Union[torch.Tensor, AttnOutput],",
+     "    residual: torch.Tensor,",
+     "    *,",
+     "    stats_stream: Optional[torch.cuda.Stream],",
+     "    next: Optional[HcNextBoundary],",
+     "    world_size: int,",
+     "    precomputed: Optional[HcTriplet] = None,",
+     ") -> HcState:",
+     "    \"\"\"The attention post. An `AttnOutput` rides the collective kernel (which also",
+     "    folds ``next``'s norm); the attention may decline the handover even when asked,",
+     "    so the type is the ground truth.\"\"\"",
+     "    if isinstance(out, AttnOutput):"
+    ]
+   ],
+   [
+    1026,
+    [
+     "    coefficients = _compute_triplet(hc, residual, stats_stream, precomputed)",
+     "    return _post_fusion(hc, out, residual, coefficients, next)"
+    ]
+   ],
+   [
+    1030,
+    [
+     "def run_moe_post(",
+     "    hc: HcSubLayer,",
+     "    out: Union[torch.Tensor, MoEOutput],",
+     "    residual: torch.Tensor,",
+     "    *,",
+     "    stats_stream: Optional[torch.cuda.Stream],",
+     "    next: Optional[HcNextBoundary],",
+     "    world_size: int,",
+     "    precomputed: Optional[HcTriplet] = None,",
+     ") -> HcState:"
+    ]
+   ],
+   [
+    1100,
+    [
+     "    coefficients = _compute_triplet(hc, residual, stats_stream, precomputed)",
+     "    return _post_fusion(hc, out, residual, coefficients, next)"
+    ]
+   ]
+  ]
+ },
+ "gate": {
+  "title": "Mega 能力检查",
+  "path": "python/sglang/srt/models/deepseek_v4_mhc.py",
+  "chunks": [
+   [
+    757,
+    [
+     "def _can_use_mega_mhc(cfg: HcConfig) -> bool:",
+     "    \"\"\"Single-pass Mega-mHC boundary.",
+     "",
+     "    SM100 keeps DeepGEMM behind its opt-in prefill flag. gfx950 DeepSeek-V4.1",
+     "    (hc_mult 4, hidden 5120) uses aiter ``flydsl_mega_mhc``. Ascend runs the",
+     "    DeepGEMM-Ascend kernel for both prefill and decode. Context-parallel",
+     "    prefill is unsupported everywhere.",
+     "    \"\"\"",
+     "    if cfg.cp_prefill:",
+     "        return False",
+     "    if _is_npu:",
+     "        if cfg.mult != 4 or cfg.hidden != 5120:",
+     "            return False",
+     "        if is_batch_invariant_mode_enabled():",
+     "            return False",
+     "        from sglang.srt.hardware_backend.npu.utils import is_npu_arch35",
+     "",
+     "        if not is_npu_arch35():",
+     "            return False",
+     "        try:",
+     "            import deep_gemm",
+     "",
+     "            # DeepGEMM-Ascend requires 32 AI cores for nonempty Mega-mHC calls.",
+     "            return callable(deep_gemm.mega_mhc) and deep_gemm.get_num_sms() == 32",
+     "        except (ImportError, AttributeError, OSError, RuntimeError):",
+     "            return False",
+     "    if not envs.SGLANG_OPT_DSV41_MEGA_MHC_PREFILL.get():",
+     "        return False",
+     "    if _is_hip:",
+     "        return _is_gfx95_supported and cfg.mult == 4 and cfg.hidden == 5120",
+     "    return get_platform().is_sm100"
+    ]
+   ]
+  ]
+ },
+ "fusion": {
+  "title": "融合分派与返回",
+  "path": "python/sglang/srt/models/deepseek_v4_mhc.py",
+  "chunks": [
+   [
+    887,
+    [
+     "def _post_fusion(",
+     "    hc: HcSubLayer,",
+     "    y: torch.Tensor,",
+     "    residual: torch.Tensor,",
+     "    coefficients: HcTriplet,",
+     "    next: Optional[HcNextBoundary],",
+     ") -> HcState:",
+     "    \"\"\"Step 4 without a collective: the wide-tile kernel folds the next combine +",
+     "    norm in where it serves this seam, otherwise the pure post runs and the next",
+     "    combine computes itself.\"\"\"",
+     "    cfg = hc.cfg",
+     "    pre, post_mix, comb = coefficients",
+     "    if (",
+     "        next is not None",
+     "        and next.norm_fusable",
+     "        and next.hc is not None",
+     "        and (next.extend or _is_npu)",
+     "        and _can_use_mega_mhc(cfg)",
+     "        and y.shape[0] > 0",
+     "    ):",
+     "        if _is_hip:",
+     "            return _hip_flydsl_mega_mhc(y, residual, pre, post_mix, comb, next.hc)",
+     "        next_hc = next.hc",
+     "        y_fp8 = y_sf = moe_input = None",
+     "        if next.accepts_mxfp8_deepgemm and fused_mxfp8_rows(y.shape[0]):",
+     "            y_fp8, y_sf = empty_deepgemm_mxfp8_pair(",
+     "                *y.shape,",
+     "                y.device,",
+     "                flashinfer=deepgemm_pair_takes_flashinfer(),",
+     "            )",
+     "        elif next.mega_moe_input is not None:",
+     "            moe_input = next.mega_moe_input(y)",
+     "        updated, normalized, stats = mhc_mega_boundary(",
+     "            y,",
+     "            residual,",
+     "            pre,",
+     "            post_mix,",
+     "            comb,",
+     "            next_hc.fn,",
+     "            next_hc.scale,",
+     "            next_hc.base,",
+     "            next_hc.norm.weight,",
+     "            next_hc.cfg.rms_eps,",
+     "            next_hc.cfg.eps,",
+     "            next_hc.norm.variance_epsilon,",
+     "            next_hc.cfg.sinkhorn_iters,",
+     "            y_fp8=y_fp8,",
+     "            y_gemm_sf=y_sf,",
+     "            moe_input=None if moe_input is None else moe_input.views(),",
+     "        )",
+     "        if y_fp8 is not None:",
+     "            pair = deepgemm_mxfp8_linear_input(y_fp8, y_sf)",
+     "            return HcState(updated, pre, HcQuantized(normalized, pair), stats)",
+     "        if moe_input is not None:",
+     "            moe_input.mark(normalized)",
+     "        return HcState(updated, pre, HcNormed(normalized), stats)"
+    ]
+   ]
+  ]
+ },
+ "kernel": {
+  "title": "Mega 调用实参",
+  "path": "python/sglang/kernels/ops/layernorm/mhc_mega.py",
+  "chunks": [
+   [
+    10,
+    [
+     "def mhc_mega_boundary(",
+     "    x,",
+     "    residual,",
+     "    pre,",
+     "    post,",
+     "    comb,",
+     "    fn,",
+     "    scale,",
+     "    base,",
+     "    weight,",
+     "    rms_eps,",
+     "    hc_eps,",
+     "    norm_eps,",
+     "    sinkhorn_iters,",
+     "    y_fp8=None,",
+     "    y_gemm_sf=None,",
+     "    moe_input=None,",
+     "):",
+     "    \"\"\"Update the residual, collapse with carried pre, and compute next stats.",
+     "",
+     "    The collapse uses ``pre`` from the preceding sublayer, not the new pre",
+     "    produced from the updated residual. Preserve this DSv4.1 shifted ordering.",
+     "    Used by the opt-in SM10x prefill path and by Ascend prefill and decode.",
+     "    Before CUDA graph capture, warm up on the capture stream to initialize",
+     "    DeepGEMM's per-stream barriers.",
+     "",
+     "    ``y_fp8`` / ``y_gemm_sf`` also receive the normed rows as a DeepGEMM MXFP8 pair.",
+     "    \"\"\"",
+     "    import deep_gemm",
+     "",
+     "    rows, hidden = x.shape",
+     "    hc = residual.shape[1]",
+     "    updated = torch.empty_like(residual)",
+     "    normalized = torch.empty_like(x)",
+     "    next_pre = torch.empty((rows, hc, 1), device=x.device, dtype=torch.float32)",
+     "    next_post = torch.empty_like(next_pre)",
+     "    next_comb = torch.empty_like(comb)",
+     "    y_routed_sf = y_shared_sf = None",
+     "    shared_sf_block_m = 0",
+     "    if moe_input is not None:",
+     "        assert y_fp8 is None",
+     "        y_fp8, y_routed_sf, y_shared_sf, shared_sf_block_m = moe_input",
+     "    deep_gemm.mega_mhc(",
+     "        x=x,",
+     "        residual=residual,",
+     "        shifted_prev_mix=pre.unsqueeze(-1),",
+     "        post_mix=post.unsqueeze(-1),",
+     "        comb_res_mix=comb,",
+     "        fn=fn,",
+     "        mix_scales=scale,",
+     "        mix_bases=base,",
+     "        hc_mult=hc,",
+     "        hc_norm_eps=rms_eps,",
+     "        hc_pre_eps=hc_eps,",
+     "        hc_post_scale=2.0,",
+     "        sinkhorn_eps=hc_eps,",
+     "        num_sinkhorn_iters=sinkhorn_iters,",
+     "        rmsnorm_weight=weight,",
+     "        rmsnorm_eps=norm_eps,",
+     "        rmsnorm_scale=1.0,",
+     "        new_residual=updated,",
+     "        new_prev_mix=next_pre,",
+     "        new_post_mix=next_post,",
+     "        new_comb_res_mix=next_comb,",
+     "        y_bf16=normalized,",
+     "        y_fp8=y_fp8,",
+     "        y_gemm_sf=y_gemm_sf,",
+     "        y_routed_sf=y_routed_sf,",
+     "        y_shared_sf=y_shared_sf,",
+     "        shared_sf_block_m=shared_sf_block_m,",
+     "    )",
+     "    return updated, normalized, (next_pre.squeeze(-1), next_post.squeeze(-1), next_comb)"
+    ]
+   ]
+  ]
+ },
+ "fallback": {
+  "title": "普通写回入口",
+  "path": "python/sglang/srt/models/deepseek_v4_mhc.py",
+  "chunks": [
+   [
+    634,
+    [
+     "def post(",
+     "    cfg: HcConfig,",
+     "    x: torch.Tensor,",
+     "    residual: torch.Tensor,",
+     "    post_mix: torch.Tensor,",
+     "    comb: torch.Tensor,",
+     ") -> torch.Tensor:",
+     "    \"\"\"``R'[i] = post[i] * x + sum_j comb[j][i] * R[j]``, by whichever kernel fits.\"\"\"",
+     "    if x.shape[0] == 0:",
+     "        return torch.empty((0, cfg.mult, x.shape[-1]), dtype=x.dtype, device=x.device)",
+     "",
+     "    if _model_ops is not None:",
+     "        return _model_ops.mhc.post(",
+     "            x, residual, post_mix, comb, pre_from_prev=cfg.pre_from_prev",
+     "        )"
+    ]
+   ],
+   [
+    996,
+    [
+     "    return HcState(post(cfg, y, residual, post_mix, comb), pre)"
+    ]
+   ]
+  ]
+ },
+ "post": {
+  "title": "普通 post 与公式",
+  "path": "python/sglang/srt/hardware_backend/npu/dsv4/dsv4_mhc.py",
+  "chunks": [
+   [
+    53,
+    [
+     "def post(",
+     "    x: torch.Tensor,",
+     "    residual: torch.Tensor,",
+     "    post_mix: torch.Tensor,",
+     "    comb: torch.Tensor,",
+     "    *,",
+     "    pre_from_prev: bool = True,",
+     ") -> torch.Tensor:",
+     "    if pre_from_prev and is_npu_arch35():",
+     "        # V4.1 on 950 uses the CANN (hRes, comb, hOut, hPost) signature.",
+     "        return torch.ops.cann_ops_transformer.mhc_post(residual, comb, x, post_mix)",
+     "",
+     "    # Only the V4.1 non-arch35 path needs the MhcPost input guard.",
+     "    hidden = x.shape[-1]",
+     "    if not pre_from_prev or (",
+     "        residual.shape[1] == 4",
+     "        and 0 \u003c hidden \u003c= 100_000",
+     "        and hidden % 128 == 0",
+     "        and x.dtype == residual.dtype",
+     "        and x.dtype in (torch.float16, torch.bfloat16)",
+     "    ):",
+     "        from sgl_kernel_npu.operators.hyper_conn import mhc_post_dpskv4",
+     "",
+     "        return mhc_post_dpskv4(x, residual, post_mix, comb)",
+     "    return post_torch(x, residual, post_mix, comb)",
+     "",
+     "",
+     "def post_torch(",
+     "    x: torch.Tensor,",
+     "    residual: torch.Tensor,",
+     "    post_mix: torch.Tensor,",
+     "    comb: torch.Tensor,",
+     ") -> torch.Tensor:",
+     "    \"\"\"Accumulate residual mixing and the sublayer output in FP32.\"\"\"",
+     "    return (",
+     "        torch.bmm(comb.float().transpose(1, 2), residual.float())",
+     "        + post_mix.float().unsqueeze(-1) * x.float().unsqueeze(1)",
+     "    ).to(x.dtype)"
+    ]
+   ]
+  ]
+ },
+ "ffn": {
+  "title": "运行 FFN",
+  "path": "python/sglang/srt/models/deepseek_v4_platform_stage.py",
+  "chunks": [
+   [
+    213,
+    [
+     "        def run_ffn_hc(state: mhc.HcState) -> mhc.HcState:",
+     "            assert self.ffn_hc is not None",
+     "            residual = state.residual",
+     "            mhc.fork_stats_stream(stats_stream)",
+     "            x = mhc.combine(self.ffn_hc, state)",
+     "            precomputed = state.stats",
+     "            state.release()",
+     "            del state",
+     "            fuse_all_reduce_mhc = self._can_fuse_ffn_mhc and can_fuse_all_reduce(",
+     "                x.shape[0], self.hc_cfg.hidden",
+     "            )",
+     "            y = self._run_moe_ffn_dp_sync(",
+     "                x,",
+     "                forward_batch,",
+     "                input_ids=input_ids,",
+     "                input_ids_global=input_ids_global,",
+     "                return_moe_output=fuse_all_reduce_mhc,",
+     "            )",
+     "            del x",
+     "            return mhc.run_moe_post(",
+     "                self.ffn_hc,",
+     "                y,",
+     "                residual,",
+     "                stats_stream=stats_stream,",
+     "                next=next_boundary,",
+     "                world_size=self.mlp.tp_size,",
+     "                precomputed=precomputed,",
+     "            )",
+     "",
+     "        return run_ffn_hc(run_attn_hc(state))"
+    ]
+   ]
+  ]
+ },
+ "engram": {
+  "title": "Engram 改写",
+  "path": "python/sglang/srt/models/deepseek_v4.py",
+  "chunks": [
+   [
+    4646,
+    [
+     "            engram = self.layers[i].engram",
+     "            if engram is not None:",
+     "                # No local name holds the pre-Engram residual: it would stay alive",
+     "                # until the next Engram layer.",
+     "                gate_basis = getattr(self, \"engram_gate_basis\", None)",
+     "                if hoisted_engram_kv is not None:",
+     "                    _, kv, kv_ready = hoisted_engram_kv.pop(i)",
+     "                    torch.cuda.current_stream().wait_event(kv_ready)",
+     "                    hidden_states = engram.gate(",
+     "                        state.residual, kv, input_ids=input_ids, gate_basis=gate_basis",
+     "                    )",
+     "                    del kv",
+     "                else:",
+     "                    hidden_states = engram(",
+     "                        state.residual,",
+     "                        hash_ids[:, engram.layer_hash_index],",
+     "                        forward_batch,",
+     "                        input_ids=input_ids,",
+     "                        cp_all_tokens=cp_extend,",
+     "                        gate_basis=gate_basis,",
+     "                    )",
+     "                state = state.with_residual(hidden_states)"
+    ]
+   ]
+  ]
+ },
+ "tail": {
+  "title": "末尾收流",
+  "path": "python/sglang/srt/models/deepseek_v4.py",
+  "chunks": [
+   [
+    5101,
+    [
+     "        pre_hc_head = hidden_states.flatten(1)",
+     "",
+     "        if self.hc_pre_from_prev_sublayer:",
+     "            from sglang.kernels.ops.layernorm.mhc import mhc_combine",
+     "",
+     "            op = None",
+     "            if (",
+     "                pre_hc_head.device.type == \"npu\"",
+     "                and self.hc_mult == 4",
+     "                and pre_hc_head.shape[0] > 0",
+     "                and pre_hc_head.dtype == torch.bfloat16",
+     "                and pre_hc_head.is_contiguous()",
+     "            ):",
+     "                from sglang.srt.hardware_backend.npu.dsv41_tile_kernels import (",
+     "                    get_tile_kernels_op,",
+     "                )",
+     "",
+     "                op = get_tile_kernels_op(",
+     "                    pre_hc_head.device, \"mhc\", \"mhc_pre_apply_mix_fwd\"",
+     "                )",
+     "            if op is not None and last_pre is not None:",
+     "                streams = pre_hc_head.view(pre_hc_head.shape[0], self.hc_mult, -1)",
+     "                mix = (",
+     "                    last_pre.reshape(pre_hc_head.shape[0], self.hc_mult)",
+     "                    .float()",
+     "                    .contiguous()",
+     "                )",
+     "                hidden_states = pre_hc_head.new_empty(",
+     "                    streams.shape[0], streams.shape[2]",
+     "                )",
+     "                op(streams, mix, hidden_states)",
+     "            else:",
+     "                # The kernel widens each element to fp32 as it loads it.",
+     "                hidden_states = mhc_combine(",
+     "                    pre_hc_head, last_pre, self.hc_mult, hidden_states.dtype",
+     "                )",
+     "        else:",
+     "            hidden_states = self.hc_head(",
+     "                hidden_states, self.hc_head_fn, self.hc_head_scale, self.hc_head_base",
+     "            )",
+     "        hidden_states = self.norm(hidden_states)"
+    ]
+   ]
+  ]
+ },
+ "tile": {
+  "title": "首尾算子查找",
+  "path": "python/sglang/srt/hardware_backend/npu/dsv41_tile_kernels.py",
+  "chunks": [
+   [
+    13,
+    [
+     "@cache",
+     "def _load_tile_kernels_op(module, name):",
+     "    if find_spec(\"tile_kernels\") is None or find_spec(\"tilelang\") is None:",
+     "        return None",
+     "    if find_spec(\"tilelang.ascend\") is None:",
+     "        return None",
+     "    op = getattr(import_module(f\"tile_kernels.{module}\"), name, None)",
+     "    if op is not None:",
+     "        logger.info(\"DSV41_TILE_KERNELS=%s\", name)",
+     "    return op",
+     "",
+     "",
+     "def get_tile_kernels_op(device, module, name):",
+     "    if device.type == \"npu\" and is_npu_arch35():",
+     "        return _load_tile_kernels_op(module, name)",
+     "    return None"
+    ]
+   ]
+  ]
+ },
+ "flag": {
+  "title": "草稿开关默认值",
+  "path": "python/sglang/srt/environ.py",
+  "chunks": [
+   [
+    1537,
+    [
+     "    SGLANG_NPU_DSPARK_MEGA_MHC = EnvBool(False)"
+    ]
+   ]
+  ]
+ },
+ "draft": {
+  "title": "草稿启用 / 边界",
+  "path": "python/sglang/srt/models/deepseek_v4_dspark.py",
+  "chunks": [
+   [
+    803,
+    [
+     "        self.hc_mult = int(config.hc_mult)",
+     "        self._draft_identity_seeds: dict[tuple[torch.device, int], torch.Tensor] = {}",
+     "        self.norm_eps = float(config.rms_norm_eps)",
+     "        self.hc_eps = float(config.hc_eps)",
+     "        self.hc_pre_from_prev_sublayer = bool(",
+     "            getattr(config, \"hc_pre_from_prev_sublayer\", False)",
+     "        )",
+     "        self.use_npu_draft_mega_mhc = (",
+     "            self.hc_pre_from_prev_sublayer",
+     "            and envs.SGLANG_NPU_DSPARK_MEGA_MHC.get()",
+     "            and _is_npu",
+     "            and is_npu_arch35()",
+     "        )"
+    ]
+   ],
+   [
+    999,
+    [
+     "    @functools.cached_property",
+     "    def _draft_mhc_boundaries(",
+     "        self,",
+     "    ) -> tuple[tuple[mhc.HcNextBoundary, Optional[mhc.HcNextBoundary]], ...]:",
+     "        \"\"\"Describe the FFN and next attention consumers for each Draft stage.\"\"\"",
+     "        next_attention = tuple(",
+     "            mhc.make_boundary(",
+     "                stage.input_layernorm,",
+     "                accepts_mxfp8=False,",
+     "                hc=stage.attn_hc,",
+     "            )",
+     "            for stage in self.stages[1:]",
+     "        ) + (None,)",
+     "        return tuple(",
+     "            (",
+     "                mhc.make_boundary(",
+     "                    stage.post_attention_layernorm,",
+     "                    accepts_mxfp8=False,",
+     "                    hc=stage.ffn_hc,",
+     "                ),",
+     "                attention,",
+     "            )",
+     "            for stage, attention in zip(self.stages, next_attention)",
+     "        )"
+    ]
+   ],
+   [
+    1051,
+    [
+     "            if self.use_npu_draft_mega_mhc:",
+     "                state = mhc.HcState(x, pre=self._entry_premix(x.shape[0], x.device))",
+     "                for stage, (ffn_boundary, next_attention) in zip(",
+     "                    self.stages, self._draft_mhc_boundaries",
+     "                ):",
+     "                    state = stage.forward_with_mhc_state(",
+     "                        positions,",
+     "                        state,",
+     "                        forward_batch,",
+     "                        next_attention,",
+     "                        ffn_boundary=ffn_boundary,",
+     "                    )",
+     "                x, pre = state.residual, state.pre",
+     "            else:",
+     "                for stage in self.stages:",
+     "                    if _is_cuda:",
+     "                        x = stage(positions, x, forward_batch)",
+     "                    else:",
+     "                        x, pre = stage(positions, x, forward_batch, pre)"
+    ]
+   ]
+  ]
+ },
+ "seed": {
+  "title": "草稿首流选择器",
+  "path": "python/sglang/srt/models/deepseek_v4_dspark.py",
+  "chunks": [
+   [
+    1024,
+    [
+     "    def _entry_premix(self, rows, device):",
+     "        \"\"\"Identity weights are immutable. Graphs can read the warmup allocation.\"\"\"",
+     "        capacity = 1 \u003c\u003c max(0, (rows - 1).bit_length())",
+     "        key = (device, capacity)",
+     "        seed = self._draft_identity_seeds.get(key)",
+     "        if seed is None:",
+     "            if torch.npu.is_current_stream_capturing():",
+     "                return None  # The ordinary mHC entry also handles uncached shapes.",
+     "            seed = torch.zeros(",
+     "                capacity, self.hc_mult, device=device, dtype=torch.float32",
+     "            )",
+     "            seed[:, 0] = 1",
+     "            # A captured graph may still hold any earlier bucket's address.",
+     "            self._draft_identity_seeds[key] = seed",
+     "        return seed[:rows]"
+    ]
+   ]
+  ]
+ },
+ "draftRun": {
+  "title": "草稿状态传递",
+  "path": "python/sglang/srt/models/deepseek_v4_platform_stage.py",
+  "chunks": [
+   [
+    602,
+    [
+     "    ) -> Tuple[torch.Tensor, torch.Tensor]:",
+     "        state = self.forward_with_mhc_state(",
+     "            positions, mhc.HcState(hidden_states, prev_pre), forward_batch, None",
+     "        )",
+     "        return state.residual, state.pre",
+     "",
+     "    def forward_with_mhc_state(",
+     "        self,",
+     "        positions: torch.Tensor,",
+     "        attn_state: mhc.HcState,",
+     "        forward_batch: ForwardBatch,",
+     "        next_attention: Optional[mhc.HcNextBoundary],",
+     "        *,",
+     "        ffn_boundary: Optional[mhc.HcNextBoundary] = None,",
+     "    ) -> mhc.HcState:",
+     "        \"\"\"Consume this stage's attention input and prepare the next consumer.\"\"\"",
+     "        assert self.attn_hc is not None and self.ffn_hc is not None",
+     "        residual = attn_state.residual",
+     "        stats_stream = None",
+     "        if mhc.use_stats_stream(self.hc_cfg, forward_batch, residual):",
+     "            stats_stream = self.hc_stats_stream",
+     "",
+     "        mhc.fork_stats_stream(stats_stream)",
+     "        x = mhc.combine(self.attn_hc, attn_state)",
+     "        with self.self_attn.maybe_use_decode_attn_tp(forward_batch):",
+     "            x = self.self_attn(positions, x, forward_batch)",
+     "        attn_stats = mhc.mix_stats_from_state(",
+     "            self.attn_hc, residual, attn_state, stats_stream",
+     "        )",
+     "        attn_state.release()",
+     "        if stats_stream is not None:",
+     "            torch.cuda.current_stream().wait_stream(stats_stream)",
+     "        if ffn_boundary is None:",
+     "            pre, post, comb = attn_stats",
+     "            ffn_state = mhc.HcState(self.hc_post(x, residual, post, comb), pre)",
+     "        else:",
+     "            # MegaMHC can hand the normalized BF16 input and FFN mix to combine.",
+     "            ffn_state = mhc.run_attn_post(",
+     "                self.attn_hc,",
+     "                x,",
+     "                residual,",
+     "                stats_stream=None,",
+     "                next=ffn_boundary,",
+     "                world_size=self.self_attn.attn_tp_size,",
+     "                precomputed=attn_stats,",
+     "            )",
+     "",
+     "        residual = ffn_state.residual",
+     "        mhc.fork_stats_stream(stats_stream)",
+     "        x = mhc.combine(self.ffn_hc, ffn_state)",
+     "        x = self._run_ffn(x, forward_batch)",
+     "        ffn_stats = mhc.mix_stats_from_state(",
+     "            self.ffn_hc, residual, ffn_state, stats_stream",
+     "        )",
+     "        ffn_state.release()",
+     "        if stats_stream is not None:",
+     "            torch.cuda.current_stream().wait_stream(stats_stream)",
+     "        if next_attention is not None:",
+     "            return mhc.run_moe_post(",
+     "                self.ffn_hc,",
+     "                x,",
+     "                residual,",
+     "                stats_stream=None,",
+     "                next=next_attention,",
+     "                world_size=self.mlp.tp_size,",
+     "                precomputed=ffn_stats,",
+     "            )",
+     "        pre, post, comb = ffn_stats",
+     "        return mhc.HcState(self.hc_post(x, residual, post, comb), pre)"
+    ]
+   ]
+  ]
+ },
+ "reload": {
+  "title": "重载草稿权重",
+  "path": "python/sglang/srt/models/deepseek_v4_dspark.py",
+  "chunks": [
+   [
+    1241,
+    [
+     "    def post_load_weights(self, is_nextn=False, weight_names=None):",
+     "        for stage in self.stages:",
+     "            stage.refresh_mhc_norm_weight_cache()",
+     "        # The boundaries hold the norm and HcSubLayer built from the loaded weights.",
+     "        self.__dict__.pop(\"_draft_mhc_boundaries\", None)"
+    ]
+   ]
+  ]
+ },
+ "test": {
+  "title": "CPU 回归用例",
+  "path": "test/registered/unit/npu/dsv4/test_npu_dsv4_mhc.py",
+  "chunks": [
+   [
+    17,
+    [
+     "class TestNpuDsv4Mhc(CustomTestCase):",
+     "    def test_dsv4_mhc_post_torch(self):",
+     "        gen = torch.Generator().manual_seed(0)",
+     "        batch, streams, hidden = 3, 4, 8",
+     "        for dtype in (torch.float32, torch.bfloat16, torch.float16):",
+     "            with self.subTest(dtype=dtype):",
+     "                x = torch.randn(batch, hidden, generator=gen).to(dtype)",
+     "                residual = torch.randn(batch, streams, hidden, generator=gen).to(dtype)",
+     "                post_mix = torch.randn(batch, streams, generator=gen).to(dtype)",
+     "                comb = torch.randn(batch, streams, streams, generator=gen).to(dtype)",
+     "",
+     "                out = post_torch(x, residual, post_mix, comb)",
+     "                expected = (",
+     "                    torch.bmm(comb.float().transpose(1, 2), residual.float())",
+     "                    + post_mix.float().unsqueeze(-1) * x.float().unsqueeze(1)",
+     "                ).to(dtype)",
+     "                self.assertEqual(out.dtype, dtype)",
+     "                self.assertEqual(tuple(out.shape), (batch, streams, hidden))",
+     "                torch.testing.assert_close(out, expected, rtol=0, atol=0)",
+     "",
+     "    def test_mega_mhc_requires_a_compatible_npu_provider(self):",
+     "        \"\"\"The Ascend kernel rejects nonempty calls on 28-core cards.\"\"\"",
+     "        from sglang.srt.hardware_backend.npu import utils as npu_utils",
+     "        from sglang.srt.models import deepseek_v4_mhc as mhc",
+     "",
+     "        cfg = SimpleNamespace(cp_prefill=False, mult=4, hidden=5120)",
+     "        supported = SimpleNamespace(get_num_sms=lambda: 32, mega_mhc=lambda: None)",
+     "        cases = (",
+     "            (None, True, False),",
+     "            (SimpleNamespace(get_num_sms=lambda: 32), True, False),",
+     "            (",
+     "                SimpleNamespace(get_num_sms=lambda: 28, mega_mhc=lambda: None),",
+     "                True,",
+     "                False,",
+     "            ),",
+     "            (supported, False, False),",
+     "            (supported, True, True),",
+     "        )",
+     "        for provider, arch35, expected in cases:",
+     "            with (",
+     "                self.subTest(provider=provider, arch35=arch35),",
+     "                patch.dict(sys.modules, {\"deep_gemm\": provider}),",
+     "                patch.object(mhc, \"_is_npu\", True),",
+     "                patch.object(",
+     "                    mhc, \"is_batch_invariant_mode_enabled\", return_value=False",
+     "                ),",
+     "                patch.object(npu_utils, \"is_npu_arch35\", return_value=arch35),",
+     "            ):",
+     "                self.assertEqual(mhc._can_use_mega_mhc(cfg), expected)",
+     "",
+     "    def test_pre_uses_kernel_default_with_shifted_mix(self):",
+     "        \"\"\"Pinning a backend by CANN version bypassed the fused pre-mix on 9.3.\"\"\"",
+     "        hc = SimpleNamespace(",
+     "            cfg=SimpleNamespace(mult=4, sinkhorn_iters=20, eps=1e-6, rms_eps=1e-6),",
+     "            fn=torch.zeros(24, 32),",
+     "            scale=torch.ones(3),",
+     "            base=torch.zeros(24),",
+     "        )",
+     "        x = torch.arange(64, dtype=torch.bfloat16).reshape(2, 4, 8)",
+     "        pre = torch.full((2, 4), 0.25)",
+     "        post = torch.ones(2, 4)",
+     "        comb = torch.eye(4).expand(2, -1, -1)",
+     "",
+     "        def kernel(rows, *args, pre_mix, return_pre, impl=\"auto\"):",
+     "            self.assertEqual(impl, \"auto\")",
+     "            self.assertTrue(return_pre)",
+     "            mixed = (rows.float() * pre_mix.unsqueeze(-1)).sum(1).to(rows.dtype)",
+     "            return mixed, post, comb, pre",
+     "",
+     "        modules = {",
+     "            \"sgl_kernel_npu.operators.hyper_conn\": SimpleNamespace(",
+     "                mhc_pre_dpskv4=kernel",
+     "            ),",
+     "            \"sgl_kernel_npu.operators.utils.cann\": SimpleNamespace(",
+     "                detect_cann_version=lambda: \"9.3.0\"",
+     "            ),",
+     "        }",
+     "        with patch.dict(sys.modules, modules):",
+     "            first, stats = pre_with_stats(hc, x, None)",
+     "            second, _ = pre_with_stats(hc, x, stats[0])",
+     "        torch.testing.assert_close(first, x[:, 0])",
+     "        torch.testing.assert_close(second, x.mean(dim=1))",
+     "        self.assertIs(stats[1], post)",
+     "        self.assertIs(stats[2], comb)"
+    ]
+   ]
+  ]
+ }
+}
+</script>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const all = (selector) => Array.from(document.querySelectorAll(selector));
+      const src = JSON.parse($('snippets').textContent);
+      const pad = (n) => String(n).padStart(2, '0');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const narrow = matchMedia('(max-width: 630px)');
+      const setPressed = (el, on) => el.setAttribute('aria-pressed', String(on));
+      function button(label, fn, parent) {
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.type = 'button';
+        b.addEventListener('click', fn);
+        parent.append(b);
+        return b;
+      }
+      $('theme').onclick = () => {
+        const light = document.documentElement.dataset.theme === 'dark';
+        document.documentElement.dataset.theme = light ? 'light' : 'dark';
+        $('theme').textContent = light ? '深色模式' : '浅色模式';
+      };
+      let selectedSource = 'fusion';
+      function showSource(key, highlight) {
+        const file = src[key];
+        selectedSource = key;
+        $('sourceTitle').textContent = file.title;
+        $('path').textContent = file.path + ':' + (highlight || file.chunks[0][0]);
+        $('sourceText').replaceChildren();
+        $('copied').textContent = '';
+        all('#sources button').forEach((b) => setPressed(b, b.dataset.key === key));
+        let anchor;
+        file.chunks.forEach(([start, lines], index) => {
+          if (index) {
+            const gap = document.createElement('span');
+            gap.className = 'src-line';
+            gap.textContent = '   ⋮';
+            $('sourceText').append(gap);
+          }
+          lines.forEach((str, i) => {
+            const row = document.createElement('span'),
+              n = document.createElement('span');
+            row.className = 'src-line';
+            n.className = 'ln';
+            n.textContent = start + i;
+            row.append(n, document.createTextNode(str));
+            $('sourceText').append(row);
+            if (start + i === highlight) {
+              anchor = row;
+              row.style.background = 'var(--dim)';
+              row.style.boxShadow = 'inset 3px 0 var(--stream)';
+            }
+          });
+        });
+        const pane = $('sourceText');
+        pane.scrollTop = anchor ? anchor.offsetTop - pane.firstChild.offsetTop - 65 : 0;
+        pane.scrollLeft = 0;
+        const nav = $('sources'),
+          current = nav.querySelector('[aria-pressed=true]');
+        nav.scrollTop = current.offsetTop - nav.firstChild.offsetTop - nav.clientHeight / 2;
+      }
+      for (const [key, file] of Object.entries(src)) {
+        const b = button(file.title, () => showSource(key), $('sources'));
+        b.dataset.key = key;
+      }
+      all('a[data-src]').forEach((a) => (a.onclick = () => showSource(a.dataset.src)));
+      $('copy').onclick = async () => {
+        const el = $('path');
+        try {
+          await navigator.clipboard.writeText(el.textContent);
+          $('copied').textContent = '已复制文件和行号';
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const s = getSelection();
+          s.removeAllRanges();
+          s.addRange(range);
+          $('copied').textContent = '定位已选中，可按 Ctrl+C 复制';
+        }
+      };
+      showSource(selectedSource, 942);
+      const reasons = {
+        missing: '找不到可调用的 Mega 算子',
+        cp: '开启了 CP Prefill',
+        norm: '下一组 norm 不满足融合布局',
+        invariant: '开启了批次不变模式',
+      };
+      function blocked() {
+        return (
+          reasons[$('block').value] || ($('mode').value === '28' ? '算子需要 32 核，当前为 28 核' : '')
+        );
+      }
+      const names = [
+        '展开四流',
+        '首个 pre',
+        'Attention',
+        '层内边界',
+        'MoE 复用',
+        'Engram',
+        '跨层融合',
+        '出口收流',
+      ];
+      const span = 8000,
+        total = span * names.length;
+      let t = 0,
+        running = false,
+        last = 0,
+        frame = 0,
+        scene = -1,
+        particles = [];
+      function getScene(id) {
+        const why = blocked();
+        const scenes = [
+          [
+            '模型入口 · 每次前向一次',
+            '从一行复制出四条流',
+            '输入 token 先变成 5120 个特征。展开以后，四条流的初值相同。这里按 6558 行、首尾算子可用的样例演示，图中只跟一行。',
+            ['R₀  [T,4,5120]', 'None', 'None', 'None'],
+            'expand',
+            4934,
+          ],
+          [
+            '第 0 层 · A0 入口',
+            '没有上一组 pre，先取第 0 条流',
+            'pre_with_stats 同时做两件事。用首流选择器得到 mixed，从四流预测 A0 的三元组。mixed 再经过 A0 的 RMSNorm。新算的 pre 留给 M0。',
+            ['R₀', 'None → 首流选择器', 'None', 'A0 的 pre / post / comb'],
+            'pre',
+            47,
+          ],
+          [
+            '第 0 层 · A0 主体',
+            '单流做 Attention，四流留给写回',
+            '把归一化后的 x 交给 Attention。先保存 residual 和刚算出的 stats，清空旧 HcState，等拿到 y 再进入 run_attn_post。下方展示局部变量。',
+            ['R₀（局部引用）', 'pre_A0', 'x_A0 → y_A0', 'precomputed = stats_A0'],
+            'attn',
+            203,
+          ],
+          why
+            ? [
+                '第 0 层 · A0 → M0',
+                '先写回，把准备工作留给 M0',
+                why +
+                  '。普通 post 先用 A0 的 post 和 comb 更新四流，带上 pre_A0 返回。M0 还要自己合流、归一化并预测系数。',
+                ['R₁', 'pre_A0', 'None', 'None'],
+                'fallback',
+                996,
+              ]
+            : [
+                '第 0 层 · A0 → M0',
+                '一次 Mega，准备三类结果',
+                'A0 的输出和系数更新四流。用 pre_A0 合成 M0 的输入，同时用 M0 的参数预测 M0 的系数。三个输出来自同一次设备调用。',
+                ['R₁', 'pre_A0', 'HcNormed(x_M0)', 'M0 的 pre / post / comb'],
+                'fusion',
+                942,
+              ],
+          why
+            ? [
+                '第 0 层 · M0 入口',
+                '分步路径需要再调 pre 和 norm',
+                'M0 的 combine 找不到现成 input，进入 _combine。pre_with_stats 使用 pre_A0，填好 M0 的 stats，然后 norm 返回单流。两条路径现在都有 M0 的输入。',
+                ['R₁', 'pre_A0', 'None → 局部 x_M0', 'M0 的 pre / post / comb'],
+                'combine',
+                571,
+              ]
+            : [
+                '第 0 层 · M0 入口',
+                '两份现成结果，分别复用',
+                'combine 看到 HcNormed，直接返回那一行。M0 的三元组也已经齐了，_compute_triplet 直接使用 precomputed。专家计算照常执行。',
+                ['R₁', 'pre_A0 已用于合流', '直接读 x_M0', '直接取 stats_M0'],
+                'combine',
+                558,
+              ],
+          [
+            '第 0 → 1 层 · 第一个断点',
+            'Engram 要先改写残差',
+            'M0 只做普通 post。第 1 层入口的 Engram 改写四流，保留 pre_M0。A1 在新残差上重新合流并预测系数。第 14 层入口同理。',
+            ['Engram(R₂)', 'pre_M0 保留', 'None', 'None，等 A1 计算'],
+            'engram',
+            4667,
+          ],
+          why
+            ? [
+                '第 1 → 2 层 · 普通跨层',
+                '有后继，设备仍需满足条件',
+                'M1 已绑定 A2 的边界，但' +
+                  why +
+                  '。M1 更新残差并把 pre_M1 交给 A2，后者用自己的权重计算输入和三元组。',
+                ['R₄', 'pre_M1', 'None', 'None'],
+                'gate',
+                780,
+              ]
+            : [
+                '第 1 → 2 层 · 普通跨层',
+                'M1 提前读取 A2 的权重',
+                '第 2 层入口没有 Engram。M1 的 next_boundary 指向 A2，Mega 用 M1 的 pre 合流，读 A2 的 fn、scale、base 和 input_layernorm 权重，准备下一层。',
+                ['R₄', 'pre_M1', 'HcNormed(x_A2)', 'A2 的 pre / post / comb'],
+                'boundary',
+                260,
+              ],
+          [
+            '第 39 层 · 每次前向一次',
+            '用最后一组 pre 收回单流',
+            '跳到 M39 的出口。后面没有新的子层，普通 post 写回四流。tail 使用 pre_M39 合成一条向量，再执行模型最终 RMSNorm，交给后续输出头。',
+            ['R₈₀', 'last_pre = pre_M39', '[T,5120]', '无需预测下一组'],
+            'tail',
+            5131,
+          ],
+        ];
+        if (id === 6 && why) {
+          const gate = { cp: ['gate', 765], invariant: ['gate', 770], norm: ['fusion', 901] }[
+            $('block').value
+          ] || ['gate', 780];
+          scenes[6][4] = gate[0];
+          scenes[6][5] = gate[1];
+        }
+        const [, , , , key, line] = scenes[id];
+        const [start, lines] = src[key].chunks.find(([n, rows]) => line >= n && line < n + rows.length);
+        scenes[id][6] = lines[line - start].trim();
+        return scenes[id];
+      }
+      // Each lane is a semantic stage. On narrow screens lanes stack top to bottom.
+      const R = 'stream',
+        P = 'coeff',
+        K = 'job';
+      function diagram(id) {
+        const off = !!blocked();
+        const data = [
+          [
+            [['一行输入', '[1,5120]', R]],
+            [['expand', '复制 4 份', K]],
+            [
+              ['流 0', '', R],
+              ['流 1', '', R],
+              ['流 2', '', R],
+              ['流 3', '', R],
+            ],
+          ],
+          [
+            [
+              ['四流 R₀', '4 × 5120', R],
+              ['首流选择器', '[1,0,0,0]', P],
+            ],
+            [['pre_with_stats', 'A0 的参数', K]],
+            [
+              ['mixed', '→ RMSNorm', R],
+              ['A0 系数', 'pre / post / comb', P],
+            ],
+          ],
+          [
+            [
+              ['单流 x', '[T,5120]', R],
+              ['四流 R₀', '保留引用', R],
+              ['A0 系数', '供写回用', P],
+            ],
+            [
+              ['Attention', '上下文计算', K],
+              ['保留局部变量', '清空旧状态', K],
+            ],
+            [
+              ['单流 y', '[T,5120]', R],
+              ['写回所需', 'R₀ + A0 系数', P],
+            ],
+          ],
+          off
+            ? [
+                [
+                  ['残差 R₀', '+ 输出 y', R],
+                  ['A0 系数', 'post / comb', P],
+                  ['pre_A0', '保留', P],
+                ],
+                [
+                  ['普通 post', 'MhcPost', K],
+                  ['传给 M0', '下一步合流', K],
+                ],
+                [
+                  ['新四流 R₁', '', R],
+                  ['pre_A0', '', P],
+                ],
+              ]
+            : [
+                [
+                  ['R₀ 和 y', '旧流与输出', R],
+                  ['A0 系数', 'pre / post / comb', P],
+                  ['M0 权重', 'fn / scale / base', P],
+                ],
+                [['Mega-mHC', '一次调用', K]],
+                [
+                  ['新四流 R₁', 'updated', R],
+                  ['M0 单流', 'normalized', R],
+                  ['M0 系数', 'stats', P],
+                ],
+              ],
+          off
+            ? [
+                [['R₁ + pre_A0', 'M0 的参数', P]],
+                [['pre_with_stats', '合流和预测', K]],
+                [
+                  ['RMSNorm', '→ M0 输入', R],
+                  ['M0 系数', 'pre / post / comb', P],
+                ],
+              ]
+            : [
+                [
+                  ['M0 单流', 'HcNormed', R],
+                  ['M0 系数', 'stats', P],
+                ],
+                [
+                  ['combine', '取 .rows', K],
+                  ['复用三元组', 'precomputed', K],
+                ],
+                [
+                  ['MoE', '专家计算', K],
+                  ['M0 写回', '用 post / comb', P],
+                ],
+              ],
+          [
+            [
+              ['M0 普通 post', '更新到 R₂', R],
+              ['pre_M0', '保留', P],
+            ],
+            [
+              ['Engram[1]', '改写 R₂', K],
+              ['pre_M0', '不变', P],
+            ],
+            [
+              ['A1 合流', '用新残差', R],
+              ['A1 系数', '重新预测', P],
+            ],
+          ],
+          off
+            ? [
+                [
+                  ['M1 输出', 'R₃ + y', R],
+                  ['M1 系数', 'pre / post / comb', P],
+                ],
+                [['普通 post', '单独写回', K]],
+                [
+                  ['新四流 R₄', '', R],
+                  ['pre_M1', '留给 A2', P],
+                ],
+              ]
+            : [
+                [
+                  ['M1 输出', 'R₃ + y', R],
+                  ['M1 系数', 'pre / post / comb', P],
+                  ['A2 权重', '下一层提供', P],
+                ],
+                [['Mega-mHC', '跨层调用', K]],
+                [
+                  ['新四流 R₄', 'updated', R],
+                  ['A2 单流', 'normalized', R],
+                  ['A2 系数', 'stats', P],
+                ],
+              ],
+          [
+            [
+              ['M39 普通 post', '四流 R₈₀', R],
+              ['pre_M39', '最后一组', P],
+            ],
+            [['tail', '四条 → 一条', K]],
+            [['最终归一化', '[T,5120]', R]],
+          ],
+        ];
+        const captions = [
+          ['输入一个 token 的特征向量。', '沿流维复制，行数 T 不变。', '四条流初值相同，随后各自更新。'],
+          [
+            '首个子层还没有上一组 pre。',
+            '合成单流，同时预测 A0 的三元组。',
+            '这次取第 0 条流，新 pre 交给 M0。',
+          ],
+          ['先保存 R₀ 和 A0 的三元组。', '只有单流进入 Attention。', 'y 将与保留的四流一起写回。'],
+          off
+            ? ['A0 输出到达边界。', '普通 post 只更新残差。', '合流和预测留到 M0 入口。']
+            : [
+                '当前系数来自 A0，下一组权重来自 M0。',
+                '先写回，再用 pre_A0 合流。',
+                '一次调用得到四流、单流和 M0 系数。',
+              ],
+          off
+            ? ['M0 尚未拿到单流输入。', '用 pre_A0 合流并预测 M0 系数。', 'M0 现在可以开始专家计算。']
+            : [
+                '上一步准备了两份可复用的结果。',
+                '取已有输入，同时保留 M0 系数。',
+                '专家计算仍执行，之后再写回。',
+              ],
+          ['M0 完成普通写回。', 'Engram 改写残差，pre_M0 继续传递。', 'A1 用改写后的四流重新准备输入。'],
+          off
+            ? ['M1 的下一层有 Attention。', '存在后继，仍需通过能力检查。', 'A2 还要独立计算输入和系数。']
+            : [
+                'M1 找到下一层的 A2 权重。',
+                '用 M1 的 pre 合流，用 A2 的参数预测。',
+                'A2 的输入和系数已就绪。',
+              ],
+          ['M39 写回四流，后面没有子层。', '最后一组 pre 由 tail 消费。', '最终归一化后交给输出头。'],
+        ][id];
+        const lanes = data[id],
+          mobile = narrow.matches,
+          w = mobile ? 376 : 680,
+          h = mobile ? 362 : 320;
+        const svg = $('film');
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        const pos = lanes.map((lane, c) =>
+          lane.map(([label, sub, kind], r) => {
+            const width = mobile ? Math.min(240, Math.floor(368 / lane.length) - 8) : [187, 188, 187][c];
+            const height = mobile ? 68 : lane.length === 4 ? 49 : 74;
+            const x = mobile ? ((r + 0.5) * w) / lane.length : [99, 340, 581][c];
+            const y = mobile
+              ? 43 + c * 122
+              : 145 + (r - (lane.length - 1) / 2) * (lane.length === 4 ? 66 : 94);
+            return { x, y, width, height, label, sub, kind, c, r };
+          }),
+        );
+        let html = '',
+          blocks = '';
+        for (const lane of pos)
+          for (const n of lane) {
+            const { x, y, width, height, label, sub, kind, c, r } = n;
+            const ink = `var(--${kind})`,
+              top = y - height / 2;
+            const size = mobile ? (width < 122 ? 15 : 17) : 20;
+            const symbol =
+              kind === R
+                ? `<circle cx="${x}" cy="${top + 2}" r="5" fill="${ink}"/>`
+                : `<rect x="${x - 5}" y="${top - 3}" width="10" height="10" fill="${ink}" transform="rotate(${kind === P ? 45 : 0} ${x} ${top + 2})"/>`;
+            const text = (s, cy, sz, cl) => {
+              const length =
+                Array.from(s).reduce((a, ch) => a + (ch.charCodeAt(0) > 127 ? 1 : 0.61), 0) * sz;
+              const fit =
+                length > width - 14 ? `textLength="${width - 14}" lengthAdjust="spacingAndGlyphs"` : '';
+              return `<text x="${x}" y="${cy}" class="${cl}" style="font-size:${sz}px" ${fit}>${s}</text>`;
+            };
+            blocks += `<g class="node" data-lane="${c}" style="--tone:${ink}"><rect x="${x - width / 2}" y="${top}" width="${width}" height="${height}" rx="10" class="frame"/>${symbol}${text(label, y - (sub ? 10 : 0), size, 'label')}${sub ? text(sub, y + 14, mobile ? 13 : 16, 'sub') : ''}</g>`;
+          }
+        function connect(a, b, phase) {
+          const kind = phase === 0 ? a.kind : b.kind;
+          const start = mobile ? [a.x, a.y + a.height / 2 + 1] : [a.x + a.width / 2 + 1, a.y];
+          const end = mobile ? [b.x, b.y - b.height / 2 - 6] : [b.x - b.width / 2 - 3, b.y];
+          const mid = mobile
+            ? [start[0], start[1] + 30, end[0], end[1] - 30]
+            : [start[0] + 32, start[1], end[0] - 32, end[1]];
+          const d = `M${start} C${mid} ${end}`;
+          const arrow = mobile ? 'M-5 -8 L0 0 L5 -8' : 'M-8 -5 L0 0 L-8 5';
+          const shape =
+            kind === R
+              ? '<circle r="6"/>'
+              : `<rect x="-5" y="-5" width="10" height="10" transform="rotate(${kind === P ? 45 : 0})"/>`;
+          html += `<g data-phase="${phase}" class="edge"><path class="flow" d="${d}"/><path class="beam" stroke="var(--${kind})" pathLength="1" stroke-dasharray="1" d="${d}"/><path class="beam" stroke="var(--${kind})" transform="translate(${end})" d="${arrow}"/><g fill="var(--${kind})" class="cargo">${shape}</g></g>`;
+        }
+        for (let c = 0; c < 2; c++) {
+          const a = pos[c],
+            b = pos[c + 1];
+          let pairs;
+          if (id === 2 && c === 0)
+            pairs = [
+              [0, 0],
+              [1, 1],
+              [2, 1],
+            ];
+          else if (id === 3 && off && c === 0)
+            pairs = [
+              [0, 0],
+              [1, 0],
+              [2, 1],
+            ];
+          else if (id === 5 && c === 1)
+            pairs = [
+              [0, 0],
+              [0, 1],
+              [1, 0],
+            ];
+          else
+            pairs = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [
+              Math.min(i, a.length - 1),
+              Math.min(i, b.length - 1),
+            ]);
+          pairs.forEach(([i, j]) => connect(a[i], b[j], c));
+        }
+        $('drawing').innerHTML =
+          html +
+          blocks +
+          captions
+            .map(
+              (label, i) =>
+                `<text x="${w / 2}" y="${h - 14}" data-caption="${i}" class="small" style="font-size:${mobile ? 14 : 17}px">${label}</text>`,
+            )
+            .join('');
+        activeLane = -1;
+        particles = all('#drawing .edge').map((g) => {
+          const path = g.firstElementChild;
+          return {
+            path,
+            phase: Number(g.dataset.phase),
+            len: path.getTotalLength(),
+            beam: g.children[1],
+            dot: g.lastElementChild,
+          };
+        });
+      }
+      let activeLane = -1;
+      function progress(p) {
+        const still = reduced.matches;
+        for (const { phase, path, len, beam, dot } of particles) {
+          const amount = Math.min(1, Math.max(0, (p - 0.41 * phase) / 0.4));
+          beam.setAttribute('stroke-dashoffset', still ? 0 : 1 - amount);
+          dot.style.display = amount === 0 || amount === 1 || still ? 'none' : '';
+          if (!still && amount > 0 && amount < 1) {
+            const v = path.getPointAtLength(len * amount);
+            dot.setAttribute('transform', `translate(${v.x} ${v.y})`);
+          }
+        }
+        const focus = still ? 2 : p < 0.36 ? 0 : p < 0.75 ? 1 : 2;
+        if (focus !== activeLane) {
+          activeLane = focus;
+          all('#drawing .node').forEach((el) =>
+            el.classList.toggle('lit', Number(el.dataset.lane) === focus),
+          );
+          all('#drawing [data-caption]').forEach(
+            (el) => (el.style.visibility = Number(el.dataset.caption) === focus ? 'visible' : 'hidden'),
+          );
+        }
+      }
+      function render(force = false) {
+        const id = Math.min(names.length - 1, Math.floor(t / span));
+        if (force || scene !== id) {
+          scene = id;
+          const [where, title, story, state, key, line, code] = getScene(id);
+          $('chapter').textContent =
+            `第 ${pad(id + 1)} / 08 幕　·　${blocked() ? '分步路径' : '融合路径'}`;
+          $('where').textContent = where;
+          $('scene-title').textContent = title;
+          $('story').textContent = story;
+          $('film-title').textContent = title;
+          $('film-desc').textContent = story;
+          const fields =
+            id === 2 ? ['residual', 'pre', 'x → y', 'stats'] : ['residual', 'pre', 'input', 'stats'];
+          $('state').innerHTML = state.map((v, i) => `<dt>${fields[i]}</dt><dd>${v}</dd>`).join('');
+          $('statement').textContent = code;
+          $('line').textContent = src[key].path.split('/').pop() + ':' + line + ' ↗';
+          $('line').onclick = () => {
+            pause();
+            showSource(key, line);
+          };
+          $('prev').disabled = id === 0;
+          $('next').disabled = id === names.length - 1;
+          all('#tabs button').forEach((b, i) => setPressed(b, i === id));
+          diagram(id);
+        }
+        progress(t / span - id);
+        $('scrub').value = t;
+        $('clock').textContent = `${pad(Math.floor(t / 1000))} / 64 秒`;
+        $('scrub').setAttribute(
+          'aria-valuetext',
+          `第${id + 1}幕 ${names[id]}，${Math.floor(t / 1000)}秒`,
+        );
+      }
+      function pause() {
+        running = false;
+        cancelAnimationFrame(frame);
+        $('play').textContent = t >= total ? '↺ 重播' : '▶ 播放';
+      }
+      function tick(now) {
+        if (!running) return;
+        t = Math.min(total, t + Math.max(0, now - last) * Number($('speed').value));
+        last = now;
+        render();
+        if (t === total) pause();
+        else frame = requestAnimationFrame(tick);
+      }
+      function play() {
+        if (running) return;
+        if (t === total) t = 0;
+        running = true;
+        last = performance.now();
+        $('play').textContent = 'Ⅱ 暂停';
+        frame = requestAnimationFrame(tick);
+      }
+      function jump(id) {
+        t = Math.max(0, Math.min(names.length - 1, id)) * span;
+        pause();
+        render();
+      }
+      names.forEach((name, i) => {
+        const b = button('', () => jump(i), $('tabs'));
+        b.innerHTML = `<span class="num">${pad(i + 1)}</span><span>${name}</span>`;
+      });
+      $('play').onclick = () => (running ? pause() : play());
+      $('prev').onclick = () => jump(scene - 1);
+      $('next').onclick = () => jump(scene + 1);
+      $('rewind').onclick = () => {
+        jump(0);
+        play();
+      };
+      $('scrub').oninput = () => {
+        t = Number($('scrub').value);
+        pause();
+        render();
+      };
+      $('player').onkeydown = (e) => {
+        if (e.target.closest('input,select') || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          jump(scene + (e.key === 'ArrowRight' ? 1 : -1));
+        }
+        if (e.code === 'Space' && !e.target.closest('button,a')) {
+          e.preventDefault();
+          $('play').click();
+        }
+      };
+      document.addEventListener('keydown', (e) => {
+        if (e.target === document.body && $('player').getBoundingClientRect().bottom > innerHeight / 2) {
+          $('player').onkeydown(e);
+        }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) pause();
+      });
+      narrow.addEventListener('change', () => render(true));
+      reduced.addEventListener('change', () => {
+        pause();
+        render(true);
+      });
+      all('a[href^="#"]').forEach((a) => a.addEventListener('click', pause));
+      const C = [
+        [0.75, 0.25, 0, 0],
+        [0, 0.75, 0.25, 0],
+        [0, 0, 0.75, 0.25],
+        [0.25, 0, 0, 0.75],
+      ];
+      const initial = {
+        R: [2, 4, 6, 8],
+        prev: [0.5, 0.25, 0.25, 0],
+        pre: [0.1, 0.2, 0.3, 0.4],
+        post: [0.5, 1, 1.5, 0.25],
+        y: [2],
+      };
+      let k = 0;
+      const fmt = (n) => String(Number(n.toFixed(5)));
+      const dot = (a, b) => a.reduce((s, v, j) => s + v * b[j], 0);
+      const expr = (a, b) => a.map((v, j) => `${fmt(v)}×${fmt(b[j])}`).join(' + ');
+      function calculate() {
+        const bad = all('#inputs input').find(
+          (e) => !e.validity.valid || !Number.isFinite(e.valueAsNumber),
+        );
+        if (bad) {
+          $('calc').textContent = '请在每格填写 −100 到 100 之间的数字。';
+          return;
+        }
+        const values = Object.fromEntries(
+          Object.keys(initial).map((key) => [
+            key,
+            all(`[data-value="${key}"]`).map((el) => el.valueAsNumber),
+          ]),
+        );
+        const {
+          R,
+          prev,
+          pre,
+          post,
+          y: [y],
+        } = values;
+        const column = (i) => C.map((row) => row[i]);
+        const old = dot(column(k), R),
+          write = post[k] * y;
+        const next = R.map((v, i) => dot(column(i), R) + post[i] * y);
+        const steps = [
+          [
+            '当前 mixed · 使用上一组',
+            `${expr(R, prev)} = ${fmt(dot(R, prev))}。若错用新 pre，得到 ${fmt(dot(R, pre))}。`,
+          ],
+          [
+            `新流 ${k} · 读取第 ${k} 列`,
+            `${expr(R, column(k))} + ${fmt(post[k])}×${fmt(y)} = ${fmt(old)} + ${fmt(write)} = ${fmt(next[k])}。若误用第 ${k} 行，得到 ${fmt(dot(C[k], R) + write)}。`,
+          ],
+          [
+            '下一次 mixed · 现在才用新 pre',
+            `新四流 [${next.map(fmt).join(', ')}]。${expr(next, pre)} = ${fmt(dot(next, pre))}。`,
+          ],
+        ];
+        $('calc').innerHTML = steps
+          .map(([title, value]) => `<div><b>${title}</b><output>${value}</output></div>`)
+          .join('');
+      }
+      function selectColumn(i) {
+        k = i;
+        all('#matrix button').forEach((b, j) => setPressed(b, j === k));
+        all('#matrix td').forEach((v, j) => v.classList.toggle('col', j % 4 === k));
+        calculate();
+      }
+      $('inputs').innerHTML = '<span></span>' + [0, 1, 2, 3].map((i) => `<span>流 ${i}</span>`).join('');
+      for (const [key, arr] of Object.entries(initial)) {
+        const label = { R: '旧流 R', prev: '上组 pre', pre: '新 pre', post: 'post', y: '输出 y' }[key];
+        const text = document.createElement('label');
+        text.textContent = label;
+        text.htmlFor = key + '0';
+        $('inputs').append(text);
+        arr.forEach((v, i) => {
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.required = true;
+          input.min = -100;
+          input.max = 100;
+          input.step = 'any';
+          input.id = key + i;
+          input.dataset.value = key;
+          input.value = v;
+          input.setAttribute('aria-label', key === 'y' ? label : `${label} 流 ${i}`);
+          input.oninput = calculate;
+          $('inputs').append(input);
+        });
+      }
+      $('matrix').innerHTML =
+        '<thead><tr><th>旧 ↓</th>' +
+        C.map((_, i) => `<th><button>新 ${i}</button></th>`).join('') +
+        '</tr></thead><tbody>' +
+        C.map(
+          (row, j) =>
+            `<tr><th scope="row">旧 ${j}</th>` + row.map((v) => `<td>${v}</td>`).join('') + '</tr>',
+        ).join('') +
+        '</tbody>';
+      all('#matrix button').forEach((b, i) => (b.onclick = () => selectColumn(i)));
+      $('first').onclick = () => {
+        all('[data-value=prev]').forEach((input, i) => (input.value = Number(i === 0)));
+        calculate();
+      };
+      $('reset').onclick = () => {
+        for (const [key, arr] of Object.entries(initial)) arr.forEach((v, i) => ($(key + i).value = v));
+        selectColumn(0);
+      };
+      selectColumn(0);
+      function tip(el, content) {
+        const show = () => {
+          $('tip').textContent = content;
+          $('tip').hidden = false;
+          const r = el.getBoundingClientRect(),
+            box = $('tip').getBoundingClientRect();
+          $('tip').style.left =
+            Math.max(7, Math.min(innerWidth - box.width - 7, r.left + (r.width - box.width) / 2)) + 'px';
+          $('tip').style.top = (r.top > box.height + 12 ? r.top - box.height - 8 : r.bottom + 8) + 'px';
+        };
+        el.onmouseenter = el.onfocus = show;
+        el.onmouseleave = el.onblur = hideTip;
+      }
+      function hideTip() {
+        $('tip').hidden = true;
+      }
+      window.addEventListener('scroll', hideTip, { passive: true });
+      window.addEventListener('resize', hideTip);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') hideTip();
+      });
+      const engramLayers = new Set([1, 14]);
+      let layerIndex = 0;
+      function layerInfo(i) {
+        const inner = blocked() ? '分' : '融';
+        const outer = i === 39 ? '尾' : engramLayers.has(i + 1) ? '断' : inner;
+        const entry =
+          i === 0
+            ? '入口使用 [1,0,0,0]，独立 pre 和 norm。'
+            : engramLayers.has(i)
+              ? `Engram[${i}] 先改写四流，保留 pre_M${i - 1}，独立 pre 和 norm。`
+              : blocked()
+                ? `独立 pre 和 norm，使用 pre_M${i - 1}。`
+                : `直接取 M${i - 1} 提前算好的单流和 A${i} 系数。`;
+        const local =
+          inner === '融' ? `Mega 读 M${i} 的参数，准备专家输入。` : `普通写回，再由 M${i} 合流和归一化。`;
+        const cross =
+          outer === '尾'
+            ? `普通 post 后用 pre_M39 做 tail，模型没有第 40 层。`
+            : outer === '断'
+              ? `普通 post，等待 Engram[${i + 1}] 更新残差。`
+              : outer === '融'
+                ? `Mega 读取 A${i + 1} 参数并准备下一层。`
+                : '有后继，但本次分步执行。';
+        const destination = i === 39 ? 'tail' : `A${i + 1}`;
+        return { inner, outer, entry, local, cross, destination };
+      }
+      function chooseLayer(i) {
+        hideTip();
+        layerIndex = i;
+        const info = layerInfo(i);
+        all('#layers button').forEach((el, j) => setPressed(el, i === j));
+        $('detail').innerHTML =
+          `<strong>第 ${i} 层　·　A${i} 和 M${i}</strong><ul><li>进入 A${i}　${info.entry}</li><li>A${i} → M${i}　${info.local}</li><li>M${i} → ${info.destination}　${info.cross}</li></ul>`;
+      }
+      function drawMap() {
+        let mega = 0;
+        for (let i = 0; i < 40; i++) {
+          const { inner, outer, destination } = layerInfo(i);
+          const marks = [inner, outer];
+          mega += marks.filter((s) => s === '融').length;
+          const text = `第 ${i} 层，A${i} → M${i} ${inner === '融' ? '融合' : '分步'}，M${i} → ${destination} ${{ 尾: '收流', 断: 'Engram 断点', 融: '融合', 分: '分步' }[outer]}`;
+          const b = $('layers').children[i] || button('', () => chooseLayer(i), $('layers'));
+          b.className = 'layer';
+          b.setAttribute('aria-label', text);
+          b.innerHTML = `${pad(i)}<span class="marks">${marks.map((v) => `<i class="${v === '融' ? '' : v === '分' ? 'step' : 'stop'}">${v}</i>`).join('')}</span>`;
+          tip(b, text);
+        }
+        const single = 80 - mega;
+        $('mapNote').textContent =
+          (blocked()
+            ? `条件推演 · ${blocked()}。`
+            : '结构推演 · 本配置与 12 月 24 日配对 trace 的次数一致。') +
+          ' 只数 Mega、独立 pre、相邻 norm 和 post。首尾算子单独计算。';
+        $('counts').innerHTML = [
+          [mega, 'Mega 调用'],
+          [single, '独立 pre / norm 各'],
+          [single, '独立 post'],
+          [mega + 3 * single, '边界内核合计'],
+        ]
+          .map(([v, label]) => `<span><b>${v}</b>${label}</span>`)
+          .join('');
+        chooseLayer(layerIndex);
+      }
+      function decide() {
+        const rows = Number($('rows').value),
+          tile = $('tile').checked,
+          extend = $('extend').checked;
+        const a = tile && rows >= 2048 ? 'expand_to_mhc_fwd' : 'hc_broadcast';
+        const b = blocked() ? '普通 post → pre_with_stats → RMSNorm' : 'mega_mhc';
+        const c = tile ? 'mhc_pre_apply_mix_fwd' : 'mhc_combine';
+        $('decision').innerHTML =
+          `<div class="eyebrow">${$('mode').value} 核 · ${rows} 行 · ${extend ? 'EXTEND' : '非 EXTEND'}</div><ol><li>入口　<code>${a}</code></li><li>层内　<code>${b}</code></li><li>出口　<code>${c}</code> → 最终 RMSNorm</li></ol><p>${blocked() || '本例满足融合条件'}。${!extend ? '在 NPU 上，extend 为假仍可进入 Mega 判断。' : ''}${rows < 2048 ? '入口的 2048 行门槛不用于层内与出口。' : ''}</p>`;
+      }
+      function setMode(v, reset = false) {
+        pause();
+        $('mode').value = $('mapMode').value = v;
+        if (reset) $('block').value = 'ok';
+
+        $('mode').options[0].textContent = reasons[$('block').value] ? '32 核 · 分步' : '32 核 · 可融合';
+        $('mode').title = blocked() || '可融合';
+        $('tabs').children[4].lastElementChild.textContent = blocked() ? 'MoE 输入' : 'MoE 复用';
+        $('tabs').children[6].lastElementChild.textContent = blocked() ? '跨层分步' : '跨层融合';
+        drawMap();
+        decide();
+        render(true);
+      }
+      $('mode').onchange = (e) => setMode(e.target.value, true);
+      $('mapMode').onchange = (e) => setMode(e.target.value);
+      $('block').onchange = () => setMode($('mapMode').value);
+      $('defaults').onclick = () => setMode('32', true);
+      for (const key of ['rows', 'tile', 'extend']) $(key).onchange = decide;
+      all('[data-demo]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            setMode(b.dataset.demo, true);
+            jump(3);
+            $('player').focus({ preventScroll: true });
+            $('player').scrollIntoView();
+          }),
+      );
+      setMode('32', true);
+      const samples = [
+        { rows: 6558, base: 45.715, clean: 19.544, mega: 17.815, percent: '57.25' },
+        { rows: 13184, base: 91.133, clean: 38.268, mega: 34.842, percent: '58.01' },
+      ];
+      function sample(index) {
+        const s = samples[index];
+        all('#samples button').forEach((b, i) => setPressed(b, i === index));
+        $('bars').replaceChildren();
+        for (const [name, value, note] of [
+          ['主线', s.base, '80 组独立 pre、norm 和 post'],
+          ['当日补丁', s.clean, `含 77 次 Mega，累计 ${s.mega} ms，另有 3 组独立调用`],
+        ]) {
+          const row = document.createElement('div');
+          row.className = 'bar-row';
+          row.tabIndex = 0;
+          row.innerHTML = `<b>${name}</b><div class="track"><span class="bar" style="width:${value}%"></span></div><span class="mono">${value.toFixed(3)} ms</span>`;
+          const text = `${name} · ${s.rows} 行，${value.toFixed(3)} ms。${note}。`;
+          row.setAttribute('aria-label', text);
+          tip(row, text);
+          $('bars').append(row);
+        }
+        $('delta').textContent =
+          `${s.rows} 行时，边界累计时间减少 ${(s.base - s.clean).toFixed(3)} ms，下降 ${s.percent}%。按每卡加总后取中位数，横轴固定从 0 到 100 ms。`;
+      }
+      all('#samples button').forEach((b, i) => (b.onclick = () => sample(i)));
+      sample(0);
+      const quiz = [
+        [
+          '准备 M0 输入时，应该用谁的 pre？',
+          ['A0', 'M0', 'A1'],
+          0,
+          'A0 产生的 pre 在 M0 的合流中消费。M0 新生成的 pre 要再往后传。',
+          'seam',
+        ],
+        [
+          '新流 0 接收哪一组旧流贡献？',
+          ['comb 的第 0 行', 'comb 的第 0 列'],
+          1,
+          'comb[j,k] 从旧流 j 走向新流 k。手算中取第 0 列得到 4.5，误用行得到 3.5。',
+          'lab',
+        ],
+        [
+          'M13 后面遇到 Engram，改写残差后保留什么？',
+          ['原来的单流输入', 'pre_M13', 'A14 的旧系数'],
+          1,
+          '保留 pre_M13，A14 的单流和系数要用改写后的残差计算。',
+          'map',
+        ],
+        [
+          '32 核、8 行且其余条件满足，哪条快路径一定进不去？',
+          ['层内 Mega', 'tail 的 TileKernel', 'expand 的 TileKernel'],
+          2,
+          '只有入口展开要求至少 2048 行。',
+          'gates',
+        ],
+        [
+          '80 个子层为什么恰好有 77 个可融合边界？',
+          ['80 个子层各减一次归一化', '79 个相邻位置减两个 Engram 断点'],
+          1,
+          'M39 后面原本就没有下一子层。每段的起点和终点分别留下独立 pre / norm 和 post。',
+          'map',
+        ],
+      ];
+      function resetQuiz() {
+        $('questions').replaceChildren();
+        const replies = new Map();
+        function score() {
+          $('score').textContent =
+            `答对 ${Array.from(replies.values()).filter(Boolean).length} / ${quiz.length} 题　·　已答 ${replies.size} 题`;
+        }
+        quiz.forEach(([q, choices, correct, explanation, link], i) => {
+          const field = document.createElement('fieldset');
+          field.className = 'qa';
+          field.innerHTML = `<legend>${i + 1}. ${q}</legend><div class="flex"></div><div class="answer" aria-live="polite"></div>`;
+          const options = field.querySelector('.flex');
+          choices.forEach((choice, j) => {
+            const b = button(
+              choice,
+              () => {
+                Array.from(options.children).forEach((el, n) => setPressed(el, j === n));
+                const right = j === correct;
+                replies.set(i, right);
+                field.lastElementChild.innerHTML = `<b>${right ? '✓ 正确。' : '再试一次。'}</b> ${explanation} <a href="#${link}">回看讲解 ↑</a>`;
+                score();
+              },
+              options,
+            );
+            setPressed(b, false);
+          });
+          $('questions').append(field);
+        });
+        score();
+      }
+      $('retry').onclick = resetQuiz;
+      resetQuiz();
+      const nav = all('.nav a[href^="#"]');
+      function track() {
+        const current =
+          nav.filter((a) => $(a.hash.slice(1)).getBoundingClientRect().top < innerHeight * 0.4).pop() ||
+          nav[0];
+        for (const a of nav) {
+          if (a === current) a.setAttribute('aria-current', 'location');
+          else a.removeAttribute('aria-current');
+        }
+      }
+      window.addEventListener('scroll', track, { passive: true });
+      track();
+      if (!reduced.matches && !location.hash) play();
+    </script>
+  </body>
+</html>

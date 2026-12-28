@@ -4,6 +4,15 @@
 - 目标：`sgl-project/sglang:main`（分析时 `7ee124b527`）
 - 原则：每个 PR 只承担一个可独立验证的 mHC 能力；大提交里只摘 mHC hunk，其余留给对应模块负责人。
 
+## 0. 当前迁移范围（2026-12-25）
+
+下文的 PR 编号和代码位置保留作 **1202 原始拆分记录**。根据 [P250 post1 的 A/B 和 profiling](../validation/a5_mhc_post1_20261223.md)，本次合入范围调整如下：
+
+- PR-2 只保留 NPU Mega-mHC 融合。无融合时完全沿用 main 的 `pre_with_stats`，不指定 `impl`，让 `sgl-kernel-npu` 选择支持 `pre_mix` 的实现。既不按 CANN 版本强制 `torch_native`，也不另行固定某个 CANN 算子。
+- PR-3、PR-4 暂不迁入：FP32 复用、TileLang premix 和 Decode fused Sinkhorn 均依赖 native 分支，连同专用开关、DSpark 入口实现覆盖和相应测试从本次补丁移出。独立的 DSpark draft 边界和权重重载时的边界缓存失效保留。此前的 `native` / `reuse` 试验入口只用于复现历史实验树。
+- 当前工作树只包含 PR-1、PR-2 和 PR-7 的 BF16 融合部分。PR-5、PR-6 及 PR-7 中为保留 MXFP8 tag 而改写的 FFN 输入处理留给独立的 handoff PR。初版提交 `2d6b89baf4` 可用于对照。拆分不改变已有 CUDA MXFP8 接口，也不要求先接通 fused QKV、native WQKV 或 MegaMoE。
+- [12 月 24 日的 A5 采集](../validation/a5_mega_mhc_20261224.md)来自拆分前的实验树。两组每卡均有 218 次 `DynamicMxQuant`，未测到 handoff 收益；不能把这轮数据标为拆分后的重测结果。
+
 ## 1. 依赖关系
 
 ```

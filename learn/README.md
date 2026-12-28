@@ -18,6 +18,7 @@
 | 特性方案 | 学习资料 |
 | --- | --- |
 | [MindIE-Agent 自动化开箱](../FE/MindIEAgent自动化开箱工作流设计方案/README.md) | [Ascend 新模型首批支持与后续调优 PR 调研](../FE/MindIEAgent自动化开箱工作流设计方案/learn/npu_bringup_pr_survey_2026-12-26.md) |
+| [DeepSeek-V4.1 mHC 算子优化](../FE/DeepSeekV4.1mHC优化PR拆解/README.md) | [八幕代码动画 · 四流手算与 40 层地图](../FE/DeepSeekV4.1mHC优化PR拆解/learn/dsv41-mhc-code-walkthrough.html) · [代码走读 · 从上一组 pre 到 77 次融合](../FE/DeepSeekV4.1mHC优化PR拆解/design/code_walkthrough.md) |
 | [A3 DeepSeek-V4.1 KV Cache INT8](../FE/A3DSV4.1KVCacheINT8适配设计方案/README.md) | [608 B 新手代码走读](../FE/A3DSV4.1KVCacheINT8适配设计方案/design/code_walkthrough.md) · [旧版 528 B 交互页与 SVG 动画](../FE/A3DSV4.1KVCacheINT8适配设计方案/analysis/gap_analysis.md#history) |
 | [DeepSeek-V4.1 HiCache L2](../FE/DeepSeekV4.1HiCacheL2独立设计方案/README.md) | [KV 池与索引](../FE/DeepSeekV4.1HiCacheL2独立设计方案/learn/dsv41-kv-structure-viz.html) · [L2 卸载与回载](../FE/DeepSeekV4.1HiCacheL2独立设计方案/learn/sglang-hicache-kv-offload-viz.html) · [C1/C2 与 V4 的差异](../FE/DeepSeekV4.1HiCacheL2独立设计方案/learn/dsv41-low-ratio-vs-v4-viz.html) · [整页搬运](../FE/DeepSeekV4.1HiCacheL2独立设计方案/learn/dsv41-fullpage-transfer-viz.html) |
 | [去除 EAGLEDraftNpuGraphRunner](../FE/RemoveEAGLEDraftNpuGraphRunner设计方案/remove_eagle_draft_npu_graph_runner_design.md) | [草稿图与 DP 投票](../FE/RemoveEAGLEDraftNpuGraphRunner设计方案/learn/sglang-eagle-draft-npu-graph-runner-viz.html) · [graph.update 与序列长度](../FE/RemoveEAGLEDraftNpuGraphRunner设计方案/learn/sglang-npu-graph-update-viz.html) · [draft-extend](../FE/RemoveEAGLEDraftNpuGraphRunner设计方案/learn/sglang-eagle-draft-extend-viz.html) |
