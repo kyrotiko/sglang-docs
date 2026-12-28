@@ -1,6 +1,6 @@
 # SGLang Ascend 新模型全自动开箱工作流
 
-**[Codex 快速上手](USAGE.md)**：下载分支、复制 skill、发送提示词。
+**[Codex 快速上手](USAGE.md)**：下载分支，在 SGLang 仓库根目录启动 Agent，发送提示词。
 
 一次 `npu-model-bringup` 任务覆盖环境准备、模型识别、文本服务适配、基线测量、基础性能诊断、特性与算子优化及复测交付。
 
@@ -30,7 +30,7 @@
 ## 目录
 
 ```text
-USAGE.md           Codex 安装路径和提示词示例
+USAGE.md           仓库根目录启动方法和 Codex 提示词
 design/            总体设计与 skill 契约
 learn/             上游模型开箱与调优经验
 validation/        实机穿刺、验收计划与报告
@@ -58,7 +58,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 
 ## 建议阅读顺序
 
-1. [使用说明](USAGE.md) — 复制 skill，在 Codex 中发起开箱任务。
+1. [使用说明](USAGE.md) — 从完整 SGLang 仓库启动 Codex，发起开箱任务。
 2. [架构总览](architecture.html) — 了解整体分层与模块分工。
 3. [总体设计](design/mindie_bringup_workflow_design.md) — 查阅阶段、门禁和产物约定。
 4. [执行手册](design/npu-model-bringup-skill-design.md) — 了解各阶段分工与恢复方法。

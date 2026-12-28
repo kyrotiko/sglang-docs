@@ -9,13 +9,14 @@
 ## 1. 定位与触发
 
 - **名称**：`npu-model-bringup`。
-- **调用方式**：显式 `/npu-model-bringup`（frontmatter `disable-model-invocation: true`，避免普通对话误触发）。
+- **启动位置**：在协调端的完整 SGLang 检出根目录启动 Codex 或其他 Agent，优先使用仓内 `.agents/skills/npu-model-bringup/`。Codex 显式调用 `$npu-model-bringup`，其他客户端使用对应的 skill 入口。不要只复制一个 skill 后从空目录启动。
+- **项目上下文**：PM 和 Worker 使用同一仓库根目录，按版本读取现有 `AGENTS.md`、`CLAUDE.md`、适用的 `.claude/rules/`、同级 skill 和模型 cookbook。未自动加载的规则按需显式读取。项目资料不替代 E0 准备的两份知识库，也不证明远端实际运行版本。
 - **职责**：PM 按 E0 环境自举 → S1 模型契约 → S2 适配 → S3 正确性与基线 → S3.5 基础性能诊断 → S4 特性适配 → S5 融合算子与 profiling → S6 交付推进。按可测的独立目标分派，不把优化方向交给自由探索。
 - **边界**：只在授权容器内运行。未授权计算时只做静态工作；不调整用户要求，不干扰已有任务。
 
 ## 2. 输入契约
 
-`/npu-model-bringup` 后可以自然语言给参数；缺失的必填项才向用户追问，其余用默认值。
+在仓库根目录用 `$npu-model-bringup` 显式发起任务。缺失的必要输入才向用户追问，其余用默认值。
 
 | 参数 | 必填 | 说明 / 默认 |
 | --- | --- | --- |
@@ -204,7 +205,7 @@ E0 Worker 只初始化 `CONTEXT.md`。PM 接管共享记录，Worker 在各自�
 `sglang` 仓 `.agents/skills/` 里的同级 skill 是可选参考，**按需调用即可，不是必过流程**：有用时用原生 `@skill` 或读取其 `SKILL.md`，结果留在当前 trial，记录 NPU 偏离；不引入额外协议、不因 skill 不可用而阻塞。常见例子：
 
 - S2/S3 修改代码、内核、测试或服务故障时：`@kernel-organization`、`@large-class-style`、`@env-var-conventions`、`@speculative-naming`、`@sglang-prod-incident-triage`、`@debug-distributed-hang` 等按需参考
-- S3.5 至 S5 可以使用 `@generate-profile`、`@llm-torch-profiler-analysis` 辅助采集和分析。工具可选。S3.5 必须分析基础路径，后续持平或退化时按特性诊断规则取证。正式计时关闭采集。
+- S3.5 至 S5 先按[原生采集与分析](mindie_bringup_workflow_design.md#原生采集与分析)使用 SGLang 原生接口与昇腾官方工具。优先查仓内 Ascend profiling 指南及 `assets/profile/profile.sh`。同级 `llm-torch-profiler-analysis` 可参考采集流程，先确认输入格式和平台兼容性，不照搬 CUDA 负载、评测或分析脚本。
 - 后续 graph/logprob/cookbook 等阶段按需参考相应同级 skill
 
 ## 8. 首个实机测试（Skill 验收）

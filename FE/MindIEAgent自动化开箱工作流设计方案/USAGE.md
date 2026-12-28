@@ -10,21 +10,21 @@
 4. **测试和优化性能**：用 AISBench 分开测预填充（P）和解码（D），通过 profiling 定位瓶颈，尝试并行策略、图执行、投机推理和融合算子等优化，再对比实测效果。
 5. **验收和交付**：在最终配置上用 EvalScope 跑完 GPQA-Diamond 全部 198 题，汇总准确率、性能、代码补丁、复现脚本和未解决的问题，默认验收后停服。
 
-## 1. 下载并复制 skill
+## 1. 在 SGLang 仓库根目录启动 Codex
 
-下载 [kyrotiko/sglang 的 `feat/npu-model-bringup-skill` 分支](https://github.com/kyrotiko/sglang/tree/feat/npu-model-bringup-skill)，将仓库里的 `.agents/skills/npu-model-bringup/` 整个目录复制到 `~/.codex/skills/` 下。
-
-在运行 Codex 的环境里执行（如果 Codex 跑在本机 Docker 里，就在该容器内执行）：
+在运行 Codex 的机器上执行。若 Codex 跑在本机 Docker 里，就在该容器内执行，目标 NPU 机器只需能通过 SSH 访问。
 
 ```bash
-git clone --depth 1 -b feat/npu-model-bringup-skill https://github.com/kyrotiko/sglang.git sglang-bringup
-mkdir -p ~/.codex/skills
-cp -R sglang-bringup/.agents/skills/npu-model-bringup ~/.codex/skills/
+git clone --single-branch -b feat/npu-model-bringup-skill https://github.com/kyrotiko/sglang.git sglang-bringup
+cd sglang-bringup
+codex
 ```
+
+[这个分支](https://github.com/kyrotiko/sglang/tree/feat/npu-model-bringup-skill)已包含 `.agents/skills/npu-model-bringup/`，不用复制到全局目录。其他 Agent 也用仓库根目录作为工作目录，以便查阅项目规则、同级 skill、模型文档和源码。
 
 ## 2. 给 Codex 发提示词
 
-新开一个 Codex 会话，把下面的尖括号替换成实际值后发送：
+在 Codex 会话中，把下面的尖括号替换成实际值后发送：
 
 ```text
 $npu-model-bringup 通过 SSH 连接 <A3 或 A5> 机器 <SSH 别名>，完整开箱 <模型全名及量化规格>，只做文本推理。
