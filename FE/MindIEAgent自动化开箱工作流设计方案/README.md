@@ -2,6 +2,8 @@
 
 **[Codex 快速上手](USAGE.md)**：下载分支，在 SGLang 仓库根目录启动 Agent，发送提示词。
 
+**[v9.0.0 中文评审版](design/v9.0.0-zh-CN/README.md)**：从[主工作流](design/v9.0.0-zh-CN/SKILL.md)开始，按原文顺序审阅 PM、Worker 和各阶段的具体指令。
+
 一次 `npu-model-bringup` 任务覆盖环境准备、模型识别、文本服务适配、基线测量、基础性能诊断、特性与算子优化及复测交付。
 
 **[PM 按整模目标推进](design/mindie_bringup_workflow_design.md#31-阶段划分)。** 前期先把模型跑通并建立可信基线。S3.5 从 P/D 轨迹看全局，修正基础路径异常。S4 开发和验证特性，选定能共同工作的配置。S5 再按这套配置的实际形状和关键路径排序，深入优化算子和 Host。
