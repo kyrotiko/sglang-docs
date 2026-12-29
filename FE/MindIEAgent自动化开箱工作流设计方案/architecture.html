@@ -253,8 +253,8 @@
         </div>
         <div class="orch">
             <div class="cell"><span class="badge own">自建</span><h3>环境与基础服务</h3><p>E0 单独委派。S1 采集一次，分结构、知识与算子三路分析。S2 可用 CPU 或授权 NPU 实测，S3 接续服务并正式验收。</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>固定调优顺序</h3><p>S3.5 优先修复基础瓶颈，S4 逐项适配，S5 优化剩余热点。每项先明确预期收益，未达预期就对照轨迹查因、修复并复测。</p></div>
-            <div class="cell"><span class="badge own">自建</span><h3>吞吐择优</h3><p>分别比较达标的 P 输入吞吐和 D 输出吞吐。联合推荐需要同配置同并发两项都达标，且有质量与回退证据；未通过则交付缺口。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>整模决策</h3><p>PM 核对 P/D 目标、稳定性和后续依赖。S3.5 诊断基线，S4 分别选定 P 和 D 的特性组合，S5 按各自负载的轨迹重排热点。</p></div>
+            <div class="cell"><span class="badge own">自建</span><h3>吞吐择优</h3><p>P 和 D 各选一套启动与压测配置，分别搜索并发。P 看达标的最高输入吞吐，D 看达标的最高输出吞吐，各自报告质量、回退和缺口。</p></div>
         </div>
     </section>
 
@@ -334,16 +334,16 @@
         <h2>固定调优流程 · 在延迟要求内提高吞吐</h2>
         <div class="loop-track">
             <div class="stage gate"><div class="n">E0</div><h4>环境自举</h4><p>工具、容器、设备与权重目录，输出环境回执</p></div>
-            <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>采集文本模型契约，检索知识，锁定评测设置</p></div>
-            <div class="stage gate"><div class="n">STAGE 2</div><h4>适配与实测</h4><p>CPU / 授权 NPU 算子、加载或最小服务</p></div>
-            <div class="stage gate"><div class="n">STAGE 3</div><h4>验收与基线</h4><p>一次问答，核验 G1、G3、G4，分测 P / D</p></div>
-            <div class="stage perf"><div class="n">STAGE 3.5</div><h4>基础性能诊断</h4><p>分开短采 P / D，审计 S2 补丁，先修复基础瓶颈并复测</p></div>
-            <div class="stage perf"><div class="n">STAGE 4</div><h4>常用特性</h4><p>并行 → Attention/KV → 调度 → 图 → 投机 → 多流 → 通信与 MoE</p></div>
-            <div class="stage perf"><div class="n">STAGE 5A</div><h4>现成融合算子</h4><p>优先 CANN 官方或模型厂商实现，确认实际调用</p></div>
-            <div class="stage perf"><div class="n">STAGE 5B</div><h4>优化与验收</h4><p>profiling → 热点与 Host → 显存、批量与并发 → 复测</p></div>
-            <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>最终配置跑 G2 全量 GPQA，再停服、归档</p></div>
+            <div class="stage gate"><div class="n">STAGE 1</div><h4>模型契约 + 参考源</h4><p>三路核对启动条件，同步在本地准备服务脚本</p></div>
+            <div class="stage gate"><div class="n">STAGE 2</div><h4>适配与实测</h4><p>整模加载时准备验收，真实问答后接续服务</p></div>
+            <div class="stage gate"><div class="n">STAGE 3</div><h4>验收与基线</h4><p>核验 G1、G3、G4，分测 P / D，分别核查编译</p></div>
+            <div class="stage perf"><div class="n">STAGE 3.5</div><h4>整模诊断</h4><p>分开短采 P / D，修正基线异常，找出特性验证重点</p></div>
+            <div class="stage perf"><div class="n">STAGE 4</div><h4>特性开发与组合</h4><p>并行 → Attention/KV → 调度 → 图 → 投机 → 多流 → 通信与 MoE</p></div>
+            <div class="stage perf"><div class="n">STAGE 5A</div><h4>融合与重新定位</h4><p>复用 CANN 或厂商实现，按当前组合的 P/D 轨迹重排热点</p></div>
+            <div class="stage perf"><div class="n">STAGE 5B</div><h4>深度优化与验收</h4><p>优化算子或 Host → 重采 → 整模复测 → 确认工作点</p></div>
+            <div class="stage gate"><div class="n">STAGE 6</div><h4>交付 + 回流</h4><p>逐条验收最终推理路径，分别交付 P 和 D 方案</p></div>
         </div>
-        <p class="loop-note">16K/1K 分阶段测量。纯 P 默认输出 1 token，TTFT p95 &lt; 6 秒。纯 D 预热后高比例复用前缀，默认输出 1,024 token，TPOT p95 &lt; 20 毫秒。相同并发下对照，逐步查找满足条件的高吞吐点。缺证据的阶段保留缺口，先推进其他独立实验。</p>
+        <p class="loop-note">16K/1K 分阶段测量。纯 P 默认输出 1 token，TTFT p95 &lt; 6 秒。纯 D 预热后高比例复用前缀，默认输出 1,024 token，TPOT p95 &lt; 20 毫秒。各自搜索并发，仅在同一阶段的特性对照内保持负载一致。实测与预期不符时，先对照轨迹查因，修复并复测。回滚后仍缺证据的项目保持未决。</p>
     </section>
 
     <footer>

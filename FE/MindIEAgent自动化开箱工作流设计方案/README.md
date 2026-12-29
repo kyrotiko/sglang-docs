@@ -4,19 +4,19 @@
 
 一次 `npu-model-bringup` 任务覆盖环境准备、模型识别、文本服务适配、基线测量、基础性能诊断、特性与算子优化及复测交付。
 
-**[S3.5 基础性能诊断](design/mindie_bringup_workflow_design.md#s35-基础性能诊断)** 在 S3 正式基线后、S4 特性适配前执行。分开短采 P 和 D，沿关键路径检查 Host、通信、Attention 与缓存，审计 S2 补丁。先修复已确认的基础瓶颈，关闭采集复测，保留原始成绩和 S4 采用的对照。
+**[PM 按整模目标推进](design/mindie_bringup_workflow_design.md#31-阶段划分)。** 前期先把模型跑通并建立可信基线。S3.5 从 P/D 轨迹看全局，修正基础路径异常。S4 开发和验证特性，选定能共同工作的配置。S5 再按这套配置的实际形状和关键路径排序，深入优化算子和 Host。
 
-**每项调优先说清预期收益。** 即使有提升，低于预期也要[对照轨迹查因](design/mindie_bringup_workflow_design.md#特性收益未达预期时如何处理)，在当前特性上修复代码或启动脚本，再重采并关闭采集复测。只有证据能解释实际收益及其限制，才算完成。
+**每项调优先说清预期收益。** 未达预期时，在切换配置前[对照轨迹查因](design/mindie_bringup_workflow_design.md#特性收益未达预期时如何处理)。当前特性缺失、未生效或实现有缺陷，立即适配、修复并复测。已证实的独立性能限制留作 S5 复核线索。回滚后仍缺原因或复测证据的项目保持未决。
 
-**在 16K/1K 场景下，优先提高延迟达标时的吞吐。** 纯 P 以预填充为主，默认输出 1 token，TTFT p95 < 6 秒，比较输入吞吐。纯 D 预热后复用大部分前缀，默认输出 1,024 token，TPOT p95 < 20 毫秒，比较输出吞吐。两组分别记录实际命中率，允许 P 少量命中、D 少量补算。先测并发 32，未固定并发时在达标边界附近继续实测。
+**纯 P 和纯 D 独立调优、独立交付。** 两边均以约 16K 输入起测，各自选择启动参数、压测参数和最佳并发。纯 P 输出 1 token，在 TTFT p95 < 6 秒下最大化输入吞吐。纯 D 预热后复用大部分前缀，输出 1,024 token，在 TPOT p95 < 20 毫秒下最大化输出吞吐。并发 32、64 条请求只是起点。分别保留各自的 `serve` 与 `bench` 脚本、实测命中率和成绩，允许 P 少量命中、D 少量补算。
 
 **调优顺序固定，按适用性执行**：S4 先选并行拓扑，再验证 Attention 与 KV 缓存、调度与分块、图、投机、多流重叠、通信与 MoE。仅在专家负载实测不均时评估 EPLB。S5 先复用 CANN 官方或模型厂商的融合算子，再用 profiling 定位剩余热点，按证据优化设备与 Host，最后调显存、批量与并发并复测验收。详见[调优流程](design/mindie_bringup_workflow_design.md#33-s4-常用性能特性适配)。
 
 ## 当前状态
 
-**S3 看能否正常回答，S6 才测准确率。** S3 复用同配置的 S2 问答，缺证据时用 `curl` 问一个简单问题，不跑题集。G1、G3、G4 通过即可调优，G2 保留 `pending`。S6 停服前用 E0 准备的 EvalScope 和 `assets/eval/eval_gpqa.sh` 对最终配置运行 GPQA-Diamond 全量 198 题，并发 16，最大输出 65,536 Token，默认正确率 ≥70% 为正常。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#按需分支定位第一个数值分歧)。
+**S3 看能否正常回答，S6 才测准确率。** S3 复用同配置的 S2 问答，缺证据时用 `curl` 问一个简单问题，不跑题集。G1、G3、G4 通过即可调优，G2 保留 `pending`。S6 停服前用 E0 准备的 EvalScope 和 `assets/eval/eval_gpqa.sh` 对每条不同的最终推理路径运行 GPQA-Diamond 全量 198 题，并发 16，最大输出 65,536 Token，默认正确率 ≥70% 为正常。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#按需分支定位第一个数值分歧)。
 
-**[PM 与专项 Worker 分工](design/npu-model-bringup-skill-design.md#31-上下文隔离)**：PM 派工、决策、独立核验，不重复检索或轮询日志。E0 整体委派，S1 由 PM 采集一次、分三路分析。S2 起 Worker 负责适配、脚本、实测和进程监控。独立探针[按逻辑设备加锁](design/npu-model-bringup-skill-design.md#33-并发与设备使用)，整模服务和正式测量默认使用全部授权设备。
+**[让准备工作与实测并行](design/npu-model-bringup-skill-design.md#33-并发与设备使用)**。E0 完成后，PM 采集一次，三路分析先交付启动结论。服务负责人同步准备脚本，获准进入 S2 后加载整模，在加载期间准备后续验收。同配置复用服务，正式 P、D 分开测量，当场检查编译和采集记录，只补测无效阶段。设备仍按逻辑 ID 加锁，整模默认使用全部授权设备。
 
 [工作流版本记录](VERSIONS.md) 关联 skill 提交、配套文档快照与验证范围。
 
@@ -43,6 +43,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 | 文档 | 内容 |
 | --- | --- |
 | [architecture.html](architecture.html) | 四层架构（L0 编排 / L1 能力模块 / L2 原生工具与知识库 / L3 目标环境）与知识库双源、闭环阶段一页图 |
+| [v9.0.0 验证与验收方法](validation/profiling_validation_v9.md) | 离线验证范围、P/D 独立择优、性能诊断与算子优化的实机验收检查 |
 | [learn/npu_bringup_pr_survey_2026-12-26.md](learn/npu_bringup_pr_survey_2026-12-26.md) | 13 个首批样本与 47 个相关 PR。如何将上游修复转成边界测试，见 [S1 检索与交接](design/npu-model-bringup-skill-design.md#s1-contract静态模型契约与参考资料) |
 | [design/mindie_bringup_workflow_design.md](design/mindie_bringup_workflow_design.md) | 总体设计：阶段与 G1–G4、特性适配、融合算子与 profiling、延迟约束下的吞吐选择、权限与恢复 |
 | [design/npu-model-bringup-skill-design.md](design/npu-model-bringup-skill-design.md) | `npu-model-bringup` skill 契约：触发方式、输入输出、PM/worker 协议、阶段执行手册、证据与防作弊规则 |
