@@ -2,6 +2,12 @@
 
 记录保存在协调端。E0 初始化上下文，交接之后由 PM 维护共享记录，各试验负责人写自己的元数据。恢复时沿用原目录布局。内容不变的证据直接引用。每次重试都需要新建独立试验，记录改了什么、结果如何、还剩什么问题。不重复写经过。
 
+## 目录与版本约定
+
+- **协调端。** `$SKILL` 是所用 Skill 的绝对路径。`$RUN` 是本轮私有目录。E0 文件、共享状态、工单、草稿、分析和报告均存放于此。每次尝试单独使用 `$LOCAL_TRIAL=$RUN/trials/<trial-id>`，保存 `meta.json`、脚本、补丁和结果。未特别标明的路径均指协调端。
+- **目标容器。** 设备锁放在 `$REMOTE_RUN=<work_root>/<run_id>`，执行副本放在 `$REMOTE_TRIAL=$REMOTE_RUN/trials/<trial-id>`。只传必要的脚本、补丁和运行时输入，不维护远端 Agent 状态副本。
+- **版本。** 分别记录运行 ID、Skill 的 `VERSION` 及提交号或快照摘要、实际服务端代码版本。用户指定的业务负载、分位数、并发、预算和停止位置按原约定记录。
+
 ## 产物传输
 
 1. 先创建工单指定的本地试验目录。远端作业须确认 E0 确定的目标、完整容器 ID、挂载、执行目录和已部署的代码版本。以该版本为基准，在本地准备改动。通过已核验的 SSH 和 `docker exec -i` 只传输明确指定的输入。比对 SHA256，应用补丁前先运行 `git apply --check`，完成后核验实际差异。保留无关改动。
@@ -22,7 +28,7 @@ E0 交接完成后由 PM 初始化。以下初始值可直接供 S1 采集器使
 - updated_at: <ISO8601>
 - model: <完整模型名>
 - target: <别名> / container <容器> / weight <路径>
-- npu_access_mode: <direct|static-only>
+- npu_access_mode: <沿用 E0 回执中的 npu_mode>
 - stop_after: <阶段或 ->
 - gates: G1=pending, G2=pending, G3=pending, G4=pending
 - current_trial: -
@@ -38,7 +44,7 @@ E0 交接完成后由 PM 初始化。以下初始值可直接供 S1 采集器使
 
 ## `CONTEXT.md`
 
-[环境 Worker](environment.md#交接) 链接协调端的原始回执。后续阶段的字段在核实前保持待验证。
+环境 Worker 链接协调端的原始回执。后续阶段的字段在核实前保持待验证。
 
 ```markdown
 # Shared anchors
@@ -59,7 +65,7 @@ E0 交接完成后由 PM 初始化。以下初始值可直接供 S1 采集器使
 - weights: <已核验的路径、大小，以及可取得的来源版本或清单>
 - npu_devices: host=<N> visible=<M> authorized=<逻辑 ID> probe=<ID 与 rank 映射> full_topology=<全部授权 ID，除非另有明确限制>
 - host_inventory: <SSH 校验、设备健康、被占用的 ID、证据>
-- npu_access_mode: <direct | static-only>
+- npu_access_mode: <沿用 E0 回执中的 npu_mode>
 - scripts: <本地试验路径> sha256=<...> deployed_path=<如已部署，填目标端副本路径>
 - accuracy: <E0 运行环境、EvalScope CLI 与版本、GPQA-Diamond 目录/版本/SHA256、198 个样本>
 - kb_refs: [id@rev, ...] (conditions matched: apply|reference)
@@ -70,7 +76,7 @@ E0 交接完成后由 PM 初始化。以下初始值可直接供 S1 采集器使
 
 ## `ENDSTATE.md`
 
-PM 在 S1 记录约定的[测量规则](gates.md#调优检查s3s5)和 [G2 设置](gates.md#g2-gpqa-diamond-准确率)。每次比较前，填入实际负载摘要和服务设置。
+PM 在 S1 记录约定的测量规则和 G2 设置。每次比较前，填入实际负载摘要和服务设置。
 
 ```markdown
 # Locked end-state contract
@@ -84,7 +90,7 @@ PM 在 S1 记录约定的[测量规则](gates.md#调优检查s3s5)和 [G2 设置
 
 ## `BOTTLENECKS.md`
 
-PM 在 [S3.5](performance-tuning.md#s35-基线诊断) 开始维护此文件。在证据条目上方保留一份简短的整模概况。保留的配置或优先级变化时更新。链接已有试验，只填适用的字段。单纯记录观察结果时，不要求提出候选方案、收益预测或实验。
+PM 在 S3.5 开始维护此文件。在证据条目上方保留一份简短的整模概况。保留的配置或优先级变化时更新。链接已有试验，只填适用的字段。单纯记录观察结果时，不要求提出候选方案、收益预测或实验。
 
 ```markdown
 # Whole-model status

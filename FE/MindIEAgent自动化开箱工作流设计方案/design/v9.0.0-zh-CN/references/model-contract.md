@@ -10,12 +10,12 @@
 python3 -I -B "$REMOTE_RUN/scripts/s1/collect.py" --weights "$WEIGHTS" --out "$REMOTE_TRIAL/s1"
 ```
 
-**协调端。** 将采集端退出码和精简回执保存在 `$LOCAL_TRIAL` 中。核对容器、试验和摘要文件路径是否一致。将 `SAVED_SHA256` 设为原始的 `summary_sha256` 值。将 `summary.json` [取回](state-templates.md#产物传输)到 `$LOCAL_TRIAL/s1/`，读取前先验证摘要。其余文件仅取回 `metadata.json`、`weights.json`、`tensors.jsonl`，以及 `artifacts` 中列出的 `prompts.json`（如有）。严禁下载权重或检查点代码。
+**协调端。** 本地命令使用 E0 回执中的 `evidence.local.python`（`E0_PYTHON`）。将采集端退出码和精简回执保存在 `$LOCAL_TRIAL` 中。核对容器、试验和摘要文件路径是否一致。将 `SAVED_SHA256` 设为原始的 `summary_sha256` 值。将 `summary.json` 取回到 `$LOCAL_TRIAL/s1/`，读取前先验证摘要。其余文件仅取回 `metadata.json`、`weights.json`、`tensors.jsonl`，以及 `artifacts` 中列出的 `prompts.json`（如有）。严禁下载权重或检查点代码。
 
 当 `stage: S1` 且没有未完成的作业时，在协调端导入已验证的文件。导入时会逐一检查摘要，再更新 `$RUN/STATE.md` 和 `$RUN/MODEL_CONTRACT.md`。此过程不会加载分词器或访问权重。扫描无效时仅记录失败。若文件缺失或不匹配，须恢复文件传输，不得重新扫描。
 
 ```bash
-python3 -I -B "$SKILL/scripts/s1/collect.py" --run "$RUN" --out "$LOCAL_TRIAL/s1" --resume-summary-sha256 "$SAVED_SHA256"
+"${E0_PYTHON:-python3}" -I -B "$SKILL/scripts/s1/collect.py" --run "$RUN" --out "$LOCAL_TRIAL/s1" --resume-summary-sha256 "$SAVED_SHA256"
 ```
 
 ## 仅在必要时跟进
@@ -40,7 +40,7 @@ python3 -I -B "$SKILL/scripts/s1/collect.py" --run "$RUN" --out "$LOCAL_TRIAL/s1
 在协调端选择公开的模型系列名或通用的架构名、特性名。查询中不得包含内部名称、路径、日志和检查点数据。若限制为仅在本地操作，添加 `--local-only`，完全跳过 GitHub。
 
 ```bash
-python3 -I -B "$SKILL/scripts/lookup_prs.py" --public-topic "$PUBLIC_TOPIC"
+"${E0_PYTHON:-python3}" -I -B "$SKILL/scripts/lookup_prs.py" --public-topic "$PUBLIC_TOPIC"
 ```
 
 辅助脚本搜索本地 `HEAD` 时不会拉取远端更新。GitHub 状态为 `unavailable`、`partial` 或 `no_matches` 时会触发该搜索。结果为 `ok` 时仍可能标记为 `truncated`。若需要更多证据，使用 `--local-only` 对相应的仓库检出目录运行脚本。脚本会在工作目录或技能目录的上级目录中查找仓库。已知完整检出目录时，优先使用 `--checkout "$LOCAL_REPO"`。查询配套算子时，使用 `--repo sgl-kernel-npu`，并指定对应的检出目录和算子名。每个来源最多返回四个候选项，有示例路径时一并返回。在 S2–S5 中复用命中结果。
@@ -57,14 +57,14 @@ python3 -I -B "$SKILL/scripts/lookup_prs.py" --public-topic "$PUBLIC_TOPIC"
 
 - 确认 E0 与扫描的绑定关系、服务端代码版本、导入路径、文本入口、权重、所需精度和拟议的拆分方案。
 - 明确所需的算子支持、已知的不兼容问题和加载前必须完成的修复。解决启动说明之间的冲突。保留首次运行服务即可回答的待决问题。
-- 在 `ENDSTATE.md` 中锁定已达成一致的设置。在下列已有记录中链接扫描结果和启动相关发现。遵守 `static-only` 和 `stop_after` 的限制。
+- 在 `ENDSTATE.md` 中锁定已达成一致的设置。在下列已有记录中链接扫描结果和启动相关发现。核对用户授权范围和 `stop_after` 指定的停止位置。
 
-PM 现在可以分派 S2。启动的同时在本地完成配套记录。启动决策如有变化，立即报告。计时前重新核查受影响的证据。若客户端不支持发送中途消息，返回精简的分析结果作为交接内容。
+启动结论交回 PM 后，可在本地补齐配套记录。启动决策如有变化，立即报告。计时前重新核查受影响的证据。若客户端不支持发送中途消息，返回精简的分析结果作为交接内容。
 
 - **`MODEL_CONTRACT.md`** 记录检查点版本和元数据哈希、文本架构、注意力/KV/状态、MoE、量化、加载器映射、草稿模型权重和排除的权重、分词器及服务部署选择。关键结论须引用文件和字段或提交和行号，并标记为 `authoritative`、`reference-code`、`inferred` 或 `unverified`。明确加载所选文本模型的所有前提条件。若有语义尚未明确，查阅厂商方案，以文本形式阅读随附源码，并查阅锁定版本的实现。
 - **`KNOWLEDGE_LOG.md`** 纳入[知识库 Worker 提供的证据](#知识库检索)，包括失败的调用和覆盖缺口。
-- **`OPERATOR_CATALOG.md`** 由 PM 合并[静态清单](operator-catalog.md#静态清单)和知识库 Worker 的相关发现。仅向 S2 标出影响所选启动方案的缺口。可在运行完整模型时验证 `installed_unverified` 条目。不设逐算子测试队列。
+- **`OPERATOR_CATALOG.md`** 由 PM 合并静态清单和知识库 Worker 的相关发现。仅向 S2 标出影响所选启动方案的缺口。可在运行完整模型时验证 `installed_unverified` 条目。不设逐算子测试队列。
 - **`REFERENCES.md`** 引用适用的部署指南（如有），列明所有缺口、分词器哈希、模板或请求处理器以及推荐的采样设置。独立的 logits 或 CPU 切片可选作诊断手段。
-- 在[终态文件 ENDSTATE.md](state-templates.md#endstatemd)中，PM 分别为 P 和 D 锁定[工作负载、目标](gates.md#调优检查s3s5)和用户约束，以及 E0 数据集摘要和 [S6 评测设置](gates.md#g2-gpqa-diamond-准确率)。记录初始拓扑和允许的拆分方案。除非已明确固定，否则两侧的启动和压测设置均保留调节空间。在 S2 核实实际 KV 精度。
+- 在 `ENDSTATE.md` 中，PM 分别为 P 和 D 锁定业务负载、延迟门槛、吞吐目标和用户约束，并记录 E0 数据集摘要和最终评测设置。记录初始拓扑和允许的拆分方案。除非已明确固定，否则两侧的启动和压测设置均保留调节空间。在 S2 核实实际 KV 精度。
 
 PM 在运行检查点中链接已验证的章节。详细证据保留在产生证据的试验中，仅更新受影响的决策。仅凭静态元数据无法通过 G1 或 G2。

@@ -1,10 +1,15 @@
 # 测量脚本
 
-服务加载期间，在 `$LOCAL_TRIAL/scripts/<full-model-name>/` 下准备脚本的本地副本。用 `bash -n` 检查。使用前，对照正在运行的服务核实设置。只有获得算力使用授权且通过[服务检查](adaptation.md#s3-验收与基线)后才能运行。[仅传送执行所需的输入](state-templates.md#产物传输)。各变体分开保存，并在本地保留实际命令、日志、产出进程的退出码、原生报告和门禁证据。
+服务加载期间，在 `$LOCAL_TRIAL/scripts/<full-model-name>/` 下准备脚本的本地副本。用 `bash -n` 检查。使用前，对照正在运行的服务核实设置。只有获得算力使用授权且通过服务就绪检查后才能运行。仅传送执行所需的输入。各变体分开保存，并在本地保留实际命令、日志、产出进程的退出码、原生报告和门禁证据。
 
 ## AISBench
 
-将[纯 P](https://github.com/kyrotiko/sglang/blob/90378f2f8fe26332efb956720c77e2500133fe66/.agents/skills/npu-model-bringup/assets/bench/bench_16k_0k_r0_p0_cc32_rr0_n64.sh) 和[纯 D](https://github.com/kyrotiko/sglang/blob/90378f2f8fe26332efb956720c77e2500133fe66/.agents/skills/npu-model-bringup/assets/bench/bench_16k_1k_r100_p1_cc32_rr0_n64.sh) 脚本复制到 `bench/`。确保 `AISBENCH` 和 `tools/config.py` 的设置与 `/server_info` 的实际返回值一致。共用同一份工具工作副本的客户端必须串行运行。将 `--npu_num` 设为物理封装数，将 D 侧的 `--dp` 设为需预热的前缀缓存副本数。用 Bash 分别运行两个脚本。按[测量约定](gates.md#调优检查s3s5)判定有效性并评分。诊断时单独使用[原生性能分析](performance-tuning.md#原生性能采集)。
+将以下两个样例复制到本次试验的 `bench/` 目录：
+
+- 纯 P：`$SKILL/assets/bench/bench_16k_0k_r0_p0_cc32_rr0_n64.sh`
+- 纯 D：`$SKILL/assets/bench/bench_16k_1k_r100_p1_cc32_rr0_n64.sh`
+
+确保 `AISBENCH` 和 `tools/config.py` 的设置与 `/server_info` 的实际返回值一致。共用同一份工具工作副本的客户端必须串行运行。将 `--npu_num` 设为物理封装数，将 D 侧的 `--dp` 设为需预热的前缀缓存副本数。用 Bash 分别运行两个脚本。用正式窗口核验结果；诊断流量另跑，不计入正式成绩。
 
 P、D 两侧各自保留独立的启动和压测脚本副本。例如，P 用例使用 `serve/mix/serve_p.sh`，D 用例使用 `serve/mix/serve_d.sh`。启动脚本相同时只链接一次。在每份压测脚本副本中设置 `CONCURRENCY` 和 `REQUESTS`，分别对应 `--concurrency` 和 `--data_num`。请求数至少要达到预期并发数。对照该侧服务核对端点、设备数、预热和缓存设置。保持示例脚本不变，按实际设置为每份试验副本命名。
 
@@ -16,7 +21,7 @@ P、D 两侧各自保留独立的启动和压测脚本副本。例如，P 用例
 
 1. 在计时窗口外，仅预热各 rank 尚未覆盖的分块、批次形状和图档位。P 侧另用前缀不同的 AISBench 输入。D 侧按需覆盖持续解码，并保留原生前缀预热。等编译完成。保持性能分析和调试钩子关闭。
 2. 保存正式输出目录、退出码和各 rank 的服务日志范围。使用同一时钟基准，核对从首个正式请求发出到最后一个请求完成这段时间内的编译和性能分析事件。若时钟不同，用服务日志中的起止位置界定客户端运行的全过程。若有事件与这个更宽的区间重叠，必须先查清并处理，才能采信结果。
-3. 将计时窗口、证据来源、编译和性能分析事件次数（包括零次）、成功数、长度和缓存复用情况发给 PM。在按计划停服或更改配置前，PM 核对[计时规则](gates.md#调优检查s3s5)，负责人标出[仍需进行的对比](performance-tuning.md#结束对某个候选的评估前)。证据不全时先补齐。若窗口无效，保留该窗口，修复问题后在新试验中重测该侧。另一侧的结果只有在仍然有效时才保留。
+3. 将计时窗口、证据来源、编译和性能分析事件次数（包括零次）、成功数、长度和缓存复用情况发给 PM。在按计划停服或更改配置前，PM 核对计时窗口，负责人列出尚缺的对比数据。证据不全时先补齐。若窗口无效，保留该窗口，修复问题后在新试验中重测该侧。另一侧的结果只有在仍然有效时才保留。
 
 采用已部署的 AISBench 对事件的定义。如果流式请求先记录请求开始时间，随后记录各次 token 送达的时间戳，即使多个分块合并，也使用**最后一次**送达的时间戳。从结果中读取生成的 token 数。时间戳数量可能与之不同。核对单位，并与原生百分位数和耗时对照。若有矛盾，先查明原因再对候选排序。
 
@@ -39,19 +44,20 @@ mkdir "${out:?}/stable" && mkdir -p "$out/stable/$folder" &&
 
 ## S6 评测
 
-对每条不同的最终推理路径，都要在停止对应服务前运行[评测脚本 eval_gpqa.sh](https://github.com/kyrotiko/sglang/blob/90378f2f8fe26332efb956720c77e2500133fe66/.agents/skills/npu-model-bringup/assets/eval/eval_gpqa.sh)。脚本位于 `eval/` 下，使用 [E0 选定的运行环境](environment.md#准确率评测准备)。使用原始完整回执中的 `evidence.accuracy`。核验版本、可执行文件、数据集目录和摘要值。若仅 AISBench 设置不同，P、D 两侧都链接到同一份已核验的 G2 结果。EvalScope 设置与 AISBench 并发数相互独立。
+将 `$SKILL/assets/eval/eval_gpqa.sh` 复制到本次试验的 `eval/` 目录。对每条不同的最终推理路径，在停止对应服务前，只在 E0 核验的目标服务容器中执行脚本副本。使用原始完整回执中的 `evidence.accuracy`。核验版本、可执行文件、数据集目录和摘要值。若仅 AISBench 设置不同，P、D 两侧都链接到同一份已核验的 G2 结果。EvalScope 设置与 AISBench 并发数相互独立。
 
-对于 `container`，使用已核验的容器、其中安装的 EvalScope 和服务的回环端点。完整回执保留在协调端。在协调端根据已核验的原始回执仅生成以下运行时输入，将其传到评测脚本所在目录并核对摘要值。
+按完整容器 ID 复核实际部署，使用容器内的 EvalScope 和服务的回环地址。完整回执保留在协调端。在协调端用 E0 回执中的 `evidence.local.python`（`E0_PYTHON`）从已核验的原始回执生成以下最小输入，将其传到评测脚本所在目录并核对摘要。
 
 ```bash
-python3 -I -B - "$RUN/E0_RESULT.json" "$LOCAL_TRIAL/accuracy-input.json" <<'PY'
+"${E0_PYTHON:-python3}" -I -B - "$RUN/E0_RESULT.json" "$LOCAL_TRIAL/accuracy-input.json" <<'PY'
 import json, sys
 from pathlib import Path
 
 r = json.loads(Path(sys.argv[1]).read_bytes())
 e = r["evidence"]
 a = e["accuracy"]
-if r["status"] != "ok" or r["phase"] != "all" or a["runtime"] != "container":
+if (r["status"] != "ok" or r["phase"] != "all" or a["runtime"] != "container"
+        or not a["container_id"] or a["container_id"] != e["container"]["id"]):
     sys.exit("Expected a verified container evaluation binding")
 fields = ("runtime", "container_id", "version", "cli", "dataset", "dataset_dir", "sha256", "samples")
 inputs = {"container": {"id": e["container"]["id"]}, "accuracy": {k: a[k] for k in fields}}
@@ -60,6 +66,6 @@ with Path(sys.argv[2]).open("x", encoding="utf-8") as stream:
 PY
 ```
 
-对于 `coordinator`，使用本地原始回执和私有的 `accuracy/venv`。若服务在远端，使用获批的 SSH 隧道，参数为 `-N -o ExitOnForwardFailure=yes -L 127.0.0.1:<local-port>:127.0.0.1:<service-port>`。结束后只关闭这条隧道。
+在容器中的脚本副本里设置 `ROOT`（`dataset_dir` 的父目录）、`RECEIPT`、`MODEL`（实际服务 ID）和 `PORT`（已核实的服务端口）。示例模型名是占位符。核对 G2 判定标准后，在容器内运行 `bash eval/eval_gpqa.sh`。不使用本地评测客户端或 SSH 评测隧道。
 
-设置 `RUNTIME`、`ROOT`（`dataset_dir` 的父目录）、`RECEIPT`、`MODEL`（实际提供服务的模型 ID）和 `API_URL`（已核验的服务回环地址或隧道地址）。示例中的模型名是占位符。运行 `bash eval/eval_gpqa.sh` 前核对 [G2 标准](gates.md#g2-gpqa-diamond-准确率)。保存退出码和本次新生成的输出路径。结果必须是 `G2=pass` 且退出码为 0，或 `G2=fail` 且退出码为 10。判定缺失或相互矛盾时，结果无效。原生报告、预测、评审记录和生效设置均须保密。
+将退出码、本次原生输出路径、报告、配置和证据索引回传协调端的私有试验目录。要求 `G2=pass` 且退出码为 0，或 `G2=fail` 且退出码为 10。判定缺失或相互矛盾时，结果无效。原始预测、评审记录和生效设置须保密。
