@@ -2,7 +2,11 @@
 
 **[Codex 快速上手](USAGE.md)**：下载分支，在 SGLang 仓库根目录启动 Agent，发送提示词。
 
-**[v9.0.0 中文评审版](design/v9.0.0-zh-CN/README.md)**：从[主工作流](design/v9.0.0-zh-CN/SKILL.md)开始，按原文顺序审阅 PM、Worker 和各阶段的具体指令。
+**[本地过程看板](design/bringup-dashboard.md)** 按需开启，在浏览器跟踪当前阶段、逐轮查看改动、回放预填充与解码的性能变化。
+
+**[Runner 远端执行器](design/runner.md)** 只在已绑定的远端容器中运行命令或脚本，原样返回输出与退出码。支持[后台作业及文件传输](design/runner.md#2-接口)和[断线接续](design/runner.md#3-执行与故障边界)。业务判断由 Agent 负责。
+
+**[中文评审版](design/v9.0.0-zh-CN/README.md)**：从[七项修订](design/v9.0.0-zh-CN/README.md#本轮评审重点)或[主工作流](design/v9.0.0-zh-CN/SKILL.md)开始。按 EvalScope 原生结果判定，达到 80% 即通过；[试验回执](design/trial-records.md)自动更新状态和看板的部分仍在离线验证。
 
 一次 `npu-model-bringup` 任务覆盖环境准备、模型识别、文本服务适配、基线测量、基础性能诊断、特性与算子优化及复测交付。
 
@@ -10,13 +14,13 @@
 
 **每项调优先说清预期收益。** 未达预期时，在切换配置前[对照轨迹查因](design/mindie_bringup_workflow_design.md#特性收益未达预期时如何处理)。当前特性缺失、未生效或实现有缺陷，立即适配、修复并复测。已证实的独立性能限制留作 S5 复核线索。回滚后仍缺原因或复测证据的项目保持未决。
 
-**纯 P 和纯 D 独立调优、独立交付。** 两边均以约 16K 输入起测，各自选择启动参数、压测参数和最佳并发。纯 P 输出 1 token，在 TTFT p95 < 6 秒下最大化输入吞吐。纯 D 预热后复用大部分前缀，输出 1,024 token，在 TPOT p95 < 20 毫秒下最大化输出吞吐。并发 32、64 条请求只是起点。分别保留各自的 `serve` 与 `bench` 脚本、实测命中率和成绩，允许 P 少量命中、D 少量补算。
+**纯 P 和纯 D 独立调优、独立交付。** 两边均以约 16K 输入起测，各自选择启动参数、压测参数和最佳并发。纯 P 输出 1 token，在 平均 TTFT < 6 秒下最大化输入吞吐。纯 D 预热后复用大部分前缀，输出 1,024 token，在 平均 TPOT < 20 毫秒下最大化输出吞吐。并发 32、64 条请求只是起点。分别保留各自的 `serve` 与 `bench` 脚本、实测命中率和成绩，允许 P 少量命中、D 少量补算。
 
-**调优顺序固定，按适用性执行**：S4 先选并行拓扑，再验证 Attention 与 KV 缓存、调度与分块、图、投机、多流重叠、通信与 MoE。仅在专家负载实测不均时评估 EPLB。S5 先复用 CANN 官方或模型厂商的融合算子，再用 profiling 定位剩余热点，按证据优化设备与 Host，最后调显存、批量与并发并复测验收。详见[调优流程](design/mindie_bringup_workflow_design.md#33-s4-常用性能特性适配)。
+**调优策略正在评审。** [已发布流程](design/mindie_bringup_workflow_design.md#33-s4-常用性能特性适配)按既定顺序验证适用特性。[中文评审稿](design/v9.0.0-zh-CN/SKILL.md#s4-特性开发)保留阶段顺序，建议 S4 由 PM 根据 P、D 各自的瓶颈和依赖安排试验，S5 根据整模收益决定继续深入、转向或结束优化。
 
 ## 当前状态
 
-**S3 看能否正常回答，S6 才测准确率。** S3 复用同配置的 S2 问答，缺证据时用 `curl` 问一个简单问题，不跑题集。G1、G3、G4 通过即可调优，G2 保留 `pending`。S6 停服前用 E0 准备的 EvalScope 和 `assets/eval/eval_gpqa.sh` 对每条不同的最终推理路径运行 GPQA-Diamond 全量 198 题，并发 16，最大输出 65,536 Token，默认正确率 ≥70% 为正常。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#按需分支定位第一个数值分歧)。
+**S3 看能否正常回答，S6 才测准确率。** S3 复用同配置的 S2 问答，缺证据时用 `curl` 问一个简单问题，不跑题集。G1、G3、G4 通过即可调优，G2 保留 `pending`。S6 停服前用 E0 准备的 EvalScope 和 `assets/eval/eval_gpqa.sh` 对每条不同的最终推理路径运行 GPQA-Diamond 全量 198 题，并发 16，输出预算由脚本配置，默认准确率 ≥80% 即通过。详见[判定与复测](design/mindie_bringup_workflow_design.md#32-正确性门-g1g4)。即使温度为零，输出不完全一致也不代表答错。低分或有实际故障证据时，才按需做[首个分歧定位](design/npu-model-bringup-skill-design.md#按需分支定位第一个数值分歧)。
 
 **[让准备工作与实测并行](design/npu-model-bringup-skill-design.md#33-并发与设备使用)**。E0 完成后，PM 采集一次，三路分析先交付启动结论。服务负责人同步准备脚本，获准进入 S2 后加载整模，在加载期间准备后续验收。同配置复用服务，正式 P、D 分开测量，当场检查编译和采集记录，只补测无效阶段。设备仍按逻辑 ID 加锁，整模默认使用全部授权设备。
 

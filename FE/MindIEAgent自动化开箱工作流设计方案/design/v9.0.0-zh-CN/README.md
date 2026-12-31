@@ -2,7 +2,17 @@
 
 **[从主工作流 SKILL.md 开始](SKILL.md)** · [返回方案总览](../../README.md)
 
-**评审基线：** docs 提交 `510da7f` 是英文 Skill `90378f2f8f` 的原始中文译文，基线中的同名文件行号一一对应。当前目录已按评审意见重排章节，行号与基线不再一一对应。修订稿对应英文 Skill 的本地工作树，尚未发布。批注请使用当前中文稿的相对路径和行号。
+**评审基线：** docs 提交 `510da7f` 是英文 Skill `90378f2f8f` 的原始中文译文，后续评审调整了章节。本轮对应[英文工作流 `d31d500ac2`](https://github.com/kyrotiko/sglang/tree/d31d500ac271382cd0ef59364fd0dc73a9a2583f/.agents/skills/npu-model-bringup)，见 [PR #63219](https://github.com/sgl-project/sglang/pull/63219)。远端执行、Windows 入口、平均延迟和精度判定已实现；试验回执自动更新看板仍为设计原型。历史结果保留原判定。
+
+## 本轮评审重点
+
+- **精度验收**：[按原生分数判断，达到 80% 即通过](references/gates.md#g2-gpqa-diamond-准确率)。超时和触顶不再单独否决达标结果。
+- **试验与状态管理**：[Runner 设计](../runner.md)定义执行入口与断线恢复；[本地记录原型](../trial-records.md)验证回执重放和状态投影。沿用[原有记录模板](references/state-templates.md)。
+- **稳定性验证**：[按需选场景，成功即继续](references/gates.md#g3-状态图与投机解码)。
+- **性能优化**：[保留配置上的整模决策](references/performance-tuning.md#s5-优化并确认运行点)；[门槛附近的并发搜索](references/performance-tuning.md#分别搜索-p-和-d-的并发度)。
+- **Agent 分工**：[由谁执行、独立复核与切阶段](SKILL.md#全程分工与边界)。
+- **Windows**：[直接用环境入口](references/environment.md#准备)，脚本负责解释器选择和 MindIE 诊断。
+- **Dashboard**：[按回执展示进展](references/dashboard.md#随试验更新)；[新旧看板的实现边界](../bringup-dashboard.md#从试验回执更新进度本轮评审)。
 
 ## 评审导航
 
@@ -15,8 +25,8 @@
 | [S2 整模适配](SKILL.md#s2-整模适配) | 完整模型能否加载并正确回答？ | [服务启动](references/adaptation.md) · [故障分诊](references/runtime-debugging.md#故障分诊) |
 | [S3 性能基线](SKILL.md#s3-性能基线) | 两侧的计时是否可信？ | [验收口径](references/gates.md) · [AISBench](references/measurement.md#aisbench) |
 | [S3.5 基线诊断](SKILL.md#s35-基线诊断) | 哪些是基线异常，哪些只是热点线索？ | [原生采集与核验](references/profiling.md) · [基线诊断](references/performance-tuning.md#s35-基线诊断) |
-| [S4 特性开发](SKILL.md#s4-特性开发) | 哪些特性应保留，哪些必须继续查因？ | [特性验证](references/performance-tuning.md#s4-选择执行路径) · [结案条件](references/gates.md#特性结果) |
-| [S5 深度优化](SKILL.md#s5-深度优化) | 哪些热点值得改？P、D 各自的最高达标吞吐是多少？ | [优化与复测](references/performance-tuning.md#s5-优化并确认运行点) · [并发搜索](references/performance-tuning.md#分别搜索-p-和-d-的并发度) |
+| [S4 特性开发](SKILL.md#s4-特性开发) | 哪条执行路径值得先试？其他实现中的做法能否移植到当前模型？ | [方向选择](references/performance-tuning.md#s4-选择执行路径) · [寻找可移植方案](references/performance-tuning.md#从其他实现寻找方案) · [候选验证](references/performance-tuning.md#验证候选特性) · [特性判定](references/gates.md#特性结果) |
+| [S5 深度优化](SKILL.md#s5-深度优化) | 继续改当前热点能改变整模结果吗？哪套部署值得交付？ | [整模决策](references/performance-tuning.md#s5-优化并确认运行点) · [算子开发](references/performance-tuning.md#优化实测确认的算子) · [并发搜索](references/performance-tuning.md#分别搜索-p-和-d-的并发度) |
 | [S6 验收交付](SKILL.md#s6-验收交付) | 最终方案是否通过验收、能否复现？ | [EvalScope 评测](references/measurement.md#s6-评测) · [G2 判定](references/gates.md#g2-gpqa-diamond-准确率)；挂起时做[挂起定位](references/runtime-debugging.md#挂起定位)，有效低分时做[精度排查](references/precision-debugging.md) |
 
 跨阶段：[分工与边界](SKILL.md#全程分工与边界) · [交接、恢复和调优检查](SKILL.md#跨阶段处理) · [运行时故障定位](references/runtime-debugging.md) · [目录与记录模板](references/state-templates.md)。
@@ -44,10 +54,11 @@
 | [调优指南](references/performance-tuning.md) | [performance-tuning.md](https://github.com/kyrotiko/sglang/blob/90378f2f8fe26332efb956720c77e2500133fe66/.agents/skills/npu-model-bringup/references/performance-tuning.md) | 基线诊断、收益验证、特性开发、深度优化与并发搜索 |
 | [精度排查](references/precision-debugging.md) | [precision-debugging.md](https://github.com/kyrotiko/sglang/blob/90378f2f8fe26332efb956720c77e2500133fe66/.agents/skills/npu-model-bringup/references/precision-debugging.md) | 触发条件、最小对照、首个分歧与修复验证 |
 | [运行记录模板](references/state-templates.md) | [state-templates.md](https://github.com/kyrotiko/sglang/blob/90378f2f8fe26332efb956720c77e2500133fe66/.agents/skills/npu-model-bringup/references/state-templates.md) | 产物传输、共享状态、验收目标、瓶颈记录和试验元数据 |
+| [可选本地看板](references/dashboard.md) | [dashboard.md（看板 PR 基线）](https://github.com/sgl-project/sglang/blob/e077604fe870e1d10d73e4bdd18488798fc5ccf2/.agents/skills/npu-model-bringup/references/dashboard.md) | 用户主动开启、进度来源、隐私与降级 |
 
 ## 阅读约定
 
 - **PM** 负责整模决策、派工与验收；**Worker** 负责具体工作。**协调端**指运行 Agent 的环境，**目标端**指模型所在的执行环境。一次运行可以包含多次试验。
-- **P/D** 分别指预填充与解码；**C32/N64** 指客户端并发 32、总请求数 64。**TTFT** 是首个 token 的等待时间，**TPOT** 是首个 token 之后平均生成每个 token 的耗时。**p95** 表示第 95 百分位数。
+- **P/D** 分别指预填充与解码；**C32/N64** 指客户端并发 32、总请求数 64。**TTFT** 是首个 token 的等待时间，**TPOT** 是首个 token 之后平均生成每个 token 的耗时。延迟取 AISBench 正式 `total` 行的 `Average` 列。
 - 性能比较中，**A** 为已验证的对照，**B** 为候选，**B′** 为修复后的候选。B′ 对 B 表示恢复了多少，B′ 对 A 表示实际净收益。
 - 译文只供评审，不是可安装的第二套 Skill。章节链接在中文稿内跳转。脚本和配置使用本地 `$SKILL/assets/` 路径，GitHub 链接只供评审时对照英文原文。命令和 JSON 保留原文；Markdown 模板中的填写提示译成中文，字段名和状态值不变。文中的 `$SKILL` 始终指实际安装的英文 Skill 目录。

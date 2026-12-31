@@ -35,6 +35,8 @@ python3 -I -B "$REMOTE_RUN/scripts/s1/collect.py" --weights "$WEIGHTS" --out "$R
 
 使用 E0 的 `evidence.local.cli` 执行 `kb query --navigation-only` 和 `kb explain`，每次只针对一个锁定的 ref。检查内层状态和所有溢出内容。遇到 `KB_TOKEN_BUDGET_TOO_SMALL` 时，若报告的 `minimum_tokens` 在允许范围内，就使用该值。向 PM 发送用于 `KNOWLEDGE_LOG.md` 的试验记录，列出查询、锁定的来源、适用性、未命中项和失败证据。区分工具故障、知识库覆盖缺口、参数错误和运行时故障。交接时纳入已恢复的 MindIE 错误和尚未解决的缺口。
 
+S4/S5 的检索问题来自当前轨迹，例如某个形状为什么回退、一次同步能否移出循环。先复用 S1 命中和其他 Worker 已核实的版本信息。证据不适配时再按算子、后端与症状补查，带回适用条件、源码落点和能验证收益的对照，不按阶段反复搜同一模型名。未命中与工具异常分别补到原记录，不因缺少现成方案停止自主适配。
+
 ## 相关 PR
 
 在协调端选择公开的模型系列名或通用的架构名、特性名。查询中不得包含内部名称、路径、日志和检查点数据。若限制为仅在本地操作，添加 `--local-only`，完全跳过 GitHub。

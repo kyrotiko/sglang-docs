@@ -8,11 +8,11 @@
 
 若使用已获批的现有容器，将 `image` 和 `privileged` 替换为 `name`。新建容器必须使用可信镜像，且特权模式、主机网络和 IPC 均须获得明确批准。严禁自行编造名称、替换容器或挂载上级目录。缺少输入时与 PM 核实。
 
-在 Windows 上，本地文件用 Git Bash 可识别的路径，`weights_path` 和 `work_root` 始终是目标 Linux 容器的绝对路径。用原 SSH 客户端的 `-G` 检查主机名、端口及批准的代理；若别名没有正确展开就停止，不能改为直连。跨端传文件按字节保留摘要，目标脚本用 LF。
+用原 SSH 客户端的 `-G` 核对目标、端口和批准的代理；别名无法解析时停止，不改直连。权重和工作根目录用绝对 Linux 路径。
 
 环境 Worker 按用户已有授权填写 `target.npu_mode`，无需用户选择：已授权上卡填 `direct`，未授权上卡则保留 `static-only`。此字段只记录授权，不能扩大权限。E0 本身只做环境准备或检查，不运行模型。
 
-在 Bash 中运行下列入口，Windows 用 Git for Windows 的 Git Bash，不用 WSL 启动器。入口会实际检查 `python`、`python3`，Windows 也检查 `py -3`，只用可用的 3.11+ 解释器启动一次。已有合适的解释器时，也可直接运行 `python -I -B "$SKILL/scripts/e0/e0_bootstrap.py"` 并传入相同参数。按授权选择准备、仅检查或计划。获准准备时运行：
+环境入口自动选择 Python 3.11+。Windows 在 PowerShell 中用 `& "$SKILL/scripts/e0/bootstrap.cmd"` 替代下面的 `bash "$SKILL/scripts/e0/bootstrap.sh"`，参数相同。获准准备时运行：
 
 ```bash
 bash "$SKILL/scripts/e0/bootstrap.sh" --config "$RUN/e0.json" --apply --json
@@ -29,7 +29,7 @@ bash "$SKILL/scripts/e0/bootstrap.sh" --config "$RUN/e0.json" --apply --json
 对照完整回执和获批的任务核实以下字段。另行记录缺失的上下文，并保留回执。
 
 - 把 `evidence.local.python` 作为后续协调端命令的 `E0_PYTHON` 可执行路径（不是命令行字符串），不带入目标容器。
-- MindIE-Agent 版本、CLI 路径、客户端集成正常且 doctor 检查通过。记录所有隐私问题的修复措施。即使回退到 CLI 查询知识库，客户端集成也必须正常。
+- MindIE-Agent 版本、CLI 路径、集成和 doctor 检查通过。交接时保留 `doctor_retry` 和隐私修复记录（如有）。使用 CLI 检索也要求集成正常。
 - 已核实的 SSH 目标地址、主机指纹和认证方式，不含任何密钥等敏感信息。检查 `npu-smi` 显示的健康状态、占用情况、物理封装和逻辑 ID。E0 检查整台主机的设备映射。后续作业只能使用获授权的 ID。
 - 容器和镜像 ID、挂载、只读权重、Python、`torch_npu`、CANN、设备数量、仓库锁定版本、AISBench 验证结果及协调端的两个知识库。
 - `evidence.accuracy` 必须为 `runtime=container`，核实目标容器 ID、EvalScope 版本和可执行文件、数据集版本、目录、摘要及 198 题离线加载。不得在协调端安装 EvalScope，E0 不执行推理。
@@ -68,7 +68,7 @@ E0 只在经核验的目标容器中检查 EvalScope 客户端、规则判分器
 
 | 步骤 | 故障 | 恢复方法 |
 | --- | --- | --- |
-| E0.1 `local` | 缺少 Python、安装程序或客户端 | 核实 Python 3.11+、Git、Bash、tar、curl 和 SSH。Windows 排除商店占位程序；确认 Git for Windows 在 PATH 中，`mindie.bin` 优先指定无 `.cmd` 后缀的启动器。检查[客户端与安装程序设置](#配置选项)。严禁为解决某项集成缺失而安装其他客户端。 |
+| E0.1 `local` | 缺少 Python、安装程序或客户端 | 核实 Python 3.11+、Git、Bash、tar、curl 和 SSH。Windows 需要 Git for Windows。检查[客户端与安装程序设置](#配置选项)。严禁为解决某项集成缺失而安装其他客户端。 |
 | E0.1 `local` | doctor 报告集成配置错误或隐私检查失败 | 仅查看未通过的 doctor 检查项。获得许可后修复所选客户端。全新安装时，遇到 `consent_schema_invalid` 就按“仅限本地”处理。不得更改现有的用户同意设置或共享数据。若 MCP 需要重启，待 doctor 检查通过后使用 CLI。 |
 | E0.2 `host` | Windows 终端能连接，Worker 却无法认证 | `ssh -G` 只能检查配置，不能证明登录成功。在终端与 Worker 中用相同的 SSH 程序、路由和只读命令验证。`Load key: Permission denied` 指向本地密钥访问权限；`ssh_fetch_identitylist: communication with agent failed` 指向与 SSH Agent 的通信。SSH Agent 并非必需。若使用已获批且限定目标的 Agent，设置 `IdentitiesOnly yes` 时用 `IdentityFile` 指定对应公钥。若 Worker 仍无法认证，向用户报告权限边界。禁止复制私钥、放宽访问权限或自行更改沙箱。 |
 | E0.2 `host` | SSH 连接失败或原生工具无法列出资源清单 | 检查获批的 SSH 别名、指纹、用户及代理路由（`target.ssh_config`）。比对 `npu-smi info -l` 的输出、`npu-smi info` 中的健康状态和进程行，以及 `/dev/davinci*` 设备节点。若输出有差异，须先修复解析逻辑再进行计算。严禁关闭主机密钥检查、将凭据记入日志、修改主机上的 Python 或假定状态未知的设备空闲。 |

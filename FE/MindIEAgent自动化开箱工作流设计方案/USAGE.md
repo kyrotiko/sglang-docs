@@ -17,12 +17,12 @@
 从 v7 起，Codex 会告诉你本轮本地目录。到那里查看 `STATE.md`、`trials/` 和 `reports/`，补丁和复现脚本也在那里。使用临时 Docker 时，删除容器前先保存这些文件。
 
 ```bash
-git clone --single-branch -b feat/npu-model-bringup-skill https://github.com/kyrotiko/sglang.git sglang-bringup
+git clone --single-branch -b main https://github.com/sgl-project/sglang.git sglang-bringup
 cd sglang-bringup
 codex
 ```
 
-[这个分支](https://github.com/kyrotiko/sglang/tree/feat/npu-model-bringup-skill)已包含 `.agents/skills/npu-model-bringup/`，不用复制到全局目录。其他 Agent 也用仓库根目录作为工作目录，以便查阅项目规则、同级 skill、模型文档和源码。
+[上游 main](https://github.com/sgl-project/sglang/tree/main/.agents/skills/npu-model-bringup) 已包含 `.agents/skills/npu-model-bringup/`，不用复制到全局目录。其他 Agent 也用仓库根目录作为工作目录，以便查阅项目规则、同级 skill、模型文档和源码。
 
 ## 2. 给 Codex 发提示词
 
@@ -33,3 +33,5 @@ $npu-model-bringup 通过 SSH 连接 <A3 或 A5> 机器 <SSH 别名>，完整开
 授权使用 <可信镜像完整地址> 新建特权容器，使用 host 网络和 IPC，用户数据仅只读挂载 <目标机上的模型目录> 到同一路径。
 允许安装依赖、全卡适配、测试和调优，按默认标准执行到 S6。不干扰其他任务，不发布。
 ```
+
+**可选的[本地过程看板](design/bringup-dashboard.md)** 上游 `main` 已合入基础工作流。看板仍在开发分支，需要使用包含 `scripts/dashboard.py` 的 Skill 版本。希望查看过程时，在提示词末尾加一句「请提供可视化看板」。本机桌面环境会在看板就绪后自动打开默认浏览器，Agent 也会发来链接。如果只想拿到链接，可再加一句「不要自动打开浏览器」。未请求看板时默认不开端口。
