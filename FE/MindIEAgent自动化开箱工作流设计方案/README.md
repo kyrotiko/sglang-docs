@@ -49,6 +49,7 @@ architecture.html  一页架构图（可交互，悬停查看模块详情）
 | 文档 | 内容 |
 | --- | --- |
 | [architecture.html](architecture.html) | 四层架构（L0 编排 / L1 能力模块 / L2 原生工具与知识库 / L3 目标环境）与知识库双源、闭环阶段一页图 |
+| [MiniMax 性能平台期复盘](validation/minimax_performance_plateau_2026-12-30.md) | run40 的 26 个正式测量点、图回放与融合收益、回切对照、延迟差距和 S5 退出依据 |
 | [v9.0.0 验证与验收方法](validation/profiling_validation_v9.md) | 离线验证范围、P/D 独立择优、性能诊断与算子优化的实机验收检查 |
 | [learn/npu_bringup_pr_survey_2026-12-26.md](learn/npu_bringup_pr_survey_2026-12-26.md) | 13 个首批样本与 47 个相关 PR。如何将上游修复转成边界测试，见 [S1 检索与交接](design/npu-model-bringup-skill-design.md#s1-contract静态模型契约与参考资料) |
 | [design/mindie_bringup_workflow_design.md](design/mindie_bringup_workflow_design.md) | 总体设计：阶段与 G1–G4、特性适配、融合算子与 profiling、延迟约束下的吞吐选择、权限与恢复 |
