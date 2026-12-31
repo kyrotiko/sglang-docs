@@ -2,7 +2,7 @@
 
 **[从主工作流 SKILL.md 开始](SKILL.md)** · [返回方案总览](../../README.md)
 
-**评审基线：** docs 提交 `510da7f` 是英文 Skill `90378f2f8f` 的原始中文译文，后续评审调整了章节。本轮对应[英文工作流 `d31d500ac2`](https://github.com/kyrotiko/sglang/tree/d31d500ac271382cd0ef59364fd0dc73a9a2583f/.agents/skills/npu-model-bringup)，见 [PR #63219](https://github.com/sgl-project/sglang/pull/63219)。远端执行、Windows 入口、平均延迟和精度判定已实现；试验回执自动更新看板仍为设计原型。历史结果保留原判定。
+**评审基线：** docs 提交 `510da7f` 是英文 Skill `90378f2f8f` 的原始中文译文，后续评审调整了章节。本轮对应[英文工作流 `656cd26a6e`](https://github.com/kyrotiko/sglang/tree/656cd26a6e9ff012588454172eaf92a77c863134/.agents/skills/npu-model-bringup)，见 [PR #63219](https://github.com/sgl-project/sglang/pull/63219)。看板仅展示本轮公开记录，不读取客户端会话。新建环境时显式配置 `mindie.client`。已完成 E0 的试验保留原配置、回执和工作流版本，不原地改写。历史结果保留原判定。
 
 ## 本轮评审重点
 

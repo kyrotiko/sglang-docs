@@ -15,7 +15,7 @@
 - 模型名/权重目录（目标机器上的 `<weights_path>`；权重缺失时可提供 Hugging Face / ModelScope 等来源与 revision）
 - 目标环境：Ascend A3/A5，指定 SSH 目标、运行容器或可信镜像。新容器需用户明确授权特权、host 网络及 IPC；默认只把指定模型目录作为用户数据只读挂载。仅安装或未授权计算时为静态模式。
 - 纯 P、纯 D 是两项独立的整模性能任务。GSM8K 输入均约 16K，纯 P 输出 1 token，纯 D 输出 1,024 token。分别选择启动配置、压测配置和并发，独立检验 平均 TTFT < 6 秒和 平均 TPOT < 20 毫秒。两项可以串行使用同一组设备，无需部署 PD 分离集群。
-- 代码仓库（默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 与目标 CANN 版本匹配的分支（如 9.2.0；无匹配分支才用 master）作为目标容器内运行/编译代码；benchmark 工具链 AISBench benchmark `https://github.com/AISBench/benchmark.git` @ `master` 与 AISBench auto tools `https://github.com/rayn-zzz/aisbench_auto_tools_prefix.git` @ `main` 在目标容器内准备并配置 `config.py`，S3 至 S5 的正式性能与 prefix-cache 测试必须基于该工具；CANN 知识库 `https://gitcode.com/cann/cannbot-knowledge.git` @ `master` 与 SGLang 知识库 `https://gitcode.com/pengpengR/sglang-kb.git` @ `main` 是给 Codex/agent 检索的只读知识库，**默认克隆/更新在 Codex/协作者所在机器/本地会话工作区（记录 `KB_ROOT`），而不是只放目标容器**；若 Codex 与目标同机则本地路径可在该机；允许用户覆盖 URL/fork/ref；E0 负责拉取/检出或复用干净检出）
+- 代码仓库（默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 与目标 CANN 版本匹配的分支（如 9.2.0；无匹配分支才用 master）作为目标容器内运行/编译代码；benchmark 工具链 AISBench benchmark `https://github.com/AISBench/benchmark.git` @ `master` 与 AISBench auto tools `https://github.com/rayn-zzz/aisbench_auto_tools_prefix.git` @ `main` 在目标容器内准备并配置 `config.py`，S3 至 S5 的正式性能与 prefix-cache 测试必须基于该工具；CANN 知识库 `https://gitcode.com/cann/cannbot-knowledge.git` @ `master` 与 SGLang 知识库 `https://gitcode.com/pengpengR/sglang-kb.git` @ `main` 是供 Agent 检索的只读知识库，**默认在协调端克隆或更新（记录 `KB_ROOT`），而不是只放目标容器**；允许用户覆盖 URL/fork/ref；E0 负责拉取/检出或复用干净检出）
 
 工作流自动完成：
 
@@ -246,7 +246,7 @@ S3.5 的基础修复和 S4、S5 的每项优化都执行以下流程。P、D 分
 
 ## 4. 工作区与产物契约
 
-**协调端是 Agent 产物的唯一写入位置。** `$RUN` 是 PM 在仓库外建立的本轮私有绝对目录，也是 `e0.json` 所在目录。Codex 在本机 Docker 中运行时，协调端就是这个容器的文件系统。优先使用已授权的持久目录，删除临时容器前先核实本地归档。所有 Worker 与 PM 必须能看到同一个 `$RUN`。目标主机不挂载该目录。
+**协调端是 Agent 产物的唯一写入位置。** `$RUN` 是 PM 在仓库外建立的本轮私有绝对目录，也是 `e0.json` 所在目录。Agent 在本机 Docker 中运行时，协调端就是这个容器的文件系统。优先使用已授权的持久目录，删除临时容器前先核实本地归档。所有 Worker 与 PM 必须能看到同一个 `$RUN`。目标主机不挂载该目录。
 
 ```text
 $RUN/                    # 协调端
@@ -286,7 +286,7 @@ $RUN/                    # 协调端
 
 - **可选本地资料** 如果用户已有经过审核的私有知识条目，可在授权范围内检索。E0 不创建额外知识库。
 - **feed 层（MindIE-Agent 上游只读）**：`vllm-ascend/*`、`operators/*`、`infer-core/serving/sglang/*` 等；使用已安装内容，不自动更新或发布。
-- **外部领域参考（Codex/协作者机器本地克隆，E0 准备）**：`cannbot-knowledge`（`https://gitcode.com/cann/cannbot-knowledge.git` @ `master`）与 `sglang-kb`（`https://gitcode.com/pengpengR/sglang-kb.git` @ `main`，wiki/运行环境、推理服务、算子与编译、模型支持矩阵、部署配方、FAQ/环境变量/算子开发等）作为只读 SGLang/Ascend 知识参考，含 `knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/` 与 `wiki/**`；**克隆在 Codex 运行所在机器（`KB_ROOT`），因为它们是给 Codex 检索的，不是目标模型运行依赖**；查询记录路径与 commit，不直接当作 MindIE `kb_query` 单元。
+- **外部领域参考（协调端本地克隆，E0 准备）**：`cannbot-knowledge`（`https://gitcode.com/cann/cannbot-knowledge.git` @ `master`）与 `sglang-kb`（`https://gitcode.com/pengpengR/sglang-kb.git` @ `main`，wiki/运行环境、推理服务、算子与编译、模型支持矩阵、部署配方、FAQ/环境变量/算子开发等）作为只读 SGLang/Ascend 知识参考，含 `knowledge/model/inference/**/sglang*`、`apis/sgl_kernel_npu/` 与 `wiki/**`；**克隆在协调端（`KB_ROOT`），因为它们供 Agent 检索，不是目标模型运行依赖**；查询记录路径与 commit，不直接当作 MindIE `kb_query` 单元。
 - 分开记录各来源的适用条件和冲突。核实框架、芯片、版本、模型和量化条件后才应用，条件不足的条目只作参考。
 - 在 S1 采集后、失败分诊和选择调优项时检索并精读（一次一个 pinned `refs=["id@REV"]`），将实际使用的单元与 revision 写入 `CONTEXT.md`。
 - **检索必须可审计**：每次运行在 `<run_id>/KNOWLEDGE_LOG.md` 记录实际执行的知识库查询/精读、条件、命中/未命中、`ready_to_apply`/缺失条件、克隆知识库/算子仓搜索路径与 commit；只命中邻接/通用卡或完全没有命中时，记录明确 `knowledge_gap` 条目供知识工程改进。不得只凭“查过了”声称有知识，也不得跳过检索。已有缺口汇总见 [validation/knowledge_retrieval_gaps_2026-12-24.md](../validation/knowledge_retrieval_gaps_2026-12-24.md)。

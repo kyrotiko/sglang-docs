@@ -9,7 +9,7 @@
 ## 1. 定位与触发
 
 - **名称**：`npu-model-bringup`。
-- **启动位置**：在协调端的完整 SGLang 检出根目录启动 Codex 或其他 Agent，优先使用仓内 `.agents/skills/npu-model-bringup/`。Codex 显式调用 `$npu-model-bringup`，其他客户端使用对应的 skill 入口。不要只复制一个 skill 后从空目录启动。
+- **启动位置**：在协调端的完整 SGLang 检出根目录启动 Agent，使用仓内 `.agents/skills/npu-model-bringup/SKILL.md`。不要只复制一个 skill 后从空目录启动。
 - **项目上下文**：PM 和 Worker 使用同一仓库根目录，遵循现有 `AGENTS.md`、`CLAUDE.md`。各自只读当前职责需要的 `.claude/rules/` 和同级 skill，未自动加载时显式读取。服务负责人在部署或压测前读模型 cookbook。项目资料不替代 E0 准备的两份知识库，也不证明远端实际运行版本。
 - **职责**：PM 按 E0 环境自举 → S1 模型契约 → S2 适配 → S3 正确性与基线 → S3.5 基础性能诊断 → S4 特性适配 → S5 融合算子与 profiling → S6 交付推进。按可测的独立目标分派，不把优化方向交给自由探索。
 - **边界**：只在授权容器内运行。未授权计算时只做静态工作；不调整用户要求，不干扰已有任务。
@@ -23,7 +23,7 @@
 | 模型名/完整量化名 | 是 | 如 `<ModelName>-<Quant>`；用于脚本目录命名与 KB conditions |
 | 目标机器 / 容器 | 是 | 使用授权的 SSH alias 或 `[user@]host:port`。复用明确指定的运行中容器，或在明确授权可信镜像、特权和 host 网络及 IPC 后新建唯一容器。`target.host` 会覆盖别名，核对实际目标和路由 |
 | 权重路径 | 是 | 明确授权的单个模型目录。E0 只核验现有目录。缺权重时先确认来源、修订和目标目录，按授权准备后再核验 |
-| 代码仓库 | 否 | 默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 匹配目标 CANN 版本的分支（如 `9.2.0`，无匹配分支才用 `master`）在目标容器内拉取/检出；知识库 `cannbot-knowledge` @ `master` 与 `sglang-kb` @ `main` 是给 Codex 检索的，默认在 Codex/协作者机器本地拉取/更新并记录 `KB_ROOT`（不要求放目标容器）；允许用户覆盖 URL/fork/ref |
+| 代码仓库 | 否 | 默认 SGLang 主仓 `https://github.com/sgl-project/sglang.git` @ `main`、kernel 仓 `https://github.com/sgl-project/sgl-kernel-npu.git` @ `main`、CANN 算子库 `https://gitcode.com/cann/ops-transformer.git` @ 匹配目标 CANN 版本的分支（如 `9.2.0`，无匹配分支才用 `master`）在目标容器内拉取/检出；知识库 `cannbot-knowledge` @ `master` 与 `sglang-kb` @ `main` 供 Agent 检索，默认在协调端拉取/更新并记录 `KB_ROOT`（不要求放目标容器）；允许用户覆盖 URL/fork/ref |
 | 执行范围 | 否 | 从用户意图确定，不额外要求选择资源管理方式。明确授权实跑时 `target.npu_mode=direct`；仅安装、不占卡或授权不明时 `static-only`（缺省），不得启动服务、发压、采集 profiling 或执行 NPU 计算 |
 | 设备使用 | 否 | 独立验证按需选用授权逻辑设备；整模加载、服务和正式基线默认使用全部授权设备，不因繁忙缩卡。物理封装数仅用于归一化 |
 | 停止阶段 `stop_after` | 否 | 按用户指定范围停止。`S3` 含正式基线，`S3.5` 含基础诊断与修复复验。只查问答时不发压。仅预演、检查或准备 E0 不创建模型阶段状态文件 |
@@ -40,7 +40,7 @@
 
 ### 3.1 上下文隔离
 
-PM 负责确认授权范围、分解任务、协调冲突、阶段转换、验收和向用户报告。Worker 在任务和用户授权内自主安排验证，不逐次申请设备。优先用客户端原生子代理。**是否继承主线程历史由 PM 按任务决定**。例如，独立环境准备通常只需授权和输入；连续排障若依赖多轮试验中排除的假设，可以继承相关历史。Codex 的 `fork_context` 不设固定值。继承不扩大授权，不向无关 Worker 传递私有资料。需要时可在新会话使用 `codex exec --subagents`。不嵌套启动其他 CLI。客户端不支持、用户禁止或权限不足时，记录原因，按相同边界串行执行；创建结果不明先对账。
+PM 负责确认授权范围、分解任务、协调冲突、阶段转换、验收和向用户报告。Worker 在任务和用户授权内自主安排验证，不逐次申请设备。优先用客户端原生子代理。**是否继承主线程历史由 PM 按任务决定**。例如，独立环境准备通常只需授权和输入；连续排障若依赖多轮试验中排除的假设，可以继承相关历史。继承不扩大授权，不向无关 Worker 传递私有资料。不嵌套启动其他 CLI。客户端不支持、用户禁止或权限不足时，记录原因，按相同边界串行执行；创建结果不明先对账。
 
 **PM 对整模交付负责，每项工作只有一个执行负责人。** 派工、验收和恢复时，分别看纯 P、纯 D 的启动和压测配置、当前达标差距、正确性、稳定性、显存余量与后续依赖。工单写明影响哪一侧、允许改到哪一层、所需证据和停止条件。只对 D 有益的选项可以只在 D 启用，P 保留自己的方案。共享改动影响两侧时，在各自配置下分别回归。
 

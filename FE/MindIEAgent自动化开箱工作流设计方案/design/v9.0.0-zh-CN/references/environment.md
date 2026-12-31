@@ -51,7 +51,7 @@ bash "$SKILL/scripts/e0/bootstrap.sh" --config "$RUN/e0.json" --handoff "$RECEIP
 ## 配置选项
 
 - 按需分别设置 `target.user`、`target.port`、`target.ssh_config` 和 `target.identity_file`。指定 `target.host` 后，SSH 将使用该地址作为目标，覆盖别名。核实实际生效的端点和路由。
-- Codex 可自动检测客户端。其他情况下，将 `mindie.client` 设为集成 ID，例如 `cc`。按需使用 `mindie.bin`、可信离线目录 `mindie.bundle_dir`（须包含 `install.py`），或设置 `mindie.auto_install=false`。
+- 环境 Worker 在 `mindie.client` 填写当前客户端对应的单个 MindIE 集成 ID，不从会话环境变量推断。支持范围由 MindIE 决定；仅核验或安装指定集成，不尝试其他客户端。按需使用 `mindie.bin`、可信离线目录 `mindie.bundle_dir`（须包含 `install.py`），或设置 `mindie.auto_install=false`。
 - 使用现有容器时，可选用 `container.image` 检查其镜像 ID。`container.approved_mounts` 中仅按 `source:destination:ro|rw` 格式列出已通过审查的额外挂载。`work_root` 须与所有挂载分开。
 - 设置 `model.served_model_name` 和 `aisbench.host_ip`、`aisbench.host_port`、`aisbench.pod_info` 以配置压测客户端。`work_root/aisbench/bin/ais_bench` 启动器使用镜像自带的 Python 和 `aisbench/lib` 下的私有 wheel 包。E0 检查 GSM8K 和流式处理相关模块的导入情况，以及模型级流式设置。
 - 在协调端设置 `kb.root`。使用 `{ "url": "...", "ref": "..." }` 覆盖 `repos.sglang`、`repos.sgl-kernel-npu`、`repos.ops-transformer`、`aisbench.benchmark`、`aisbench.tools`、`kb.repos.sglang-kb` 或 `kb.repos.cannbot-knowledge` 的配置。在执行克隆的机器上使用绝对路径 `file:///...` 指定镜像源。保留已锁定版本的干净检出。`ops-transformer` 优先使用与 CANN 匹配的分支，该分支不可用时回退到 `master`。保留原始仓库回执以供离线检查，或显式指定已核实的 ref。
